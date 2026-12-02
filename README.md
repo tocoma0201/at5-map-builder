@@ -22,7 +22,7 @@ Ti2のChart source一覧から「KanagawaNanbu」を選んで表示した例で�
 
 - 地図をドラッグして移動し、必要な範囲を矩形で選択
 - 範囲を南・西・北・東の緯度経度で直接入力
-- 背景地図は「JP: 国土地理院 / 標準地図」「JP: 国土地理院 / 航空写真」「US: USGS / 航空写真」から選択
+- 背景地図は「JP: 国土地理院 / 標準地図」「JP: 国土地理院 / 航空写真」「US: USGS / 地形図」「US: USGS / 航空写真」から選択
 - 国土地理院の湖沼図（等深線）を背景地図に重ねて出力
 - 出力ズームレベルをZL15～17から選択
 - 範囲面積・タイル数・AT5容量の概算表示
@@ -63,13 +63,15 @@ Ti2のChart source一覧から「KanagawaNanbu」を選んで表示した例で�
 ![Elite Ti2でZL17の地図を表示](docs/images/ti2-zl17-chart-source.jpg)
 
 
-## USGS航空写真の試験対応
+## USGS地図の試験対応
 
-背景地図に「US: USGS / 航空写真」を選ぶと、USGS The National MapのUSGS Imagery Onlyタイルを利用します。高解像度の航空写真は主に米国本土を対象とし、地域により画像の解像度や撮影時期が異なります。アラスカなどでは解像度が低く、米国外では詳細な航空写真が利用できない場合があります。
+背景地図に「US: USGS / 地形図」を選ぶと、USGS The National Mapの **USGS Topo** タイルを利用します。境界、地名、交通網、標高、河川・湖沼、土地被覆などをまとめた地形図で、等高線も含まれます。表示される情報や細かさは地域とズームレベルによって異なります。
 
-USGS航空写真はZL16まで利用できます。ZL17のタイルは取得できない地域があるため、USGSを選んでいる間はZL17を選択できません。タイルが提供されない範囲ではビルドが失敗することがあります。まず小さな範囲で取得・表示を確認してください。現在のUSGS対応は航空写真のみです。米国向け公開は、USGS地形図もビルド・実機表示できることと、出典・利用条件の確認が済んでから行います。
+「US: USGS / 航空写真」はUSGS Imagery Onlyタイルを使います。高解像度の航空写真は主に米国本土を対象とし、地域により画像の解像度や撮影時期が異なります。アラスカなどでは解像度が低く、米国外では詳細な航空写真が利用できない場合があります。航空写真はZL16までのため、選択中はZL17を選べません。USGS Topoは出力ズームZL15～17を選べます。
 
-出典：USDA, USGS The National Map: Orthoimagery。詳細は[USGS Imagery Only](https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer)を参照してください。
+タイルが提供されない地域や解像度では、ビルドが失敗することがあります。まず小さな範囲で取得し、生成結果と機器上の表示を確認してください。米国向けに公開・配布する場合は、対象範囲の出典・利用条件を個別に確認してください。
+
+出典：USGS Topoは、USGSおよび各データ提供元を含むサービスの著作権表示を、出典記録ファイルと地図プレビューに記載します。詳細は[USGS Topoサービス情報・出典表示](https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer)を参照してください。航空写真の出典は「USDA, USGS The National Map: Orthoimagery」です。利用条件については[USGSの案内](https://www.usgs.gov/faqs/what-are-terms-uselicensing-map-services-and-data-national-map)と[地図データの権利・安全に関する案内](./DATA_AND_SAFETY.md)を確認してください。
 
 ## 必要なもの
 
@@ -137,12 +139,12 @@ Ti2ではChart source一覧から、作成時に指定した地図名を選び�
 ## 法的な注意と安全
 
 - MIT Licenseは本ツールのプログラムに適用されます。国土地理院の地図タイル、生成した地図データ、IMCには適用されません。それぞれの利用条件に従ってください。
-- USGS The National Mapのデータはパブリックドメインとされていますが、USGSは派生した製品・データにも出典表示を求めています。USGS Imagery Onlyは複数の画像ソースを含み、地域ごとに解像度や利用条件が異なる場合があります。USGSの出典表示が、全地域・全タイルの利用条件確認や必要な手続きの代わりになるものではありません。
+- USGS The National Mapのサービスは出典表示を求めています。USGS Topoは複数機関・データ提供元の地理情報を含み、Imagery Onlyも複数の画像ソースを含みます。地域・タイルごとの条件を確認し、USGSの出典表示だけで全ての権利確認や必要な手続きが済むとはみなさないでください。
 - 地理院タイルを使った地図を公開・配布する場合は、利用形態に応じて測量法上の承認申請が必要になることがあります。公開前に国土地理院の案内で確認してください。申請が不要な場合も、地図の出典を明記してください。
 - ビルドで使った地図ソース・出典・範囲・出力ズームを記録したテキストファイルをAT5と一緒に保存します。この記録は利用許諾や法令上の手続きが完了した証明ではありません。利用者は、生成地図の配布・公開・使用前に、対象地域の最新の公式条件と必要な手続きを確認してください。
 - 生成地図は正式な航海用海図ではありません。位置・海岸線・水深・障害物の正確性、完全性、最新性、機器との適合性を保証しません。利用者自身が内容と機器上の表示を確認し、正式な海図・機器の説明書・現地情報を参照して利用方法や航行を判断してください。
 - 本ツールおよび生成地図は現状有姿で提供されます。適用法令で認められる範囲で、提供者は生成地図の利用または利用不能から生じる損害について責任を負いません。この記載は、適用法令により制限できない責任を除外するものではありません。免責文だけで全ての法域における法的責任を排除できるとは限りません。
-- 詳細：[地図データの権利・安全に関する案内](./DATA_AND_SAFETY.md)。公式情報：[USGS Imagery Only](https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer)、[The National Mapの利用条件](https://www.usgs.gov/faqs/what-are-terms-uselicensing-map-services-and-data-national-map)、[地理院タイル一覧（対象範囲・ズームレベル・出典）](https://maps.gsi.go.jp/development/ichiran.html)、[国土地理院・測量成果の利用手続](https://www.gsi.go.jp/LAW/2930-index.html)、[地理院タイル利用上の注意](https://maps.gsi.go.jp/help/use.html)
+- 詳細：[地図データの権利・安全に関する案内](./DATA_AND_SAFETY.md)。公式情報：[USGS Topo](https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer)、[USGS Imagery Only](https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer)、[The National Mapの利用条件](https://www.usgs.gov/faqs/what-are-terms-uselicensing-map-services-and-data-national-map)、[地理院タイル一覧（対象範囲・ズームレベル・出典）](https://maps.gsi.go.jp/development/ichiran.html)、[国土地理院・測量成果の利用手続](https://www.gsi.go.jp/LAW/2930-index.html)、[地理院タイル利用上の注意](https://maps.gsi.go.jp/help/use.html)
 
 ## ライセンス
 

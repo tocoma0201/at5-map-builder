@@ -70,6 +70,7 @@ def write_source_notice(destination, prefix, metadata):
         "standard": "JP: 国土地理院 / 標準地図",
         "aerial": "JP: 国土地理院 / 航空写真",
         "usgs_imagery": "US: USGS / 航空写真",
+        "usgs_topo": "US: USGS / 地形図",
     }.get(metadata.get("base_map"), metadata.get("base_map", "不明"))
     sources = [
         (base_name, metadata.get("attribution", ""),
@@ -177,8 +178,8 @@ def main(argv=None):
                         help="地図画像の生成先（既存PNGは再利用）")
     parser.add_argument("--zoom", type=int, default=15,
                         help="地図タイルのズームレベル（標準15）")
-    parser.add_argument("--base-map", choices=("standard", "aerial", "usgs_imagery"), default="standard",
-                        help="背景地図（standard: 標準地図、aerial: 国土地理院航空写真、usgs_imagery: USGS航空写真）")
+    parser.add_argument("--base-map", choices=("standard", "aerial", "usgs_imagery", "usgs_topo"), default="standard",
+                        help="背景地図（standard: 標準地図、aerial: 国土地理院航空写真、usgs_imagery: USGS航空写真、usgs_topo: USGS地形図）")
     parser.add_argument("--lake-contours", action="store_true",
                         help="湖沼図（等深線）を背景地図に重ねる")
     parser.add_argument("--margin-nm", type=float, default=0,

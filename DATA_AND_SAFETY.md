@@ -4,6 +4,14 @@
 
 ## 出典と利用条件
 
+### 米国：USGS地形図
+
+本ツールのUSGS地形図は、USGS The National Mapの **USGS Topo** タイルサービスを利用します。サービスは境界、地名、交通網、等高線、水系、土地被覆、陰影起伏、海底地形などを含む複数のデータを組み合わせています。出典記録にはサービスの著作権表示を記録します。USGSの案内ではThe National Mapのサービス・データはパブリックドメインとされていますが、サービスの出典表示には複数の連邦機関・データ提供元が列挙されています。地図の再配布・公開前に、対象地域と利用方法に適用される最新条件を確認してください。
+
+- [USGS Topo サービス情報・著作権表示](https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer)
+- [USGSによるベースマップサービスの説明](https://www.usgs.gov/faqs/what-are-base-map-services-or-urls-used-national-map)
+- [The National Map の利用条件・ライセンス](https://www.usgs.gov/faqs/what-are-terms-uselicensing-map-services-and-data-national-map)
+
 ### 米国：USGS航空写真
 
 本ツールのUSGS航空写真は、USGS The National Map の **USGS Imagery Only** タイルサービスを利用します。サービスの出典表示は「USDA, USGS The National Map: Orthoimagery」です。The National Mapのサービス・データはパブリックドメインで利用でき、USGSは派生製品やデータにも出典を記載するよう求めています。ただし、タイルサービスは複数の画像ソースを含みます。公式説明では、米国本土の大部分はNAIP画像、アラスカはSPOT画像とされ、アラスカ画像にはライセンス上の制約が記載されています。したがって、本ツールの出典表示だけで、全地域・全タイルの条件確認が完了したとはみなせません。
@@ -40,6 +48,14 @@
 This notice does not grant permission or establish that no legal procedure is required. Terms may vary by source, geographic area, individual tile, and use. Before distributing or publishing a generated map, users must check the current official terms themselves.
 
 ## Sources and terms
+
+### United States: USGS topographic map
+
+This tool uses the **USGS Topo** tile service from USGS The National Map. It combines boundaries, geographic names, transportation, contours, hydrography, land cover, shaded relief, bathymetry, and other data themes. The generated source notice records the service copyright text, which lists multiple federal agencies and data providers. USGS states that National Map services and data are public domain, but users should check current terms for the specific area and use before redistributing or publishing a map.
+
+- [USGS Topo service information and copyright text](https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer)
+- [USGS description of base map services](https://www.usgs.gov/faqs/what-are-base-map-services-or-urls-used-national-map)
+- [The National Map terms and licensing](https://www.usgs.gov/faqs/what-are-terms-uselicensing-map-services-and-data-national-map)
 
 ### United States: USGS aerial imagery
 

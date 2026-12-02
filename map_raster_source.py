@@ -36,6 +36,14 @@ TILE_SOURCES = {
         "attribution": "USDA, USGS The National Map: Orthoimagery",
         "information_url": "https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer",
     },
+    "usgs_topo": {
+        "name": "USGS Topo",
+        # ArcGISタイルAPIは /z/row/column の順で指定する。
+        "url": "https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}",
+        "extension": "tile",
+        "attribution": "USGS The National Map: National Boundaries Dataset, 3DEP Elevation Program, Geographic Names Information System, National Hydrography Dataset, National Land Cover Database, National Structures Dataset, and National Transportation Dataset; USGS Global Ecosystems; U.S. Census Bureau TIGER/Line data; USFS Road data; Natural Earth Data; U.S. Department of State HIU; NOAA National Centers for Environmental Information.",
+        "information_url": "https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer",
+    },
     "lake_contours": {
         "name": "湖沼図（等深線）",
         "url": "https://cyberjapandata.gsi.go.jp/xyz/lake1/{z}/{x}/{y}.png",

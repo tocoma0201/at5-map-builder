@@ -16,7 +16,7 @@ from map_raster_source import (
 DEFAULT_BBOX = (35.140, 139.130, 35.330, 139.590)
 DEFAULT_ZOOM = 15
 DEFAULT_CHUNK_TILES = 8
-# USGS航空写真の座標異常をタイル取得前に検出する概略範囲。
+# USGS地図の座標異常をタイル取得前に検出する概略範囲。
 USGS_COORDINATE_BOUNDS = (18.0, -180.0, 72.0, -60.0)
 
 # タイル範囲をIMCの最大画像サイズに合わせて分割する。
@@ -116,14 +116,14 @@ def expand_bbox_nm(bbox, margin_nm):
 def plan_data(bbox, zoom, chunk_tiles, base_map="standard", lake_contours=False):
     from map_raster_source import TILE_SOURCES
 
-    if base_map not in ("standard", "aerial", "usgs_imagery"):
-        raise ValueError("--base-map は standard、aerial、usgs_imagery のいずれかを指定してください")
-    if base_map == "usgs_imagery":
+    if base_map not in ("standard", "aerial", "usgs_imagery", "usgs_topo"):
+        raise ValueError("--base-map は standard、aerial、usgs_imagery、usgs_topo のいずれかを指定してください")
+    if base_map in ("usgs_imagery", "usgs_topo"):
         south, west, north, east = bbox
         min_lat, min_lon, max_lat, max_lon = USGS_COORDINATE_BOUNDS
         if south < min_lat or west < min_lon or north > max_lat or east > max_lon:
             raise ValueError(
-                "USGS航空写真の範囲と座標が一致しません。"
+                "USGS地図の範囲と座標が一致しません。"
                 "地図上の選択範囲と南・西・北・東の座標を確認してください。"
             )
     min_zoom = 14 if base_map == "aerial" else 10
@@ -265,7 +265,7 @@ def generate_images(out, plan, refresh=False, tile_loader=fetch_tile):
     print("KML:", (input_dir / "map_overlays.kml").resolve())
     print("PGW: PNGごとに同じLatLonBoxから自動生成済み")
     map_names = {"standard": "標準地図", "aerial": "国土地理院航空写真",
-                 "usgs_imagery": "USGS航空写真"}
+                 "usgs_imagery": "USGS航空写真", "usgs_topo": "USGS地形図"}
     print(f"地図: {map_names[plan['base_map']]}"
           + (" ＋ 湖沼図（等深線）" if plan["lake_contours"] else ""))
     print("IMC Raster Mode: imc-input をSource Folder、出力フォルダー内のimc-outputをWork Directoryに指定")
@@ -278,8 +278,8 @@ def main(argv=None):
     parser.add_argument("--bbox", nargs=4, type=float, default=DEFAULT_BBOX,
                         metavar=("SOUTH", "WEST", "NORTH", "EAST"))
     parser.add_argument("--zoom", type=int, default=DEFAULT_ZOOM)
-    parser.add_argument("--base-map", choices=("standard", "aerial", "usgs_imagery"), default="standard",
-                        help="背景地図の種類（standard: 標準地図、aerial: 国土地理院航空写真、usgs_imagery: USGS航空写真）")
+    parser.add_argument("--base-map", choices=("standard", "aerial", "usgs_imagery", "usgs_topo"), default="standard",
+                        help="背景地図の種類（standard: 標準地図、aerial: 国土地理院航空写真、usgs_imagery: USGS航空写真、usgs_topo: USGS地形図）")
     parser.add_argument("--lake-contours", action="store_true",
                         help="湖沼図（等深線）を背景地図に重ねる")
     parser.add_argument("--chunk-tiles", type=int, default=DEFAULT_CHUNK_TILES)
@@ -300,7 +300,8 @@ def main(argv=None):
         plan["margin_nm"] = args.margin_nm
         plan["base_bbox"] = list(base_bbox)
     bbox_tag = "-".join(("m" if v < 0 else "p") + f"{round(abs(v)*1_000_000):09d}" for v in bbox)
-    map_tag = {"aerial": "aerial", "usgs_imagery": "usgs-imagery"}.get(
+    map_tag = {"aerial": "aerial", "usgs_imagery": "usgs-imagery",
+               "usgs_topo": "usgs-topo"}.get(
         args.base_map, "standard")
     if args.lake_contours:
         map_tag += "-lake"
