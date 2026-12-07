@@ -102,13 +102,17 @@ def make_plan(bbox, zoom, source="standard"):
 
 
 # 地図タイルをキャッシュから再利用するか、通信して取得する。
-def fetch_tile(z, x, y, cache_dir, refresh=False, source="standard", optional=False):
-    from PIL import Image  # Pillowはダウンロード処理実行時だけ必要
+def fetch_tile(z, x, y, cache_dir, refresh=False, source="standard",
+               optional=False, trace=None):
+    """404の扱いをソースごとに分ける。合成した代替タイルはキャッシュしない。"""
+    from PIL import Image
 
     if source not in TILE_SOURCES:
         raise ValueError(f"未対応の地図タイルです: {source}")
-    source_info = TILE_SOURCES[source]
-    tile = cache_dir / source / str(z) / str(x) / f"{y}.{source_info['extension']}"
+    info = TILE_SOURCES[source]
+    tile = cache_dir / source / str(z) / str(x) / f"{y}.{info['extension']}"
+
+    # 旧版で作った補完キャッシュの識別はできない。再検査には --refresh を使う。
     if tile.is_file() and not refresh:
         try:
             with Image.open(tile) as img:
@@ -117,12 +121,11 @@ def fetch_tile(z, x, y, cache_dir, refresh=False, source="standard", optional=Fa
                     return img.convert("RGBA")
         except (OSError, ValueError):
             print("キャッシュを再取得:", tile)
-    url = source_info["url"].format(z=z, x=x, y=y)
+
+    url = info["url"].format(z=z, x=x, y=y)
     req = urllib.request.Request(
-        url, headers={
-            "User-Agent": "AT5MapBuilder/1.0",
-            "Accept": "image/png,image/*;q=0.8",
-        }
+        url, headers={"User-Agent": "AT5MapBuilder/1.0",
+                      "Accept": "image/png,image/jpeg,image/*;q=0.8"}
     )
     for attempt in range(2):
         try:
@@ -130,43 +133,28 @@ def fetch_tile(z, x, y, cache_dir, refresh=False, source="standard", optional=Fa
                 with urllib.request.urlopen(req, timeout=25) as response:
                     data = response.read()
             except urllib.error.HTTPError as exc:
-                # 湖沼図は整備された湖の範囲外ではタイルがないため透明で扱う。
-                if optional and exc.code == 404:
-                    result = Image.new("RGBA", (TILE_SIZE, TILE_SIZE), (0, 0, 0, 0))
-                    tile.parent.mkdir(parents=True, exist_ok=True)
-                    result.save(tile, format="PNG")
-                    return result
-                # USGSのキャッシュ地図には、特に海岸付近で未提供タイルがある。
-                # その場合は親タイルの同じ領域を切り出して拡大し、範囲全体の
-                # ビルドが404だけで失敗しないようにする。
-                if source in ("usgs_imagery", "usgs_topo") and exc.code == 404 and z > 10:
-                    parent = fetch_tile(
-                        z - 1, x // 2, y // 2, cache_dir, refresh,
-                        source=source,
-                    )
-                    left = (x % 2) * (TILE_SIZE // 2)
-                    top = (y % 2) * (TILE_SIZE // 2)
-                    result = parent.crop((left, top, left + TILE_SIZE // 2,
-                                          top + TILE_SIZE // 2)).resize(
-                                              (TILE_SIZE, TILE_SIZE),
-                                              Image.Resampling.LANCZOS,
-                                          )
-                    tile.parent.mkdir(parents=True, exist_ok=True)
-                    result.save(tile, format="PNG")
-                    print(
-                        f"USGSタイルなし。z{z-1}の親タイルから補完します: "
-                        f"z{z}/x{x}/y{y}"
-                    )
-                    return result
-                # 航空写真が未提供の場所は、プレビューと同じ標準地図で補う。
-                if source == "aerial" and exc.code == 404:
-                    print(f"航空写真タイルなし。標準地図で補います: z{z}/x{x}/y{y}")
-                    result = fetch_tile(
-                        z, x, y, cache_dir, refresh, source="standard"
-                    )
-                    tile.parent.mkdir(parents=True, exist_ok=True)
-                    result.convert("RGB").save(tile, format="JPEG", quality=95)
-                    return result
+                if exc.code == 404:
+                    if optional:
+                        if trace is not None:
+                            trace["kind"] = "optional_missing"
+                        return Image.new("RGBA", (TILE_SIZE, TILE_SIZE), (0, 0, 0, 0))
+                    if source == "aerial":
+                        if trace is not None:
+                            trace["kind"] = "alternate_source"
+                            trace["substitute"] = "standard"
+                        return fetch_tile(z, x, y, cache_dir, refresh, source="standard")
+                    if source in ("standard", "usgs_topo", "usgs_imagery") and z > 10:
+                        if trace is not None:
+                            trace["kind"] = "parent"
+                            trace["effective_zoom"] = min(
+                                trace.get("effective_zoom", z), z - 1)
+                        parent = fetch_tile(z - 1, x // 2, y // 2, cache_dir,
+                                            refresh, source=source, trace=trace)
+                        left = (x % 2) * (TILE_SIZE // 2)
+                        top = (y % 2) * (TILE_SIZE // 2)
+                        return parent.crop(
+                            (left, top, left + TILE_SIZE // 2, top + TILE_SIZE // 2)
+                        ).resize((TILE_SIZE, TILE_SIZE), Image.Resampling.LANCZOS)
                 raise
             with Image.open(io.BytesIO(data)) as img:
                 img.load()
@@ -175,13 +163,12 @@ def fetch_tile(z, x, y, cache_dir, refresh=False, source="standard", optional=Fa
                 result = img.convert("RGBA")
             tile.parent.mkdir(parents=True, exist_ok=True)
             tile.write_bytes(data)
-            time.sleep(0.15)  # 連続アクセスを抑える
+            time.sleep(0.15)
             return result
         except (OSError, ValueError, urllib.error.URLError) as exc:
             if attempt:
-                raise RuntimeError(f"地図タイルの取得に失敗: {url} ({exc})") from exc
+                raise RuntimeError(
+                    f"地図タイル取得失敗: {source} z{z}/x{x}/y{y} "
+                    f"({url}, {exc})"
+                ) from exc
             time.sleep(1.5)
-
-
-
-
