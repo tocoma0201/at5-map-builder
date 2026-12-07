@@ -274,7 +274,8 @@ def generate_images(out, plan, refresh=False, tile_loader=fetch_tile):
                 temp.unlink()
         print(f"[{i}/{plan['chunk_count']}] 完成: {png.name}")
 
-    print("\\n地図タイル取得結果（今回描画した背景タイル）:")
+    print()
+    print("地図タイル取得結果（今回描画した背景タイル）:")
     print(f"  取得・キャッシュ利用: {tile_summary['direct_or_cached']} 枚")
     print(f"  親ズームから補完: {tile_summary['parent_fallback']} 枚")
     print(f"  別の地図ソースで代替: {tile_summary['alternate_source']} 枚")
