@@ -189,6 +189,8 @@ def main(argv=None):
                         help="上級者向け: IMC付属設定の自動検出に代えて設定ファイルを指定")
     parser.add_argument("--imc-exe", type=Path,
                         default=None, help="InsightMapCreator.exeの場所（必須）")
+    parser.add_argument("--refresh", action="store_true",
+                        help="既存PNGやタイルキャッシュを再利用せず、地図を再取得する")
     parser.add_argument("--max-tiles", type=int, default=1000,
                         help="タイル数超過時に警告する目安（超過しても処理を続行。標準1000）")
     parser.add_argument("--min-resolution", type=float, default=1)
@@ -250,6 +252,8 @@ def main(argv=None):
     raster_command.extend(["--bbox", *[str(value) for value in bbox]])
     if args.lake_contours:
         raster_command.append("--lake-contours")
+    if args.refresh:
+        raster_command.append("--refresh")
     run(raster_command, cwd=root)
 
     metadata = json.loads((output_dir / "source-metadata.json").read_text(encoding="utf-8"))
