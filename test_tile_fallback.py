@@ -7,6 +7,7 @@ from unittest.mock import patch
 from urllib.error import HTTPError
 
 from PIL import Image
+from at5_map_builder_ui import plausible_gsi_area
 from map_raster_source import fetch_tile
 
 
@@ -25,6 +26,10 @@ class TileFallbackTests(unittest.TestCase):
 
     def tearDown(self):
         self.temp.cleanup()
+
+    def test_gsi_accepts_japan_and_rejects_us_range(self):
+        self.assertTrue(plausible_gsi_area([35.14, 139.13, 35.33, 139.59]))
+        self.assertFalse(plausible_gsi_area([33.283045, -117.474704, 33.29531, -117.45374]))
 
     def fake_open(self, request, timeout=25):
         url = request.full_url
