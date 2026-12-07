@@ -208,6 +208,15 @@ def generate_images(out, plan, refresh=False, tile_loader=fetch_tile):
     metadata_path.write_text(json.dumps({**plan, "complete": False},
                                         ensure_ascii=False, indent=2) + "\n",
                              encoding="utf-8")
+    tile_summary = {
+        "requested": 0,
+        "direct_or_cached": 0,
+        "parent_fallback": 0,
+        "alternate_source": 0,
+        "optional_missing": 0,
+        "lowest_effective_zoom": None,
+        "reused_png_chunks": 0,
+    }
     for i, chunk in enumerate(plan["chunks"], 1):
         png = input_dir / chunk["png"]
         # 途中で停止しても、完成したPNGは再利用できる。--refreshは再取得する。
@@ -217,6 +226,7 @@ def generate_images(out, plan, refresh=False, tile_loader=fetch_tile):
                     check.verify()
                 with Image.open(png) as check:
                     if check.size == tuple(chunk["pixels"]):
+                        tile_summary["reused_png_chunks"] += 1
                         print(f"[{i}/{plan['chunk_count']}] 既存PNGを再利用: {png.name}")
                         continue
             except OSError:
@@ -227,16 +237,33 @@ def generate_images(out, plan, refresh=False, tile_loader=fetch_tile):
         for y in range(y1, y2 + 1):
             for x in range(x1, x2 + 1):
                 offset = ((x - x1) * TILE_SIZE, (y - y1) * TILE_SIZE)
+                tile_trace = {}
                 base_tile = tile_loader(
                     plan["zoom"], x, y, cache_dir, refresh,
-                    source=plan["base_map"],
+                    source=plan["base_map"], trace=tile_trace,
                 )
+                tile_summary["requested"] += 1
+                kind = tile_trace.get("kind")
+                if kind == "parent":
+                    tile_summary["parent_fallback"] += 1
+                    effective_zoom = tile_trace["effective_zoom"]
+                    previous = tile_summary["lowest_effective_zoom"]
+                    tile_summary["lowest_effective_zoom"] = (
+                        effective_zoom if previous is None else min(previous, effective_zoom)
+                    )
+                elif kind == "alternate_source":
+                    tile_summary["alternate_source"] += 1
+                else:
+                    tile_summary["direct_or_cached"] += 1
                 image.alpha_composite(base_tile.convert("RGBA"), dest=offset)
                 if plan["lake_contours"]:
+                    contour_trace = {}
                     contour_tile = tile_loader(
                         plan["zoom"], x, y, cache_dir, refresh,
-                        source="lake_contours", optional=True,
+                        source="lake_contours", optional=True, trace=contour_trace,
                     )
+                    if contour_trace.get("kind") == "optional_missing":
+                        tile_summary["optional_missing"] += 1
                     image.alpha_composite(contour_tile.convert("RGBA"), dest=offset)
         temp = input_dir / (png.stem + ".tmp")
         try:
@@ -246,6 +273,26 @@ def generate_images(out, plan, refresh=False, tile_loader=fetch_tile):
             if temp.exists():
                 temp.unlink()
         print(f"[{i}/{plan['chunk_count']}] 完成: {png.name}")
+
+    print("\\n地図タイル取得結果（今回描画した背景タイル）:")
+    print(f"  取得・キャッシュ利用: {tile_summary['direct_or_cached']} 枚")
+    print(f"  親ズームから補完: {tile_summary['parent_fallback']} 枚")
+    print(f"  別の地図ソースで代替: {tile_summary['alternate_source']} 枚")
+    if plan["lake_contours"]:
+        print(f"  湖沼図の未提供（透明処理）: {tile_summary['optional_missing']} 枚")
+    if tile_summary["lowest_effective_zoom"] is not None:
+        print(f"  親タイル補完で使った最も低いZL: {tile_summary['lowest_effective_zoom']}")
+    if tile_summary["reused_png_chunks"]:
+        print(f"  既存PNG再利用: {tile_summary['reused_png_chunks']} 件"
+              "（再利用分のタイル取得状況は集計対象外）")
+    if tile_summary["requested"] and tile_summary["parent_fallback"] == tile_summary["requested"]:
+        print("警告: 今回描画した背景タイルはすべて親ズームから補完されています。"
+              "指定ZLの細部は得られていません。")
+    elif tile_summary["parent_fallback"]:
+        print("注意: 一部の背景タイルは低いZLからの拡大です。")
+    if tile_summary["reused_png_chunks"] and not refresh:
+        print("注意: 既存PNG・旧版の補完済みキャッシュを検証する場合は"
+              " --refresh を付けて再実行してください。")
 
     # PNGと同じLatLonBoxからPGWを生成し、Keyhole Modeの手作業を省く。
     # PGWはWGS84緯度経度で、KML GroundOverlayの外枠に一致させる。
@@ -259,7 +306,7 @@ def generate_images(out, plan, refresh=False, tile_loader=fetch_tile):
     for chunk in plan["chunks"]:
         (input_dir / (chunk["name"] + ".kml")).write_text(
             overlays_kml([chunk]), encoding="utf-8")
-    metadata_path.write_text(json.dumps({**plan, "complete": True},
+    metadata_path.write_text(json.dumps({**plan, "complete": True, "tile_summary": tile_summary},
                                         ensure_ascii=False, indent=2) + "\n",
                              encoding="utf-8")
     print("KML:", (input_dir / "map_overlays.kml").resolve())
