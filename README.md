@@ -2,6 +2,8 @@
 
 地図タイルから地図画像を取得し、Insight Map Creator（IMC）でLowrance機器向けのAT5ラスター地図を作成するWindows用ツールです。地図範囲はブラウザー画面で選べます。Pythonやコマンドを普段使わない方も、手順に沿ってセットアップできます。
 
+English documentation: [README.en.md](./README.en.md)
+
 > **対応機種について：** 作成したAT5ラスター地図はLowrance Elite Ti2で表示を確認しています。また、ユーザーからElite FSシリーズでも表示できたとの報告をいただいています（FSの個別機種名・ソフトウェアバージョンは未確認です）。その他の機種では表示確認をしていません。AT5ラスター地図への対応や操作メニューは機種・ソフトウェアバージョンにより異なるため、利用前にお使いの機器で確認してください。
 >
 > 他機種で表示を確認できた方は、機種名・ソフトウェアバージョン・表示結果を[GitHub Discussions](https://github.com/tocoma0201/at5-map-builder/discussions)でお知らせください。
