@@ -101,6 +101,7 @@ textarea{height:62px;resize:vertical} button{cursor:pointer;background:#eef4f7} 
 .warning{background:#fff0d9;color:#754500}
 .note{font-size:13px;color:#52606b;line-height:1.45}
 .coordinate-readout{margin:6px 0 2px;padding:7px 9px;background:#f4f6f8;border-radius:5px}
+.coordinate-heading{display:flex;align-items:center;justify-content:space-between;gap:6px}.coordinate-heading select{width:auto;padding:2px 5px;font-size:12px;flex-shrink:0}
 .coordinate-readout strong{color:#263746}.coordinate-readout details{margin-top:4px}
 .coordinate-readout summary{cursor:pointer}.coordinate-corners{margin:4px 0 0;padding-left:20px}
 dialog{border:1px solid #aab6bf;border-radius:8px;width:min(480px,calc(100vw - 32px));padding:18px;box-shadow:0 12px 32px #0003}dialog::backdrop{background:#0006}dialog h2{margin:0 0 8px;font-size:19px}dialog .actions{margin-top:12px}
@@ -134,7 +135,8 @@ dialog{border:1px solid #aab6bf;border-radius:8px;width:min(480px,calc(100vw - 3
 <label for="bbox" data-i18n="bboxLabel">範囲（南, 西, 北, 東）</label>
 <textarea id="bbox" spellcheck="false" placeholder="35.140, 139.130, 35.330, 139.590" data-i18n-title="bboxTip" title="南, 西, 北, 東の順に入力し、Enterで地図上の選択範囲へ反映します。"></textarea>
 <div id="coordinateReadout" class="coordinate-readout note" aria-live="polite">
-<div><strong data-i18n="centerCoordinateLabel">魚探で確認する中心座標</strong>: <span id="centerCoordinate"></span></div>
+<div class="coordinate-heading"><strong data-i18n="centerCoordinateLabel">魚探で確認する中心座標</strong><select id="coordinateFormat" aria-label="Coordinate format" data-i18n-title="coordinateFormatTip"><option value="DDM">DDM</option><option value="DMS">DMS</option></select></div>
+<div id="centerCoordinate"></div>
 <details><summary data-i18n="cornerCoordinatesLabel">四隅の座標を表示</summary><ul class="coordinate-corners">
 <li><span data-i18n="southwestLabel">南西</span>: <span id="southwestCoordinate"></span></li>
 <li><span data-i18n="southeastLabel">南東</span>: <span id="southeastCoordinate"></span></li>
@@ -178,12 +180,13 @@ const messages={
 };
 Object.assign(messages.ja,{folderPickerError:'フォルダー選択画面を開けません',filePickerError:'ファイル選択画面を開けません',outputSaved:'出力先フォルダーを設定しました。',imcSetError:'IMCを設定できません',powershellError:'PowerShellを起動できません',mapNamePlaceholder:'例: Map01',outputPlaceholder:'例: F:\\ShadedRelief',imcPathPlaceholder:'例: C:\\Users\\Name\\Documents\\AT5MapBuilder\\IMC\\InsightMapCreator.exe'});
 Object.assign(messages.en,{folderPickerError:'Could not open the folder picker.',filePickerError:'Could not open the file picker.',outputSaved:'Output folder set.',imcSetError:'Could not configure IMC.',powershellError:'Could not start PowerShell.',mapNamePlaceholder:'Example: Map01',outputPlaceholder:'Example: F:\\ShadedRelief',imcPathPlaceholder:'Example: C:\\Users\\Name\\Documents\\AT5MapBuilder\\IMC\\InsightMapCreator.exe'});
-Object.assign(messages.ja,{centerCoordinateLabel:'魚探で確認する中心座標',cornerCoordinatesLabel:'四隅の座標を表示',southwestLabel:'南西',southeastLabel:'南東',northwestLabel:'北西',northeastLabel:'北東'});
-Object.assign(messages.en,{centerCoordinateLabel:'Center coordinates to check on the fish finder',cornerCoordinatesLabel:'Show corner coordinates',southwestLabel:'Southwest',southeastLabel:'Southeast',northwestLabel:'Northwest',northeastLabel:'Northeast'});
+Object.assign(messages.ja,{centerCoordinateLabel:'魚探で確認する中心座標',coordinateFormatTip:'座標形式：DDM（度・小数分）／DMS（度・分・秒）',cornerCoordinatesLabel:'四隅の座標を表示',southwestLabel:'南西',southeastLabel:'南東',northwestLabel:'北西',northeastLabel:'北東'});
+Object.assign(messages.en,{centerCoordinateLabel:'Center coordinates to check on the fish finder',coordinateFormatTip:'Coordinate format: DDM (degrees and decimal minutes) / DMS (degrees, minutes and seconds)',cornerCoordinatesLabel:'Show corner coordinates',southwestLabel:'Southwest',southeastLabel:'Southeast',northwestLabel:'Northwest',northeastLabel:'Northeast'});
 let language=__DEFAULT_LANGUAGE_JSON__;
 const languageBox=document.getElementById('language');
+const coordinateFormatBox=document.getElementById('coordinateFormat');
 function t(key,...args){const value=messages[language]?.[key]??messages.en[key]??key;return typeof value==='function'?value(...args):value}
-function applyLanguage(){document.documentElement.lang=language;document.title=t('title');document.querySelectorAll('[data-i18n]').forEach(el=>el.textContent=t(el.dataset.i18n));document.querySelectorAll('[data-i18n-title]').forEach(el=>el.title=t(el.dataset.i18nTitle));document.querySelectorAll('[data-i18n-placeholder]').forEach(el=>el.placeholder=t(el.dataset.i18nPlaceholder));languageBox.value=language;refreshMapLayers();updateCoordinateReadout();updateEstimate();}
+function applyLanguage(){document.documentElement.lang=language;document.title=t('title');document.querySelectorAll('[data-i18n]').forEach(el=>el.textContent=t(el.dataset.i18n));document.querySelectorAll('[data-i18n-title]').forEach(el=>el.title=t(el.dataset.i18nTitle));document.querySelectorAll('[data-i18n-placeholder]').forEach(el=>el.placeholder=t(el.dataset.i18nPlaceholder));languageBox.value=language;coordinateFormatBox.setAttribute('aria-label',t('coordinateFormatTip'));refreshMapLayers();updateCoordinateReadout();updateEstimate();}
 const pythonExecutable = __PYTHON_EXECUTABLE_JSON__;
 const toolRoot = __TOOL_ROOT_JSON__;
 const commandBox = document.getElementById('command');
@@ -251,16 +254,22 @@ imcPath.addEventListener('paste',e=>{
 
 // 緯度経度の順序と大小関係を画面側で先に確認する。
 function valid(a){return a.length===4&&a.every(Number.isFinite)&&a[0]<a[2]&&a[1]<a[3]&&a[0]>=-90&&a[2]<=90&&a[1]>=-180&&a[3]<=180}
-// 魚探で入力しやすい度・分表記（分は小数点以下3桁）に変換する。
-function fishfinderCoordinate(value,positive,negative,degreeWidth){
+// 魚探向けにDDM（小数分3桁）またはDMS（小数秒1桁）に変換する。
+function fishfinderCoordinate(value,positive,negative,degreeWidth,format='DDM'){
  const hemisphere=value<0?negative:positive,absolute=Math.abs(value);
+ if(format==='DMS'){
+  const tenths=Math.round(absolute*36000);
+  const degrees=Math.floor(tenths/36000),minutes=Math.floor(tenths%36000/600),seconds=(tenths%600)/10;
+  return `${hemisphere} ${String(degrees).padStart(degreeWidth,'0')}°${String(minutes).padStart(2,'0')}′${seconds.toFixed(1).padStart(4,'0')}″`;
+ }
  let degrees=Math.floor(absolute),minutes=Number(((absolute-degrees)*60).toFixed(3));
  if(minutes>=60){degrees+=1;minutes=0}
  return `${hemisphere} ${String(degrees).padStart(degreeWidth,'0')}°${minutes.toFixed(3)}′`;
 }
 function updateCoordinateReadout(){
  if(!bbox)return;
- const point=(lat,lon)=>`${fishfinderCoordinate(lat,'N','S',2)} / ${fishfinderCoordinate(lon,'E','W',3)}`;
+ const format=coordinateFormatBox.value;
+ const point=(lat,lon)=>`${fishfinderCoordinate(lat,'N','S',2,format)} / ${fishfinderCoordinate(lon,'E','W',3,format)}`;
  document.getElementById('centerCoordinate').textContent=point((bbox[0]+bbox[2])/2,(bbox[1]+bbox[3])/2);
  document.getElementById('southwestCoordinate').textContent=point(bbox[0],bbox[1]);
  document.getElementById('southeastCoordinate').textContent=point(bbox[0],bbox[3]);
@@ -319,8 +328,9 @@ function updateCommand(){
   "; if ($LASTEXITCODE -ne 0) { Write-Host ('Build failed: ' + $LASTEXITCODE) -ForegroundColor Red }";
 }
 async function persist(){
- try{await fetch('/state',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({bbox,copyTo:copyTo.value.trim(),at5Prefix:mapName.value.trim(),imcExe:imcExePath,templateSap:imcTemplatePath,baseMap:baseMapBox.value,zoom:Number(mapZoomBox.value),lakeContours:lakeContoursBox.checked,language})})}catch(e){}
+ try{await fetch('/state',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({bbox,copyTo:copyTo.value.trim(),at5Prefix:mapName.value.trim(),imcExe:imcExePath,templateSap:imcTemplatePath,baseMap:baseMapBox.value,zoom:Number(mapZoomBox.value),lakeContours:lakeContoursBox.checked,language,coordinateFormat:coordinateFormatBox.value})})}catch(e){}
 }
+coordinateFormatBox.onchange=()=>{updateCoordinateReadout();persist()};
 languageBox.onchange=async()=>{language=languageBox.value==='ja'?'ja':'en';applyLanguage();status(t('rangeUpdated'));await persist()};
 // Enter確定時に入力範囲を地図へ反映する。Shift+Enterは改行。
 box.addEventListener('keydown',e=>{
@@ -400,14 +410,14 @@ document.getElementById('runPowerShell').onclick=async()=>{
  if(!imc){imcDialog.showModal();return}
  if(name&&!/^[A-Za-z0-9-]{1,32}$/.test(name)){status(t('nameError'));return}
  if(!command){status(t('commandError'));return}
- try{const r=await fetch('/powershell',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({bbox:a,copyTo:dest,at5Prefix:name,imcExe:imc,command,baseMap:baseMapBox.value,zoom:Number(mapZoomBox.value),lakeContours:lakeContoursBox.checked,language})});const j=await r.json();if(!r.ok)throw Error(j.error||t('powershellError'));await persist();running=true;document.getElementById('runPowerShell').disabled=true;status(t('buildRunning'));poll()}catch(e){status(String(e))}
+ try{const r=await fetch('/powershell',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({bbox:a,copyTo:dest,at5Prefix:name,imcExe:imc,command,baseMap:baseMapBox.value,zoom:Number(mapZoomBox.value),lakeContours:lakeContoursBox.checked,language,coordinateFormat:coordinateFormatBox.value})});const j=await r.json();if(!r.ok)throw Error(j.error||t('powershellError'));await persist();running=true;document.getElementById('runPowerShell').disabled=true;status(t('buildRunning'));poll()}catch(e){status(String(e))}
 };
 async function poll(){
  try{const r=await fetch('/log');const j=await r.json();
  if(j.running){setTimeout(poll,1200)}else{running=false;document.getElementById('runPowerShell').disabled=false;status(j.resultKey?t(j.resultKey):t('buildEnded'))}
  }catch(e){setTimeout(poll,2000)}
 }
-(async()=>{try{const s=await (await fetch('/state')).json();language=s.language==='ja'||s.language==='en'?s.language:__DEFAULT_LANGUAGE_JSON__;copyTo.value=s.copyTo||copyTo.value;mapName.value=s.at5Prefix||'';baseMapBox.value=s.baseMap||'standard';mapZoomBox.value=String(s.zoom||15);lakeContoursBox.checked=Boolean(s.lakeContours)&&!String(s.baseMap||'standard').startsWith('usgs_');imcExePath=s.imcExe||'';imcTemplatePath=s.templateSap||'';imcStatus.textContent=s.imcValid?t('imcValid'):t('imcMissing');let initialBox=s.bbox||[35.140,139.130,35.330,139.590];const resetUsgsArea=baseMapBox.value.startsWith('usgs_')&&!isPlausibleUsgsArea(initialBox);const resetGsiArea=!baseMapBox.value.startsWith('usgs_')&&!isPlausibleGsiArea(initialBox);if(resetUsgsArea)initialBox=US_DEFAULT_BBOX;else if(resetGsiArea)initialBox=[35.140,139.130,35.330,139.590];map.setView([(initialBox[0]+initialBox[2])/2,(initialBox[1]+initialBox[3])/2],10);applyLanguage();setBox(initialBox,resetUsgsArea||resetGsiArea,true);status(resetUsgsArea?t('usgsAreaReset'):resetGsiArea?t('gsiAreaReset'):t('rangeLoaded'));if(!s.imcValid)imcDialog.showModal()}catch(e){language=__DEFAULT_LANGUAGE_JSON__;map.setView([35.24,139.36],10);applyLanguage();setBox([35.140,139.130,35.330,139.590],false,true);imcStatus.textContent=t('imcUnset');imcDialog.showModal();status(t('defaultRange'))}})();
+(async()=>{try{const s=await (await fetch('/state')).json();language=s.language==='ja'||s.language==='en'?s.language:__DEFAULT_LANGUAGE_JSON__;coordinateFormatBox.value=s.coordinateFormat==='DMS'?'DMS':'DDM';copyTo.value=s.copyTo||copyTo.value;mapName.value=s.at5Prefix||'';baseMapBox.value=s.baseMap||'standard';mapZoomBox.value=String(s.zoom||15);lakeContoursBox.checked=Boolean(s.lakeContours)&&!String(s.baseMap||'standard').startsWith('usgs_');imcExePath=s.imcExe||'';imcTemplatePath=s.templateSap||'';imcStatus.textContent=s.imcValid?t('imcValid'):t('imcMissing');let initialBox=s.bbox||[35.140,139.130,35.330,139.590];const resetUsgsArea=baseMapBox.value.startsWith('usgs_')&&!isPlausibleUsgsArea(initialBox);const resetGsiArea=!baseMapBox.value.startsWith('usgs_')&&!isPlausibleGsiArea(initialBox);if(resetUsgsArea)initialBox=US_DEFAULT_BBOX;else if(resetGsiArea)initialBox=[35.140,139.130,35.330,139.590];map.setView([(initialBox[0]+initialBox[2])/2,(initialBox[1]+initialBox[3])/2],10);applyLanguage();setBox(initialBox,resetUsgsArea||resetGsiArea,true);status(resetUsgsArea?t('usgsAreaReset'):resetGsiArea?t('gsiAreaReset'):t('rangeLoaded'));if(!s.imcValid)imcDialog.showModal()}catch(e){language=__DEFAULT_LANGUAGE_JSON__;map.setView([35.24,139.36],10);applyLanguage();setBox([35.140,139.130,35.330,139.590],false,true);imcStatus.textContent=t('imcUnset');imcDialog.showModal();status(t('defaultRange'))}})();
 async function restoreBuildStatus(){
  try{
   const j=await (await fetch('/log')).json();
@@ -441,12 +451,15 @@ class AppState:
         defaults = {"bbox": default_bbox, "copyTo": DEFAULT_COPY_TO, "at5Prefix": "",
                     "imcExe": DEFAULT_IMC_EXE, "templateSap": "",
                     "baseMap": default_base_map, "zoom": DEFAULT_ZOOM,
-                    "lakeContours": DEFAULT_LAKE_CONTOURS, "language": DEFAULT_LANGUAGE}
+                    "lakeContours": DEFAULT_LAKE_CONTOURS, "language": DEFAULT_LANGUAGE,
+                    "coordinateFormat": "DDM"}
         try:
             data = json.loads(STATE_FILE.read_text(encoding="utf-8"))
             result = {key: data.get(key, value) for key, value in defaults.items()}
             if result["language"] not in ("ja", "en"):
                 result["language"] = DEFAULT_LANGUAGE
+            if result["coordinateFormat"] not in ("DDM", "DMS"):
+                result["coordinateFormat"] = "DDM"
             exe = Path(str(result["imcExe"]).strip()) if result["imcExe"] else None
             template = Path(str(result["templateSap"]).strip()) if result["templateSap"] else None
             result["imcValid"] = bool(exe and exe.is_file() and template and template.is_file())
@@ -466,6 +479,9 @@ class AppState:
         zoom = int(data.get("zoom", previous.get("zoom", DEFAULT_ZOOM)))
         lake_contours = bool(data.get("lakeContours", previous.get("lakeContours", DEFAULT_LAKE_CONTOURS)))
         language = str(data.get("language", previous.get("language", DEFAULT_LANGUAGE)))
+        coordinate_format = str(data.get("coordinateFormat", previous.get("coordinateFormat", "DDM")))
+        if coordinate_format not in ("DDM", "DMS"):
+            raise ValueError("Coordinate format must be DDM or DMS")
         if language not in ("ja", "en"):
             raise ValueError("Language must be ja or en")
         if base_map not in ("standard", "aerial", "usgs_imagery", "usgs_topo"):
@@ -478,7 +494,7 @@ class AppState:
         saved = {"bbox": bbox, "copyTo": copy_to, "at5Prefix": at5_prefix,
                  "imcExe": imc_exe, "templateSap": template_sap,
                  "baseMap": base_map, "zoom": zoom, "lakeContours": lake_contours,
-                 "language": language}
+                 "language": language, "coordinateFormat": coordinate_format}
         STATE_FILE.write_text(json.dumps(saved, ensure_ascii=False, indent=2), encoding="utf-8")
         return saved
 
@@ -612,7 +628,8 @@ class AppState:
         self.save({"bbox": bbox, "copyTo": copy_to, "at5Prefix": at5_prefix,
                    "imcExe": str(imc_exe), "templateSap": str(template_sap),
                    "baseMap": base_map, "zoom": zoom, "lakeContours": lake_contours,
-                   "language": data.get("language", saved.get("language", DEFAULT_LANGUAGE))})
+                   "language": data.get("language", saved.get("language", DEFAULT_LANGUAGE)),
+                    "coordinateFormat": data.get("coordinateFormat", saved.get("coordinateFormat", "DDM"))})
         ps_command = str(data.get("command", "")).strip()
         if not ps_command:
             raise ValueError("PowerShellコマンドが空です")
