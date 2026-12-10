@@ -6,9 +6,13 @@ This Windows tool downloads map tiles and uses Insight Map Creator (IMC) to buil
 
 > **Device compatibility:** Maps made with this tool have been displayed on a Lowrance Elite Ti2. A user has also reported successful display on an Elite FS series device; the exact FS model and software version have not been confirmed. Other models have not been verified. AT5 raster support and menu behavior vary by model and software version, so check the result on your own device before relying on it.
 
-> If you have verified another model, please share the model name, software version and display results in [GitHub Discussions](https://github.com/tocoma0201/at5-map-builder/discussions).
+> If you have verified another model, please share the model name, software version and display results in the [Facebook user community](https://www.facebook.com/groups/4632475730403699/) or [GitHub Discussions](https://github.com/tocoma0201/at5-map-builder/discussions).
 
 > **Operating system:** Windows 10/11 only. IMC is a Windows application, so this workflow does not run on macOS or Linux.
+
+## Community & Support
+
+Join the [AT5 Map Builder for Lowrance Fish Finders Facebook group](https://www.facebook.com/groups/4632475730403699/) to ask questions, request features, report bugs, and share device compatibility reports and examples. Both English and Japanese posts are welcome. [GitHub Discussions](https://github.com/tocoma0201/at5-map-builder/discussions) remains available as an alternative.
 
 ## Screenshots
 
