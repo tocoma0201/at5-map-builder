@@ -210,7 +210,7 @@ function refreshMapLayers(){
   // USGSキャッシュはArcGISの行・列順で指定し、画像のネイティブ詳細はZL16まで表示する。
   baseTileLayer=L.tileLayer('https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}',{
    minZoom:0,maxZoom:18,maxNativeZoom:16,noWrap:true,
-   bounds:[[18,-180],[72,-60]],
+   bounds:[[24,-125],[50,-66]],
    attribution:'USDA, USGS The National Map: Orthoimagery'
   }).addTo(map);
  }else if(selected==='usgs_topo'){
@@ -402,7 +402,7 @@ document.addEventListener('mouseup',()=>{if(dragStart)finishRange(dragEnd||dragS
 // 必須項目を確認してから、ローカルサーバー経由でPowerShellを起動する。
 document.getElementById('runPowerShell').onclick=async()=>{
  if(running)return;
- const a=parseBox(box.value),dest=copyTo.value.trim(),name=mapName.value.trim(),imc=imcExePath,command=commandBox.value.trim();
+ let a=parseBox(box.value),dest=copyTo.value.trim(),name=mapName.value.trim(),imc=imcExePath,command=commandBox.value.trim();
  if(!valid(a)){status(t('bboxError'));return}
  if(baseMapBox.value.startsWith('usgs_')&&!isPlausibleUsgsArea(a)){status(t('usgsCoordinateMismatch'),true);return}
  if(!baseMapBox.value.startsWith('usgs_')&&!isPlausibleGsiArea(a)){status(t('gsiCoordinateMismatch'),true);return}
@@ -410,6 +410,12 @@ document.getElementById('runPowerShell').onclick=async()=>{
  if(!imc){imcDialog.showModal();return}
  if(name&&!/^[A-Za-z0-9-]{1,32}$/.test(name)){status(t('nameError'));return}
  if(!command){status(t('commandError'));return}
+ if(baseMapBox.value==='usgs_imagery'){
+  if(a[0]<24||a[2]>50||a[1]<-125||a[3]>-66){status(language==='ja'?'USGS航空写真は米国本土周辺の限定範囲のみ対応します。':'USGS imagery is restricted to the contiguous-US bounding region.',true);return}
+  if(!confirm(language==='ja'?'選択範囲の航空写真について取得・変換の権利を確認済みですか？ 未確認の場合はキャンセルしてください。':'Have you verified the rights to download and convert imagery for this area? Cancel if not verified.'))return;
+  if(command.includes("; if ($LASTEXITCODE"))command=command.replace("; if ($LASTEXITCODE", " '--confirm-imagery-rights'; if ($LASTEXITCODE");
+  else if(!command.includes('--confirm-imagery-rights')){status(language==='ja'?'編集したコマンドに --confirm-imagery-rights を指定してください。':'Add --confirm-imagery-rights to the edited build command.',true);return}
+ }
  try{const r=await fetch('/powershell',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({bbox:a,copyTo:dest,at5Prefix:name,imcExe:imc,command,baseMap:baseMapBox.value,zoom:Number(mapZoomBox.value),lakeContours:lakeContoursBox.checked,language,coordinateFormat:coordinateFormatBox.value})});const j=await r.json();if(!r.ok)throw Error(j.error||t('powershellError'));await persist();running=true;document.getElementById('runPowerShell').disabled=true;status(t('buildRunning'));poll()}catch(e){status(String(e))}
 };
 async function poll(){
