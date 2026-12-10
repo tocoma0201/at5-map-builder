@@ -12,27 +12,13 @@ This Windows tool downloads map tiles and uses Insight Map Creator (IMC) to buil
 
 ## Screenshots
 
-Both examples cover the same Florida Keys build area at ZL16.
-
-### USGS Topographic map
-
-Browser preview:
+USGS Topo preview of the Florida Keys at ZL16, showing the area selection and output settings:
 
 ![USGS Topo selected in the map builder](docs/images/usgs-topo-builder-preview.webp)
 
 Generated AT5 map displayed on a Lowrance Elite Ti2 (chart source: `TestUSGS16`):
 
 ![USGS Topo displayed on a Lowrance Elite Ti2](docs/images/usgs-topo-fishfinder.webp)
-
-### USGS Aerial imagery
-
-Browser preview:
-
-![USGS aerial imagery selected in the map builder](docs/images/usgs-aerial-builder-preview.webp)
-
-Generated AT5 map displayed on a Lowrance Elite Ti2 (chart source: `TestUSGS16IMG`):
-
-![USGS aerial imagery displayed on a Lowrance Elite Ti2](docs/images/usgs-aerial-fishfinder.webp)
 
 ## Features
 
@@ -82,13 +68,17 @@ Choose one source tile zoom for each build. Changing this setting does not chang
 
 Increasing ZL by one approximately doubles linear pixel detail (halves the ground distance represented by a pixel) and requires about four times as many tiles for the same area. ZL17 may require roughly 16 times as many tiles as ZL15. Processing time and data size increase accordingly; actual output size depends on content and compression. A higher zoom cannot add detail missing from the original source.
 
-### GSI aerial imagery and ZL17 examples on Elite Ti2
+### USGS aerial imagery example on Elite Ti2
 
-These examples show Japanese maps created at ZL17, using the chart sources `Hiratsuka17Pic` for aerial imagery and `Hiratsuka17` for the standard map.
+The following example uses USGS aerial imagery at ZL16 for the same Florida Keys area as the topographic map shown above.
 
-![GSI aerial imagery displayed on Elite Ti2](docs/images/ti2-aerial-chart-source.jpg)
+Browser preview:
 
-![GSI ZL17 standard map displayed on Elite Ti2](docs/images/ti2-zl17-chart-source.jpg)
+![USGS aerial imagery selected in the map builder](docs/images/usgs-aerial-builder-preview.webp)
+
+Generated AT5 map displayed on a Lowrance Elite Ti2 (chart source: `TestUSGS16IMG`):
+
+![USGS aerial imagery displayed on a Lowrance Elite Ti2](docs/images/usgs-aerial-fishfinder.webp)
 
 ## Experimental USGS map support
 
