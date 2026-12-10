@@ -212,7 +212,10 @@ def main(argv=None):
                         help="Build成功後にAT5と出典・利用上の注意ファイルをコピーするフォルダー")
     parser.add_argument("--at5-prefix", default="",
                         help="AT5名の先頭文字とTi2用Atlas Description（例: Map01）")
+    parser.add_argument("--confirm-imagery-rights", action="store_true", help="Confirm source rights for the selected imagery area before download/conversion")
     args = parser.parse_args(argv)
+    if args.base_map == "usgs_imagery" and not args.confirm_imagery_rights:
+        parser.error("USGS imagery requires verified source rights: --confirm-imagery-rights")
     if args.at5_prefix and not re.fullmatch(r"[A-Za-z0-9-]{1,32}", args.at5_prefix):
         parser.error("--at5-prefixは半角英数字とハイフンの1〜32文字で指定してください")
     if not args.imc_exe:
@@ -258,6 +261,8 @@ def main(argv=None):
         "--out", str(output_dir),
     ]
     raster_command.extend(["--bbox", *[str(value) for value in bbox]])
+    if args.confirm_imagery_rights:
+        raster_command.append("--confirm-imagery-rights")
     if args.lake_contours:
         raster_command.append("--lake-contours")
     if args.refresh:
