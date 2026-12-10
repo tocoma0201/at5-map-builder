@@ -64,3 +64,5 @@ Publication status: Topo source-level review complete; imagery remains experimen
 
 - [x] Added geographic and explicit rights-confirmation restrictions to the build scripts; locally checked Florida Keys acceptance, Alaska rejection, unaffected Topo planning, and missing-confirmation rejection.
 - [ ] Confirm the exact provenance and publication rights of the Florida Keys aerial screenshots (including preview imagery outside the selected rectangle); replace or omit them if not verified. Re-test the modified UI on Windows before release. No blanket clearance is claimed.
+
+- Windows regression report (2026-12-10): Alaska imagery refusal confirmed; USGS Topo and GSI standard map builds succeeded after the UI connectivity fixes. Repeated invalid-prefix state requests were observed and corrected; Windows retest of that input handling and imagery confirmation remains pending. GSI build was reported slow; cause not established.
