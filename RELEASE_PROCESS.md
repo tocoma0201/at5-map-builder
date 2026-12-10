@@ -68,3 +68,8 @@
 - Windows再確認（2026-12-10）：アラスカ航空写真の生成拒否を確認。UI通信対策後、USGS地形図と国土地理院標準地図の生成成功を確認。地図名の入力検証エラーの連続出力を修正したが、修正後の入力エラー処理・設定復元も合格。USGS航空写真の正常生成も既に成功済みと所有者から確認。日本地図の生成に時間が掛かったとの報告あり、原因未特定。
 
 - [x] Windows回帰確認完了：航空写真生成、アラスカ拒否、USGS地形図・国土地理院地図生成、入力エラー処理と設定復元。
+
+### フロリダキーズ掲載画像の権利確認（2026-12-10）
+
+- [x] [2021年のフロリダ州USDA NAIP航空写真データの存在](https://coast.noaa.gov/htdata/raster4/imagery/FL_NAIP_2021_9572/)と、[USGS NAIP航空写真がパブリックドメインであること](https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer)を確認。
+- [ ] NAIPデータの存在は、実際にImagery Onlyのキャッシュ画像がどの提供元から作成されたか（プレビュー枠外、補完画像を含む）を証明しない。[USGSは縮尺によって画像ソースが異なると説明](https://www.usgs.gov/faqs/what-are-urls-imagery-services-national-map-and-are-they-cached-or-dynamic)。範囲24.88, -80.73, 24.97, -80.60、ZL16と周辺プレビューについて[National Map窓口](https://www.usgs.gov/faqs/how-can-i-submit-a-question-or-report-issues-regarding-national-map-products-and-services)（tnm_help@usgs.gov）へ確認する。問い合わせは未送信。確認まで開発ブランチの写真は保持し、公開確認を完了扱いにしない。
