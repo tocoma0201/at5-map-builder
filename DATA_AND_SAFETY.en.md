@@ -20,7 +20,7 @@ This tool uses the **USGS Imagery Only** tile service from USGS The National Map
 
 - [USGS Imagery Only service information and credit](https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer)
 - [The National Map terms and licensing](https://www.usgs.gov/faqs/what-are-terms-uselicensing-map-services-and-data-national-map)
-- [USGS explanation of imagery sources](https://www.usgs.gov/faqs/what-sources-were-used-imagery-national-map-services)
+- [USGS imagery sources and coverage (service information)](https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer)
 - [USGS credit guidance](https://www.usgs.gov/information-policies-and-instructions/acknowledging-or-crediting-usgs)
 
 ### Japan: Geospatial Information Authority of Japan (GSI) tiles
@@ -28,8 +28,12 @@ This tool uses the **USGS Imagery Only** tile service from USGS The National Map
 Terms may differ among standard maps, seamless aerial imagery, and lake maps. Some tiles may require procedures under Japan's Survey Act, and tiles containing third-party material may have additional terms.
 
 - [GSI tile list, individual credits, and terms](https://maps.gsi.go.jp/development/ichiran.html)
-- [GSI tile usage notes](https://maps.gsi.go.jp/help/use.html)
+- [GSI tile usage notes](https://www.gsi.go.jp/kikakuchousei/kikakuchousei40182.html)
 - [GSI map use procedures](https://www.gsi.go.jp/LAW/2930-index.html)
+
+### US publication scope and third-party data
+
+Distribution of the tool's source code is distinct from redistribution of downloaded or converted maps. The USGS Topo service describes its inputs as public-domain data. Imagery is primarily NAIP in the contiguous US, but includes partner imagery, and Alaska SPOT imagery has restrictions. Verify conditions before downloading, converting or redistributing imagery where third-party rights are unclear. No blanket clearance for all US regions or tiles is claimed.
 
 ## Source record included with generated maps
 
