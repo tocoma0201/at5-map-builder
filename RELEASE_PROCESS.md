@@ -72,4 +72,7 @@
 ### フロリダキーズ掲載画像の権利確認（2026-12-10）
 
 - [x] [2021年のフロリダ州USDA NAIP航空写真データの存在](https://coast.noaa.gov/htdata/raster4/imagery/FL_NAIP_2021_9572/)と、[USGS NAIP航空写真がパブリックドメインであること](https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer)を確認。
-- [ ] NAIPデータの存在は、実際にImagery Onlyのキャッシュ画像がどの提供元から作成されたか（プレビュー枠外、補完画像を含む）を証明しない。[USGSは縮尺によって画像ソースが異なると説明](https://www.usgs.gov/faqs/what-are-urls-imagery-services-national-map-and-are-they-cached-or-dynamic)。範囲24.88, -80.73, 24.97, -80.60、ZL16と周辺プレビューについて[National Map窓口](https://www.usgs.gov/faqs/how-can-i-submit-a-question-or-report-issues-regarding-national-map-products-and-services)（tnm_help@usgs.gov）へ確認する。問い合わせは未送信。確認まで開発ブランチの写真は保持し、公開確認を完了扱いにしない。
+- [ ] NAIPデータの存在は、実際にImagery Onlyのキャッシュ画像がどの提供元から作成されたか（プレビュー枠外、補完画像を含む）を証明しない。[USGSは縮尺によって画像ソースが異なると説明](https://www.usgs.gov/faqs/what-are-urls-imagery-services-national-map-and-are-they-cached-or-dynamic)。範囲24.88, -80.73, 24.97, -80.60、ZL16と周辺プレビューについて[National Map窓口](https://www.usgs.gov/faqs/how-can-i-submit-a-question-or-report-issues-regarding-national-map-products-and-services)（tnm_help@usgs.gov）へ確認する。2026-12-10に所有者が問い合わせを送信。回答待ちのため現行featureブランチから航空写真2点とREADMEの参照を削除し、実機確認記録は維持した。リポジトリはpublicであり、過去のコミットから画像が参照できる可能性が残る。履歴の整理は別途未完了。
+
+- [x] 現行featureブランチから航空写真2点と参照を削除。地形図画像と航空写真の動作確認記録は維持。
+- [ ] 過去履歴からの閲覧可能性を確認・対処し、画像の公開範囲からの除外を完了する。
