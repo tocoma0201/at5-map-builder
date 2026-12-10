@@ -68,3 +68,8 @@ Publication status: Topo source-level review complete; imagery remains experimen
 - Windows regression report (2026-12-10): Alaska imagery refusal confirmed; USGS Topo and GSI standard map builds succeeded after the UI connectivity fixes. Repeated invalid-prefix state requests were observed and corrected; Windows retest of input validation and settings restoration passed, and the owner confirmed the USGS imagery build had already succeeded. GSI build was reported slow; cause not established.
 
 - [x] Windows regression checks completed: imagery generation, Alaska refusal, Topo and GSI generation, invalid-name handling and settings restoration.
+
+### Florida Keys screenshot rights review (2026-12-10)
+
+- [x] Confirmed [Florida 2021 USDA NAIP imagery exists](https://coast.noaa.gov/htdata/raster4/imagery/FL_NAIP_2021_9572/) and [USGS NAIP imagery is public domain](https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer).
+- [ ] The existence of NAIP does not establish which source the cached Imagery Only service actually used in the browser screenshots or generated AT5 device screenshots, including fallback imagery. [USGS describes scale-dependent sources](https://www.usgs.gov/faqs/what-are-urls-imagery-services-national-map-and-are-they-cached-or-dynamic). Seek confirmation from the [National Map service desk](https://www.usgs.gov/faqs/how-can-i-submit-a-question-or-report-issues-regarding-national-map-products-and-services) (tnm_help@usgs.gov) for bounds 24.88, -80.73, 24.97, -80.60, ZL16 and surrounding preview imagery. No inquiry has been sent. Retain screenshots on the development branch pending verification; do not mark this publication check complete.
