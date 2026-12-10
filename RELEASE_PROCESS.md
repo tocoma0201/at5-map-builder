@@ -54,10 +54,10 @@
 - [x] USGS公式の[利用条件](https://www.usgs.gov/faqs/what-are-terms-uselicensing-map-services-and-data-national-map)、[出典表示](https://www.usgs.gov/information-policies-and-instructions/acknowledging-or-crediting-usgs)、[ベースマップ説明](https://www.usgs.gov/faqs/what-are-base-map-services-or-urls-used-national-map)、[Topo](https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer)、[Imagery Only](https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer)を再確認。Topoはサービス説明上パブリックドメインのデータを合成し、現行の提供元一覧はコードの出典と一致（更新日表示を除く）。航空写真の出典も一致。USGS推奨の一般出典文と公式条件リンクを出典記録に追加した。
 - [ ] 航空写真は米国本土で主にNAIP（[USDA資料](https://www.fsa.usda.gov/Internet/FSA_Notice/ap_26.pdf)では公開利用可能）、TopoのNatural Earthも[公開条件](https://www.naturalearthdata.com/about/terms-of-use/)上パブリックドメイン。ただし航空写真の提携先データの個別権利、アラスカのSPOT画像の制約が残る。公式サービスにはアラスカ画像の直接ダウンロード制限が明記されている。全米・全タイルの権利確認は完了していない。対象地域の個別確認が必要。
 - [x] 出典記録生成関数を地形図・航空写真のテスト用メタデータで実行し、ファイル名・出典・公式URL・範囲・ズーム・日時・安全文言を確認した。日英README、安全文書にも記載済み。
-- [x] 2026-12-10、実際のWindowsビルドで生成された `TestUSGS16_SOURCE_NOTICES.txt`（01:19:45 UTC）と `TestUSGS16IMG_SOURCE_NOTICES.txt`（01:22:14 UTC）の添付を確認。両方とも範囲 [24.88, -80.73, 24.97, -80.6]、ZL16、各サービス出典、USGS推奨出典文、公式リンク、日英の権利・安全・免責文を確認。航空写真には個別制約のリンクもある。AT5と同一フォルダーにあることは添付テキストのみからは独立確認できない。
+- [x] 2026-12-10、実際のWindowsビルドで生成された `TestUSGS16_SOURCE_NOTICES.txt`（01:19:45 UTC）と `TestUSGS16IMG_SOURCE_NOTICES.txt`（01:22:14 UTC）の添付を確認。両方とも範囲 [24.88, -80.73, 24.97, -80.6]、ZL16、各サービス出典、USGS推奨出典文、公式リンク、日英の権利・安全・免責文を確認。航空写真には個別制約のリンクもある。後続のエクスプローラー画像で同梱も確認した。
 - [x] 2026-12-10再確認：直接取得できなかったUSGS画像ソースFAQは本文確認済みのImagery Onlyサービス情報に、GSI利用上の注意は本文確認済みの[国土地理院コンテンツ利用規約](https://www.gsi.go.jp/kikakuchousei/kikakuchousei40182.html)に差し替えた。日英安全文書・READMEの該当リンクを更新。
 - [x] 日英の安全・免責・利用者による確認案内を確認。
 
-- [x] コード照合：build_at5_map.pyはAT5をdestinationへコピーした後、同じdestinationをwrite_source_noticeへ渡す。コピー先指定時の同梱処理を確認済み。実PCのフォルダー一覧は未確認。
+- [x] コード照合：build_at5_map.pyはAT5をdestinationへコピーした後、同じdestinationをwrite_source_noticeへ渡す。コピー先指定時の同梱処理を確認済み。実PCのエクスプローラー画像で F:\ShadedRelief に各セットの1〜8192の14解像度AT5と対応する出典記録があることを確認。
 
-公開判定：個別権利確認（または対象範囲の限定）と実PCでの同梱確認が残る。USGS Topoのサービス説明は公共データを使用すると明記。航空写真はNAIP以外の提携データやSPOTの条件が残るため、全域の許諾とは扱わない。ソフトウェアの公開と生成地図の再配布を区別する。
+公開判定：個別権利確認（または対象範囲の限定）が残る。USGS Topoのサービス説明は公共データを使用すると明記。航空写真はNAIP以外の提携データやSPOTの条件が残るため、全域の許諾とは扱わない。ソフトウェアの公開と生成地図の再配布を区別する。
