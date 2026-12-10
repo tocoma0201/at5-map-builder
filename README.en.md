@@ -10,19 +10,27 @@ This Windows tool downloads map tiles and uses Insight Map Creator (IMC) to buil
 
 ## Screenshots
 
-### USGS map previews in the builder
+Both examples cover the same Florida Keys build area at ZL16.
 
-These screenshots show the same Florida Keys area with USGS Topo and USGS aerial imagery selected in the browser map interface. They are builder previews, not images captured from the fish finder.
+### USGS Topographic map
+
+Browser preview:
 
 ![USGS Topo selected in the map builder](docs/images/usgs-topo-builder-preview.webp)
 
+Generated AT5 map displayed on a Lowrance Elite Ti2 (chart source: `TestUSGS16`):
+
+![USGS Topo displayed on a Lowrance Elite Ti2](docs/images/usgs-topo-fishfinder.webp)
+
+### USGS Aerial imagery
+
+Browser preview:
+
 ![USGS aerial imagery selected in the map builder](docs/images/usgs-aerial-builder-preview.webp)
 
-### USGS Topo displayed on a Lowrance fish finder
+Generated AT5 map displayed on a Lowrance Elite Ti2 (chart source: `TestUSGS16IMG`):
 
-This user-provided photo shows a generated USGS Topo map displayed on a Lowrance fish finder. The chart source shown on the device is `TestUSGS15`.
-
-![USGS Topo displayed on a Lowrance fish finder](docs/images/usgs-topo-fishfinder.webp)
+![USGS aerial imagery displayed on a Lowrance Elite Ti2](docs/images/usgs-aerial-fishfinder.webp)
 
 ## Map sources
 
