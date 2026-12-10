@@ -126,6 +126,11 @@ def plan_data(bbox, zoom, chunk_tiles, base_map="standard", lake_contours=False)
                 "USGS地図の範囲と座標が一致しません。"
                 "地図上の選択範囲と南・西・北・東の座標を確認してください。"
             )
+    if base_map == "usgs_imagery":
+        south, west, north, east = bbox
+        # Conservative geographic screening, not a license/coverage boundary.
+        if not (24 <= south < north <= 50 and -125 <= west < east <= -66):
+            raise ValueError("USGS航空写真は米国本土周辺の限定範囲のみ対応します / USGS imagery is restricted to the contiguous-US bounding region")
     min_zoom = 14 if base_map == "aerial" else 10
     max_zoom = 16 if base_map == "usgs_imagery" else 18
     if not min_zoom <= zoom <= max_zoom:
@@ -338,7 +343,10 @@ def main(argv=None):
                         help="地図範囲の四辺に加える余白（海里）")
     parser.add_argument("--dry-run", action="store_true", help="ダウンロードや書込みなし")
     parser.add_argument("--refresh", action="store_true", help="キャッシュと出力PNGを再取得")
+    parser.add_argument("--confirm-imagery-rights", action="store_true", help="Confirm source rights for the selected imagery area before download/conversion")
     args = parser.parse_args(argv)
+    if args.base_map == "usgs_imagery" and not args.confirm_imagery_rights:
+        parser.error("USGS imagery requires verified source rights: --confirm-imagery-rights")
     base_bbox = tuple(args.bbox)
     bbox = expand_bbox_nm(base_bbox, args.margin_nm)
     zoom = args.zoom
