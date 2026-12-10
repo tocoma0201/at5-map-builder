@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""指定した範囲の地理院タイルから、IMC用の分割PNG＋KMLを作成する。"""
+"""指定した範囲の地図タイルから、IMC用の分割PNG＋KMLを作成する。"""
 import argparse
+from datetime import datetime, timezone
 import json
 import math
 import sys
@@ -15,13 +16,15 @@ from map_raster_source import (
 DEFAULT_BBOX = (35.140, 139.130, 35.330, 139.590)
 DEFAULT_ZOOM = 15
 DEFAULT_CHUNK_TILES = 8
+# USGS地図の座標異常をタイル取得前に検出する概略範囲。
+USGS_COORDINATE_BOUNDS = (18.0, -180.0, 72.0, -60.0)
 
 # タイル範囲をIMCの最大画像サイズに合わせて分割する。
-def make_chunks(bbox, zoom, chunk_tiles):
+def make_chunks(bbox, zoom, chunk_tiles, source="standard"):
     """地図のXYZタイル範囲を重複・隙間なく分割する（外縁はタイル端）。"""
     if not 1 <= chunk_tiles <= 8:
         raise ValueError("--chunk-tiles は1〜8で指定してください（画像1辺最大2048px）")
-    coverage = make_plan(bbox, zoom)
+    coverage = make_plan(bbox, zoom, source=source)
     x1, y1 = coverage["tile_start"]
     x2, y2 = coverage["tile_end"]
     chunks = []
@@ -113,15 +116,31 @@ def expand_bbox_nm(bbox, margin_nm):
 def plan_data(bbox, zoom, chunk_tiles, base_map="standard", lake_contours=False):
     from map_raster_source import TILE_SOURCES
 
-    if base_map not in ("standard", "aerial"):
-        raise ValueError("--base-map は standard または aerial を指定してください")
+    if base_map not in ("standard", "aerial", "usgs_imagery", "usgs_topo"):
+        raise ValueError("--base-map は standard、aerial、usgs_imagery、usgs_topo のいずれかを指定してください")
+    if base_map in ("usgs_imagery", "usgs_topo"):
+        south, west, north, east = bbox
+        min_lat, min_lon, max_lat, max_lon = USGS_COORDINATE_BOUNDS
+        if south < min_lat or west < min_lon or north > max_lat or east > max_lon:
+            raise ValueError(
+                "USGS地図の範囲と座標が一致しません。"
+                "地図上の選択範囲と南・西・北・東の座標を確認してください。"
+            )
+    if base_map == "usgs_imagery":
+        south, west, north, east = bbox
+        # Conservative geographic screening, not a license/coverage boundary.
+        if not (24 <= south < north <= 50 and -125 <= west < east <= -66):
+            raise ValueError("USGS航空写真は米国本土周辺の限定範囲のみ対応します / USGS imagery is restricted to the contiguous-US bounding region")
     min_zoom = 14 if base_map == "aerial" else 10
-    if not min_zoom <= zoom <= 18:
-        raise ValueError(f"{base_map} のズームレベルは {min_zoom}～18 で指定してください")
+    max_zoom = 16 if base_map == "usgs_imagery" else 18
+    if not min_zoom <= zoom <= max_zoom:
+        raise ValueError(
+            f"{base_map} のズームレベルは {min_zoom}～{max_zoom} で指定してください"
+        )
     if lake_contours and not 11 <= zoom <= 17:
         raise ValueError("湖沼図（等深線）のズームレベルは11～17です")
 
-    coverage, chunks = make_chunks(bbox, zoom, chunk_tiles)
+    coverage, chunks = make_chunks(bbox, zoom, chunk_tiles, source=base_map)
     base_source = TILE_SOURCES[base_map]
     overlay_source = TILE_SOURCES["lake_contours"] if lake_contours else None
     return {
@@ -137,9 +156,13 @@ def plan_data(bbox, zoom, chunk_tiles, base_map="standard", lake_contours=False)
                        "end": coverage["tile_end"]},
         "chunk_count": len(chunks),
         "chunks": chunks,
-        "attribution": "国土地理院（地理院タイル）",
+        "attribution": base_source.get("attribution", "国土地理院（地理院タイル）"),
         "base_source_url": base_source["url"],
+        "base_source_information_url": base_source.get("information_url"),
         "overlay_source_url": overlay_source["url"] if overlay_source else None,
+        "overlay_attribution": overlay_source.get("attribution") if overlay_source else None,
+        "overlay_source_information_url": overlay_source.get("information_url") if overlay_source else None,
+        "build_generated_at_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
     }
 
 
@@ -190,6 +213,15 @@ def generate_images(out, plan, refresh=False, tile_loader=fetch_tile):
     metadata_path.write_text(json.dumps({**plan, "complete": False},
                                         ensure_ascii=False, indent=2) + "\n",
                              encoding="utf-8")
+    tile_summary = {
+        "requested": 0,
+        "direct_or_cached": 0,
+        "parent_fallback": 0,
+        "alternate_source": 0,
+        "optional_missing": 0,
+        "lowest_effective_zoom": None,
+        "reused_png_chunks": 0,
+    }
     for i, chunk in enumerate(plan["chunks"], 1):
         png = input_dir / chunk["png"]
         # 途中で停止しても、完成したPNGは再利用できる。--refreshは再取得する。
@@ -199,6 +231,7 @@ def generate_images(out, plan, refresh=False, tile_loader=fetch_tile):
                     check.verify()
                 with Image.open(png) as check:
                     if check.size == tuple(chunk["pixels"]):
+                        tile_summary["reused_png_chunks"] += 1
                         print(f"[{i}/{plan['chunk_count']}] 既存PNGを再利用: {png.name}")
                         continue
             except OSError:
@@ -209,16 +242,33 @@ def generate_images(out, plan, refresh=False, tile_loader=fetch_tile):
         for y in range(y1, y2 + 1):
             for x in range(x1, x2 + 1):
                 offset = ((x - x1) * TILE_SIZE, (y - y1) * TILE_SIZE)
+                tile_trace = {}
                 base_tile = tile_loader(
                     plan["zoom"], x, y, cache_dir, refresh,
-                    source=plan["base_map"],
+                    source=plan["base_map"], trace=tile_trace,
                 )
+                tile_summary["requested"] += 1
+                kind = tile_trace.get("kind")
+                if kind == "parent":
+                    tile_summary["parent_fallback"] += 1
+                    effective_zoom = tile_trace["effective_zoom"]
+                    previous = tile_summary["lowest_effective_zoom"]
+                    tile_summary["lowest_effective_zoom"] = (
+                        effective_zoom if previous is None else min(previous, effective_zoom)
+                    )
+                elif kind == "alternate_source":
+                    tile_summary["alternate_source"] += 1
+                else:
+                    tile_summary["direct_or_cached"] += 1
                 image.alpha_composite(base_tile.convert("RGBA"), dest=offset)
                 if plan["lake_contours"]:
+                    contour_trace = {}
                     contour_tile = tile_loader(
                         plan["zoom"], x, y, cache_dir, refresh,
-                        source="lake_contours", optional=True,
+                        source="lake_contours", optional=True, trace=contour_trace,
                     )
+                    if contour_trace.get("kind") == "optional_missing":
+                        tile_summary["optional_missing"] += 1
                     image.alpha_composite(contour_tile.convert("RGBA"), dest=offset)
         temp = input_dir / (png.stem + ".tmp")
         try:
@@ -228,6 +278,27 @@ def generate_images(out, plan, refresh=False, tile_loader=fetch_tile):
             if temp.exists():
                 temp.unlink()
         print(f"[{i}/{plan['chunk_count']}] 完成: {png.name}")
+
+    print()
+    print("地図タイル取得結果（今回描画した背景タイル）:")
+    print(f"  取得・キャッシュ利用: {tile_summary['direct_or_cached']} 枚")
+    print(f"  親ズームから補完: {tile_summary['parent_fallback']} 枚")
+    print(f"  別の地図ソースで代替: {tile_summary['alternate_source']} 枚")
+    if plan["lake_contours"]:
+        print(f"  湖沼図の未提供（透明処理）: {tile_summary['optional_missing']} 枚")
+    if tile_summary["lowest_effective_zoom"] is not None:
+        print(f"  親タイル補完で使った最も低いZL: {tile_summary['lowest_effective_zoom']}")
+    if tile_summary["reused_png_chunks"]:
+        print(f"  既存PNG再利用: {tile_summary['reused_png_chunks']} 件"
+              "（再利用分のタイル取得状況は集計対象外）")
+    if tile_summary["requested"] and tile_summary["parent_fallback"] == tile_summary["requested"]:
+        print("警告: 今回描画した背景タイルはすべて親ズームから補完されています。"
+              "指定ZLの細部は得られていません。")
+    elif tile_summary["parent_fallback"]:
+        print("注意: 一部の背景タイルは低いZLからの拡大です。")
+    if tile_summary["reused_png_chunks"] and not refresh:
+        print("注意: 既存PNG・旧版の補完済みキャッシュを検証する場合は"
+              " --refresh を付けて再実行してください。")
 
     # PNGと同じLatLonBoxからPGWを生成し、Keyhole Modeの手作業を省く。
     # PGWはWGS84緯度経度で、KML GroundOverlayの外枠に一致させる。
@@ -241,12 +312,14 @@ def generate_images(out, plan, refresh=False, tile_loader=fetch_tile):
     for chunk in plan["chunks"]:
         (input_dir / (chunk["name"] + ".kml")).write_text(
             overlays_kml([chunk]), encoding="utf-8")
-    metadata_path.write_text(json.dumps({**plan, "complete": True},
+    metadata_path.write_text(json.dumps({**plan, "complete": True, "tile_summary": tile_summary},
                                         ensure_ascii=False, indent=2) + "\n",
                              encoding="utf-8")
     print("KML:", (input_dir / "map_overlays.kml").resolve())
     print("PGW: PNGごとに同じLatLonBoxから自動生成済み")
-    print(f"地図: {'航空写真' if plan['base_map'] == 'aerial' else '標準地図'}"
+    map_names = {"standard": "標準地図", "aerial": "国土地理院航空写真",
+                 "usgs_imagery": "USGS航空写真", "usgs_topo": "USGS地形図"}
+    print(f"地図: {map_names[plan['base_map']]}"
           + (" ＋ 湖沼図（等深線）" if plan["lake_contours"] else ""))
     print("IMC Raster Mode: imc-input をSource Folder、出力フォルダー内のimc-outputをWork Directoryに指定")
     print("このツールはAT5化・SDカードへの書き込みを行いません")
@@ -258,8 +331,8 @@ def main(argv=None):
     parser.add_argument("--bbox", nargs=4, type=float, default=DEFAULT_BBOX,
                         metavar=("SOUTH", "WEST", "NORTH", "EAST"))
     parser.add_argument("--zoom", type=int, default=DEFAULT_ZOOM)
-    parser.add_argument("--base-map", choices=("standard", "aerial"), default="standard",
-                        help="背景地図の種類（standard: 標準地図、aerial: 航空写真）")
+    parser.add_argument("--base-map", choices=("standard", "aerial", "usgs_imagery", "usgs_topo"), default="standard",
+                        help="背景地図の種類（standard: 標準地図、aerial: 国土地理院航空写真、usgs_imagery: USGS航空写真、usgs_topo: USGS地形図）")
     parser.add_argument("--lake-contours", action="store_true",
                         help="湖沼図（等深線）を背景地図に重ねる")
     parser.add_argument("--chunk-tiles", type=int, default=DEFAULT_CHUNK_TILES)
@@ -270,7 +343,10 @@ def main(argv=None):
                         help="地図範囲の四辺に加える余白（海里）")
     parser.add_argument("--dry-run", action="store_true", help="ダウンロードや書込みなし")
     parser.add_argument("--refresh", action="store_true", help="キャッシュと出力PNGを再取得")
+    parser.add_argument("--confirm-imagery-rights", action="store_true", help="Confirm source rights for the selected imagery area before download/conversion")
     args = parser.parse_args(argv)
+    if args.base_map == "usgs_imagery" and not args.confirm_imagery_rights:
+        parser.error("USGS imagery requires verified source rights: --confirm-imagery-rights")
     base_bbox = tuple(args.bbox)
     bbox = expand_bbox_nm(base_bbox, args.margin_nm)
     zoom = args.zoom
@@ -280,7 +356,9 @@ def main(argv=None):
         plan["margin_nm"] = args.margin_nm
         plan["base_bbox"] = list(base_bbox)
     bbox_tag = "-".join(("m" if v < 0 else "p") + f"{round(abs(v)*1_000_000):09d}" for v in bbox)
-    map_tag = "aerial" if args.base_map == "aerial" else "standard"
+    map_tag = {"aerial": "aerial", "usgs_imagery": "usgs-imagery",
+               "usgs_topo": "usgs-topo"}.get(
+        args.base_map, "standard")
     if args.lake_contours:
         map_tag += "-lake"
     default_out = Path("builds") / f"map-{map_tag}-z{zoom}-{bbox_tag}"
@@ -290,9 +368,8 @@ def main(argv=None):
     print(f"範囲: {bbox} / ZL{zoom}" + (f"（元範囲から各辺{args.margin_nm:g}海里拡張）" if args.margin_nm else ""))
     print(f"取得タイル: {plan['tile_count']} 枚 / PNG: {plan['chunk_count']} 枚")
     print(f"保存先: {out.resolve()}")
-    print("出典: 国土地理院（地理院タイル："
-          + ("全国最新写真（シームレス）" if plan["base_map"] == "aerial" else "標準地図")
-          + ("、湖沼図" if plan["lake_contours"] else "") + "）")
+    print(f"出典: {plan['attribution']}"
+          + (f" + {plan['overlay_attribution']}" if plan["lake_contours"] else ""))
     for chunk in plan["chunks"]:
         print(f"  {chunk['png']}: {chunk['pixels'][0]}x{chunk['pixels'][1]} px ({chunk['tiles']}タイル)")
     if args.max_tiles < 1:

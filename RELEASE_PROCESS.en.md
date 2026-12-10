@@ -1,0 +1,79 @@
+# Development and release process
+
+## Versions and tags
+
+The version number is managed in the root `VERSION` file. Use a value such as `0.1.0`, without the leading `v`.
+
+When a commit that changes `VERSION` is pushed to `main`, GitHub Actions validates the value and automatically creates a Git tag such as `v0.1.0` pointing to that commit. Normal version updates do not require manually creating a tag.
+
+To tag the current commit without changing `VERSION` (for example, for an initial publication), open the Actions tab, select the workflow labeled 「VERSIONからリリースタグを作成」 (Create release tag from VERSION), choose the `main` branch and run it manually. The tag points to the current commit on `main`.
+
+Automatic execution occurs only when a push to `main` changes the root `VERSION` file. Changes only to source files, README files or workflow definitions do not trigger it. Manual execution creates a tag only when `main` is selected.
+
+The workflow uses the `GITHUB_TOKEN` with `contents: write` permission limited to that job. It does not use a personal access token or additional credentials, and does not change repository-wide permissions.
+
+### Duplicate tags
+
+If the same tag already points to the same commit, rerunning succeeds. If the tag points to a different commit, the workflow fails without overwriting it. Change `VERSION` to a new, unused version.
+
+This workflow creates a Git tag only. It does not automatically publish a GitHub Release with release notes or downloadable files.
+
+## Branch workflow
+
+- `main`: released, stable version.
+- `develop`: next fixes and development work.
+
+The `develop` branch was created from `main`. Make routine changes on `develop` and open a pull request from `develop` to `main` when the release is ready. Merge after review and testing. When a repository is public, all branches, including `develop`, and their commit histories are publicly visible.
+
+For the initial publication, the planned version was `0.1.1`: finalize the release contents on `develop`, merge the `VERSION` change into `main`, verify that Actions creates the `v0.1.1` tag, and then the repository owner changes visibility to public. This describes the initial publication plan, not a version to reuse for subsequent releases.
+
+To create a tag without changing `VERSION`, manually run the release-tag workflow from the Actions tab with `main` selected.
+
+## Where to check
+
+Check the workflow result in the repository's Actions tab and the created tags under Tags. If a tag is missing, investigate the workflow result, the format of `VERSION`, and whether a tag with that name already exists.
+
+## Required checks before publication for US users
+
+Do not publish the US map support until all of the following have been checked:
+
+- Confirm that both USGS aerial imagery and USGS topographic maps can be built from area selection through tile retrieval to AT5 generation.
+- Display both generated maps on a real device or the target software and check for failures, blank areas, and tiles from the wrong geographic region.
+- Verify source terms for officially supported services and separately identify experimental services, enforce known exclusions, and verify rights for any map imagery actually published with the software. Do not distribute generated AT5 files or tile caches with the software.
+- Confirm that attribution, build parameters and usage notices can be kept alongside the AT5 files and are documented in the README and English user guidance.
+- Recheck the official links in [Map data, rights, and safety notice](./DATA_AND_SAFETY.en.md) immediately before publication, and record the verification date and any changes.
+- Explain in Japanese and English that map accuracy and navigation safety are not guaranteed, and that users must verify attribution, applicable regional laws and the display on their own device.
+
+These are publication-readiness checks. Disclaimers and attribution are not substitutes for required permissions or procedures and do not eliminate all legal liability. If terms remain unclear, exclude the affected area from publication or obtain professional advice before publishing.
+
+[日本語版の開発・リリース手順](./RELEASE_PROCESS.md)
+
+## Pre-publication review record for US support (2026-12-10)
+
+- [x] Built Florida Keys USGS Topo and aerial imagery at ZL16 and displayed both on Elite Ti2 (browser and device photographs in README.en.md). Gray preview area lies outside the selected bounds. Photographs do not establish completeness of every tile or compatibility across all regions.
+- [x] Rechecked official [terms](https://www.usgs.gov/faqs/what-are-terms-uselicensing-map-services-and-data-national-map), [credit guidance](https://www.usgs.gov/information-policies-and-instructions/acknowledging-or-crediting-usgs), [base map descriptions](https://www.usgs.gov/faqs/what-are-base-map-services-or-urls-used-national-map), [Topo](https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer) and [Imagery Only](https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer). Topo describes its source data as public domain; the provider list matches the code apart from the service refresh-date suffix. Imagery attribution also matches. Added USGS's requested general acknowledgment and official terms links to the source notice.
+- [ ] Continental US imagery is primarily NAIP ([USDA material](https://www.fsa.usda.gov/Internet/FSA_Notice/ap_26.pdf) describes public-domain availability); Natural Earth is [public domain](https://www.naturalearthdata.com/about/terms-of-use/). Rights for individual partner imagery and Alaska SPOT restrictions remain unresolved. The official service explicitly limits direct download of Alaska imagery. Rights for every US region and tile have not been cleared; area-specific review is required.
+- [x] Executed the source-notice generation function with test metadata for Topo and imagery; verified filenames, credits, official URLs, bounds, zoom, timestamp and safety text. Both READMEs and safety documents cover these notices.
+- [x] On 2026-12-10, inspected the actual Windows build notices supplied by the owner: `TestUSGS16_SOURCE_NOTICES.txt` (01:19:45 UTC) and `TestUSGS16IMG_SOURCE_NOTICES.txt` (01:22:14 UTC). Both contain bounds [24.88, -80.73, 24.97, -80.6], ZL16, service credits, requested USGS acknowledgment, official links and bilingual rights, safety and liability notices. Imagery also includes the source-specific restrictions link. A subsequent Explorer screenshot verified co-location.
+- [x] Rechecked on 2026-12-10: replaced the unreadable USGS imagery-source FAQ with the verified Imagery Only service information and the GSI usage-notes link with the verified [GSI content terms](https://www.gsi.go.jp/kikakuchousei/kikakuchousei40182.html). Updated both languages' safety documents and README links.
+- [x] Confirmed Japanese and English safety, liability and user-verification guidance.
+
+- [x] Code review: build_at5_map.py copies AT5 files to destination, then passes the same destination to write_source_notice. Co-location logic is verified; the supplied Explorer screenshot confirms both sets in F:\ShadedRelief, each with 14 AT5 resolution files (1–8192) and its corresponding notice.
+
+Publication status: Topo source-level review complete; imagery remains experimental. USGS Topo is officially supported. USGS Imagery Only remains experimental: builds are limited to the rectangle 24–50° N, 125–66° W, including any margin. This rectangle is not an exact national border or NAIP coverage boundary. Alaska and other areas outside it are excluded from builds. Before downloading or converting imagery, verify rights for the selected area, including fallback imagery. The UI requests confirmation at build time; for CLI builds, specify `--confirm-imagery-rights` only after verification. Use Topo if rights cannot be verified. Confirmation is not proof of permission.
+
+- [x] Added geographic and explicit rights-confirmation restrictions to the build scripts; locally checked Florida Keys acceptance, Alaska rejection, unaffected Topo planning, and missing-confirmation rejection.
+- [ ] Confirm the exact provenance and publication rights of the Florida Keys aerial screenshots (including preview imagery outside the selected rectangle); replace or omit them if not verified.  No blanket clearance is claimed.
+
+- Windows regression report (2026-12-10): Alaska imagery refusal confirmed; USGS Topo and GSI standard map builds succeeded after the UI connectivity fixes. Repeated invalid-prefix state requests were observed and corrected; Windows retest of input validation and settings restoration passed, and the owner confirmed the USGS imagery build had already succeeded. GSI build was reported slow; cause not established.
+
+- [x] Windows regression checks completed: imagery generation, Alaska refusal, Topo and GSI generation, invalid-name handling and settings restoration.
+
+### Florida Keys screenshot rights review (2026-12-10)
+
+- [x] Confirmed [Florida 2021 USDA NAIP imagery exists](https://coast.noaa.gov/htdata/raster4/imagery/FL_NAIP_2021_9572/) and [USGS NAIP imagery is public domain](https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer).
+- [ ] The existence of NAIP does not establish which source the cached Imagery Only service actually used in the browser screenshots or generated AT5 device screenshots, including fallback imagery. [USGS describes scale-dependent sources](https://www.usgs.gov/faqs/what-are-urls-imagery-services-national-map-and-are-they-cached-or-dynamic). Seek confirmation from the [National Map service desk](https://www.usgs.gov/faqs/how-can-i-submit-a-question-or-report-issues-regarding-national-map-products-and-services) (tnm_help@usgs.gov) for bounds 24.88, -80.73, 24.97, -80.60, ZL16 and surrounding preview imagery. The owner sent the inquiry on 2026-12-10. The two aerial screenshots and README references were removed from the current feature branch pending a reply; the device test record is retained. Historical commits may still expose those files because the repository is public. On 2026-12-10 the feature branch history was rewritten and both files were verified absent from reachable history of all normal branches and tags. Old commit URLs, internal PR references, caches and third-party copies may remain.
+
+- [x] Removed both aerial screenshot files and references from the current feature branch; retained Topo screenshots and the imagery test summary.
+- [x] Removed both files from reachable history of all normal branches and tags (49 commits rebuilt; main, develop and existing tags unchanged).
+- [ ] If necessary, ask GitHub Support about residual old commit URLs, internal PR references and caches. Removal of third-party copies cannot be guaranteed.

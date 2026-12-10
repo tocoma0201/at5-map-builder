@@ -34,3 +34,46 @@
 ## 確認場所
 
 実行結果はGitHubリポジトリの「Actions」タブで確認できます。作成されたタグは「Tags」から確認できます。タグが作成されない場合は、Actionsの実行結果、`VERSION` の形式、同名タグの有無を確認してください。
+
+## 米国向け公開の必須確認
+
+米国向けの公開は、次の項目がすべて確認できるまで行いません。
+
+- USGS航空写真とUSGS地形図の両方について、範囲指定からタイル取得、AT5生成までビルドできることを確認する。
+- 生成した両方の地図を実機または対象ソフトウェアで表示確認し、失敗・空白・誤った地域のタイルを検出する。
+- 正式対応するサービスの利用条件を確認し、試験対応のサービスと既知の除外範囲を明確にする。ソフトウェアに同梱する地図画像の権利を確認する。生成AT5・タイルキャッシュは同梱しない。
+- 出典、ビルド条件、利用上の注意がAT5と一緒に保管でき、READMEと英語の利用者向け案内にも明記されていることを確認する。
+- [地図データの権利・安全に関する案内](./DATA_AND_SAFETY.md)の公式リンクを公開直前に再確認し、確認日と変更点を記録する。
+- 地図の精度・航行安全を保証しないこと、利用者が出典・地域の法令・機器上の表示を確認して利用することを、日本語と英語で案内する。
+
+これらは公開準備の確認項目です。免責文や出典表示は、必要な許諾・手続きの代わりにはならず、全ての法的責任を排除するものでもありません。利用条件に不明点が残る場合は、その範囲を公開対象から外すか、公開前に専門家へ確認してください。
+
+## 米国向け公開前確認記録（2026-12-10）
+
+- [x] フロリダキーズのUSGS地形図・航空写真をZL16で作成し、Elite Ti2で表示確認（地形図のWeb UI・実機写真はREADME.en.mdに掲載、航空写真は掲載見送り）。航空写真のWebプレビューの灰色領域は選択範囲外。写真で確認できる範囲の検証であり、全タイルの完全性や全地域の動作を保証しない。
+- [x] USGS公式の[利用条件](https://www.usgs.gov/faqs/what-are-terms-uselicensing-map-services-and-data-national-map)、[出典表示](https://www.usgs.gov/information-policies-and-instructions/acknowledging-or-crediting-usgs)、[ベースマップ説明](https://www.usgs.gov/faqs/what-are-base-map-services-or-urls-used-national-map)、[Topo](https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer)、[Imagery Only](https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer)を再確認。Topoはサービス説明上パブリックドメインのデータを合成し、現行の提供元一覧はコードの出典と一致（更新日表示を除く）。航空写真の出典も一致。USGS推奨の一般出典文と公式条件リンクを出典記録に追加した。
+- [ ] 航空写真は米国本土で主にNAIP（[USDA資料](https://www.fsa.usda.gov/Internet/FSA_Notice/ap_26.pdf)では公開利用可能）、TopoのNatural Earthも[公開条件](https://www.naturalearthdata.com/about/terms-of-use/)上パブリックドメイン。ただし航空写真の提携先データの個別権利、アラスカのSPOT画像の制約が残る。公式サービスにはアラスカ画像の直接ダウンロード制限が明記されている。全米・全タイルの権利確認は完了していない。対象地域の個別確認が必要。
+- [x] 出典記録生成関数を地形図・航空写真のテスト用メタデータで実行し、ファイル名・出典・公式URL・範囲・ズーム・日時・安全文言を確認した。日英README、安全文書にも記載済み。
+- [x] 2026-12-10、実際のWindowsビルドで生成された `TestUSGS16_SOURCE_NOTICES.txt`（01:19:45 UTC）と `TestUSGS16IMG_SOURCE_NOTICES.txt`（01:22:14 UTC）の添付を確認。両方とも範囲 [24.88, -80.73, 24.97, -80.6]、ZL16、各サービス出典、USGS推奨出典文、公式リンク、日英の権利・安全・免責文を確認。航空写真には個別制約のリンクもある。後続のエクスプローラー画像で同梱も確認した。
+- [x] 2026-12-10再確認：直接取得できなかったUSGS画像ソースFAQは本文確認済みのImagery Onlyサービス情報に、GSI利用上の注意は本文確認済みの[国土地理院コンテンツ利用規約](https://www.gsi.go.jp/kikakuchousei/kikakuchousei40182.html)に差し替えた。日英安全文書・READMEの該当リンクを更新。
+- [x] 日英の安全・免責・利用者による確認案内を確認。
+
+- [x] コード照合：build_at5_map.pyはAT5をdestinationへコピーした後、同じdestinationをwrite_source_noticeへ渡す。コピー先指定時の同梱処理を確認済み。実PCのエクスプローラー画像で F:\ShadedRelief に各セットの1〜8192の14解像度AT5と対応する出典記録があることを確認。
+
+公開判定：地形図のサービス単位の確認は完了。航空写真は試験対応。USGS Topoは正式対応とします。USGS Imagery Onlyは試験対応で、生成範囲を南北緯24～50度（北緯）、西経125～66度の矩形内に限定します（余白を含む）。この矩形は米国本土の国境やNAIPの提供範囲を厳密に示すものではありません。アラスカ等は生成対象外です。航空写真の取得・変換前に、対象範囲と補完に使われる画像の権利を確認してください。UIでは実行時に確認を求め、CLIでは確認済みの場合のみ `--confirm-imagery-rights` を指定します。確認できない場合は地形図を使用してください。確認操作は許諾の証明ではありません。
+
+- [x] ビルドスクリプトに地理範囲・権利確認の制限を追加。フロリダキーズの計画成功、アラスカ拒否、地形図への影響なし、確認オプションなしの拒否をローカル確認。
+- [ ] フロリダキーズの航空写真掲載画像（選択枠外のプレビューも含む）の個別出典・公開条件を確認し、確認できなければ差し替えまたは掲載を見送る。全地域の許諾確認済みとは扱わない。
+
+- Windows再確認（2026-12-10）：アラスカ航空写真の生成拒否を確認。UI通信対策後、USGS地形図と国土地理院標準地図の生成成功を確認。地図名の入力検証エラーの連続出力を修正したが、修正後の入力エラー処理・設定復元も合格。USGS航空写真の正常生成も既に成功済みと所有者から確認。日本地図の生成に時間が掛かったとの報告あり、原因未特定。
+
+- [x] Windows回帰確認完了：航空写真生成、アラスカ拒否、USGS地形図・国土地理院地図生成、入力エラー処理と設定復元。
+
+### フロリダキーズ掲載画像の権利確認（2026-12-10）
+
+- [x] [2021年のフロリダ州USDA NAIP航空写真データの存在](https://coast.noaa.gov/htdata/raster4/imagery/FL_NAIP_2021_9572/)と、[USGS NAIP航空写真がパブリックドメインであること](https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer)を確認。
+- [ ] NAIPデータの存在は、実際にImagery Onlyのキャッシュ画像がどの提供元から作成されたか（プレビュー枠外、補完画像を含む）を証明しない。[USGSは縮尺によって画像ソースが異なると説明](https://www.usgs.gov/faqs/what-are-urls-imagery-services-national-map-and-are-they-cached-or-dynamic)。範囲24.88, -80.73, 24.97, -80.60、ZL16と周辺プレビューについて[National Map窓口](https://www.usgs.gov/faqs/how-can-i-submit-a-question-or-report-issues-regarding-national-map-products-and-services)（tnm_help@usgs.gov）へ確認する。2026-12-10に所有者が問い合わせを送信。回答待ちのため現行featureブランチから航空写真2点とREADMEの参照を削除し、実機確認記録は維持した。リポジトリはpublicであり、過去のコミットから画像が参照できる可能性が残る。2026-12-10にfeatureブランチの履歴を再構築し、全通常ブランチ・タグから対象2点の履歴が消えたことを確認した。ただし旧コミットの直接参照、PRの内部参照、キャッシュや第三者のコピーは残り得る。
+
+- [x] 現行featureブランチから航空写真2点と参照を削除。地形図画像と航空写真の動作確認記録は維持。
+- [x] 全通常ブランチ・タグの到達可能な履歴から対象画像2点を除去（49コミット再構築、main・develop・既存タグは変更なし）。
+- [ ] GitHubの旧コミット直接参照・PR内部参照・キャッシュの残存について必要に応じてGitHub Supportへ削除可否を確認する。第三者のコピーの消去は保証できない。

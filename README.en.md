@@ -1,0 +1,194 @@
+# AT5 Map Builder for Lowrance Fish Finders
+
+This Windows tool downloads map tiles and uses Insight Map Creator (IMC) to build AT5 raster maps for compatible Lowrance devices. Select an area in the browser-based map interface, configure the output, and run the generated PowerShell command. Even if you do not normally use Python or command-line tools, you can follow the setup instructions below.
+
+[日本語のREADMEはこちら](./README.md)
+
+> **Device compatibility:** Maps made with this tool have been displayed on a Lowrance Elite Ti2. A user has also reported successful display on an Elite FS series device; the exact FS model and software version have not been confirmed. Other models have not been verified. AT5 raster support and menu behavior vary by model and software version, so check the result on your own device before relying on it.
+
+> If you have verified another model, please share the model name, software version and display results in the [Facebook user community](https://www.facebook.com/groups/4632475730403699/) or [GitHub Discussions](https://github.com/tocoma0201/at5-map-builder/discussions).
+
+> **Operating system:** Windows 10/11 only. IMC is a Windows application, so this workflow does not run on macOS or Linux.
+
+## Community & Support
+
+Join the [AT5 Map Builder for Lowrance Fish Finders Facebook group](https://www.facebook.com/groups/4632475730403699/) to ask questions, request features, report bugs, and share device compatibility reports and examples. Both English and Japanese posts are welcome. [GitHub Discussions](https://github.com/tocoma0201/at5-map-builder/discussions) remains available as an alternative.
+
+## Screenshots
+
+USGS Topo preview of the Florida Keys at ZL16, showing the area selection and output settings:
+
+![USGS Topo selected in the map builder](docs/images/usgs-topo-builder-preview.webp)
+
+Generated AT5 map displayed on a Lowrance Elite Ti2 (chart source: `TestUSGS16`):
+
+![USGS Topo displayed on a Lowrance Elite Ti2](docs/images/usgs-topo-fishfinder.webp)
+
+## Features
+
+- Pan the map by dragging and select a rectangular build area.
+- Enter the south, west, north and east coordinates directly.
+- Choose GSI standard maps or aerial imagery, or USGS topographic maps or aerial imagery.
+- Overlay GSI lake bathymetry contours on the background map.
+- Select an output zoom level from ZL15–17 (USGS aerial imagery: ZL15–16).
+- See the area, tile count and estimated AT5 size.
+- Name each map set so it can be selected in the fish finder's Chart source menu.
+- Copy generated AT5 files to any PC folder or directly to an SD card.
+- Keep work data separate by map source, zoom and area to avoid mixing images or caches.
+- Restore the last area and settings on startup.
+- Choose Japanese or English; additional languages may be supported in future updates.
+- Switch the fish-finder reference coordinates between DDM (degrees and decimal minutes) and DMS (degrees, minutes and seconds). The center and all four corners use the selected format, which is saved for the next launch.
+
+On first launch, the Windows country or region setting determines the default map source: GSI standard map for Japan, USGS aerial imagery elsewhere. The initial USGS area is in the United States. The initial interface language follows the Windows display language (English is used for languages other than Japanese or English). You can change the source and language, and the settings are restored next time. The language menu is always labeled **Language**. Build output in the terminal remains in Japanese.
+
+## Map features added in version 0.2.0
+
+### Background maps and lake bathymetry
+
+The background map menu includes:
+
+| Menu item | Source |
+| --- | --- |
+| `US: USGS / Topographic map` | USGS The National Map USGS Topo |
+| `US: USGS / Aerial imagery` | USGS Imagery Only |
+| `JP: GSI / Standard map` | Geospatial Information Authority of Japan (GSI) standard map tiles |
+| `JP: GSI / Aerial imagery` | GSI seamless aerial-photo tiles |
+
+GSI aerial-photo tiles are available from ZL14. When previewing a wide area, the browser uses the standard map as the background and overlays aerial imagery at zoom levels where it is available. This affects only the preview, not the selected build source.
+
+If **Overlay lake depth contours** is enabled, GSI lake contours are merged into the generated background image. They cannot be toggled separately on the fish finder. To use maps with and without contours, build each separately with different map names. The overlay covers only surveyed lakes published by GSI, not sea depths or unsurveyed lakes, and is unavailable with USGS sources.
+
+GSI seamless aerial imagery combines photographs from different dates and providers. Image quality and acquisition dates vary by location; gaps or seams may appear in areas without photographs or over water. When a GSI aerial tile returns HTTP 404 during a build, a standard-map tile is used instead.
+
+### Output zoom levels (ZL15, ZL16 and ZL17)
+
+Choose one source tile zoom for each build. Changing this setting does not change the browser preview zoom, and it is not a setting to switch on the fish finder.
+
+| Zoom level | Characteristics |
+| --- | --- |
+| ZL15 | Lightest option; suitable for relatively wide areas. |
+| ZL16 | Intermediate balance of detail and data size. |
+| ZL17 | Highest detail and largest tile count for the same area. |
+
+Increasing ZL by one approximately doubles linear pixel detail (halves the ground distance represented by a pixel) and requires about four times as many tiles for the same area. ZL17 may require roughly 16 times as many tiles as ZL15. Processing time and data size increase accordingly; actual output size depends on content and compression. A higher zoom cannot add detail missing from the original source.
+
+### USGS aerial imagery example on Elite Ti2
+
+USGS aerial imagery maps were successfully generated at ZL16 in the Florida Keys and displayed on a Lowrance Elite Ti2. Example images are temporarily withheld pending confirmation of imagery usage rights from USGS.
+
+## USGS map support
+
+USGS Topo is officially supported. USGS Imagery Only remains experimental: builds are limited to the rectangle 24–50° N, 125–66° W, including any margin. This rectangle is not an exact national border or NAIP coverage boundary. Alaska and other areas outside it are excluded from builds. Before downloading or converting imagery, verify rights for the selected area, including fallback imagery. The UI requests confirmation at build time; for CLI builds, specify `--confirm-imagery-rights` only after verification. Use Topo if rights cannot be verified. Confirmation is not proof of permission.
+
+**USGS Topo** combines boundaries, place names, transportation, elevation, rivers, lakes and land cover, including elevation contours. Detail and content vary by location and zoom.
+
+**USGS Imagery Only** uses aerial imagery. High-resolution coverage is primarily in the contiguous United States; image resolution and acquisition dates vary. Alaska may have lower resolution, and detailed imagery may be unavailable outside the US. The tool limits aerial imagery to ZL16; ZL17 is disabled when that source is selected. USGS Topo supports ZL15–17.
+
+When USGS tiles are unavailable at the selected zoom (HTTP 404), the builder attempts to fill the missing area using a lower-zoom tile from the same source. This can reduce detail in that area. The build fails if no fallback tile is available. Start with a small area and inspect the results on your device. Check attribution and usage terms for the particular area before publishing or distributing maps.
+
+The preview and source-notice file include the USGS Topo service attribution, including its data providers. See [USGS Topo service and attribution](https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer). Aerial imagery attribution is “USDA, USGS The National Map: Orthoimagery”. See the [National Map terms](https://www.usgs.gov/faqs/what-are-terms-uselicensing-map-services-and-data-national-map) and [Data rights and safe-use notes](./DATA_AND_SAFETY.en.md).
+
+## Missing tiles
+
+Some providers or locations may not have imagery at ZL17. Fallback imagery may be enlarged to the requested display size, but the detail remains that of the lower zoom.
+
+- **USGS Topo, USGS aerial imagery and GSI standard maps:** only HTTP 404 triggers a fallback to the parent zoom of the same source. The corresponding area is cropped and enlarged. The build stops with an error if no fallback is available down to ZL10.
+- **GSI seamless aerial imagery:** HTTP 404 is handled by substituting the GSI standard map; some portions may therefore not be photographic.
+- **GSI lake maps:** unavailable lake tiles are treated as transparent, preserving the background.
+- **Other errors, including HTTP 403, 429 and 500:** these are not treated as missing coverage; the build reports the error and stops.
+
+After the build, counts for direct downloads/cache hits, parent-zoom fallbacks, alternate-source substitutions and missing lake-map tiles are displayed and recorded under `tile_summary` in `source-metadata.json`. The lowest fallback zoom and a warning when all tiles required fallback are also displayed. The log summarizes these results instead of printing a message for every fallback tile.
+
+**Note:** Older versions cached fallback images as original tiles. Use `--refresh` when rebuilding to investigate older output. Reused PNGs are not included in the new tile statistics. Synthesized fallback tiles are no longer cached as original tiles.
+
+## Requirements
+
+1. Windows 10 or 11.
+2. Python 3.9 or later for Windows, available via `py`, `python` or `python3`.
+3. Insight Map Creator (IMC) for Windows x64.
+4. Internet connection for retrieving map tiles.
+5. A microSD card if transferring maps to the fish finder.
+
+## Setup
+
+### 1. Extract the tool
+
+Download the ZIP from the repository using **Code → Download ZIP** and extract it to any folder on your PC. You can move the extracted folder later.
+
+### 2. Install Python
+
+If Python is not installed, double-click `Install_Python.bat`. On PCs with WinGet, it installs Python 3.14; otherwise it opens the official Python downloads page. Follow the on-screen instructions.
+
+If Python is already installed, you do not need to reinstall it. Python from python.org, the Microsoft Store or WinGet is supported. The launcher detects available commands in the order `py -3`, `python`, `python3`. **The py command is not required.**
+
+In PowerShell, run whichever of the following commands is available to verify Python 3.9 or later:
+
+    python --version
+    python3 --version
+    py -3 --version
+
+After installing Python, close and reopen any existing PowerShell or File Explorer windows.
+
+### 3. Set up dependencies
+
+Open PowerShell in the extracted tool folder and run:
+
+    powershell -ExecutionPolicy Bypass -File .\setup.ps1
+
+The script detects Python on Windows and installs Pillow, which is needed for map image processing. It uses whichever supported Python command is available.
+
+### 4. Prepare Insight Map Creator
+
+IMC is not included in this repository. Obtain it from the distribution source, extract the application ZIP, and keep the Sample ZIP or an extracted IMC_Sample folder nearby. The tool reads the Raster Mode configuration automatically. If IMC_Sample has already been extracted to a detectable location, the Sample ZIP can be removed.
+
+See the [English IMC installation guide](./IMC_INSTALL.en.md) for download links, extraction and configuration instructions.
+
+## Troubleshooting setup
+
+If installation is difficult, you can share the repository URL (https://github.com/tocoma0201/at5-map-builder) with an AI assistant for help. Before sharing screenshots or logs, check that they do not reveal usernames or personal folder names.
+
+## Launch and build a map
+
+1. Double-click `Start_AT5_Map_Builder.bat`. The area selection interface opens in your browser.
+2. Drag the map to pan. Turn on **Select area** and drag to select the area to build.
+3. Alternatively, enter four decimal-degree values in **Area (south, west, north, east)** and press Enter. Either method updates the selected map rectangle and PowerShell command. Choose DDM or DMS in the center-coordinate display to match your fish finder; expand the corner coordinates if needed.
+4. Select the background map and output zoom. Review the estimated size (actual output may differ). Enter a unique alphanumeric name in **Map name shown on the fish finder / AT5 filename prefix (optional)**, for example `TestUSGS16`. It is used as the AT5 filename prefix and Atlas Description.
+5. On first launch, **Set IMC location** opens. In File Explorer, right-click `InsightMapCreator.exe`, choose **Copy as path**, paste it into the field and save, or use **Browse...**. You do not need to select a Raster Mode configuration file. If the Sample settings cannot be found, see the [IMC installation guide](./IMC_INSTALL.en.md) and check that the Sample ZIP or extracted IMC_Sample folder is near the IMC application.
+6. Enter the output folder. The generated PowerShell command at the bottom may be edited if needed. Select **Run in PowerShell** to build the map in a separate window, where progress and details are displayed.
+
+The IMC location, area, output folder and other settings are saved on this PC and restored on the next launch. If the IMC path is incorrect or the application has moved, open **IMC settings** to register the correct executable. Raster Mode settings are read from the nearby Sample ZIP or extracted Sample folder; the tool does not search the entire PC.
+
+The output zoom is ZL15–17, except USGS aerial imagery which is limited to ZL16. Coverage depends on the source. GSI lake contours cover only surveyed lakes; tiles outside that coverage are transparent. Give each map set a different name so the fish finder can distinguish them.
+
+## Copy to and display on the fish finder
+
+The selected output folder receives the generated AT5 files and a `<map-name>_SOURCE_NOTICES.txt` file listing source attribution and usage notices. When no map name is specified, the notice filename includes the source, zoom and area.
+
+To save directly to an SD card, choose the `ShadedRelief` folder at the root of the card used by the fish finder as the output folder. Existing AT5 files with the same names will be replaced. Use different map names for different regions on the same card and keep the source-notice file with the AT5 files.
+
+On the fish finder, select the map name specified during the build from **Chart source**. Menu names and operations vary by model. See the [English Elite Ti2 display guide](./TI2_DISPLAY_GUIDE.en.md) for display settings and troubleshooting.
+
+## Data rights and safe use
+
+The MIT License applies to this software only. It does not grant rights to the map tiles, generated map data, or IMC. Map services may combine data with different providers, terms, and geographic coverage. Check the current official terms and attribution requirements for the exact area and source you use. The generated source-notice file is a record, not proof that all permissions or legal requirements have been satisfied.
+
+USGS states that much of The National Map data is public domain, but imagery and services can include material with different terms or restrictions. Do not assume that a USGS attribution alone clears every right. See the official service and usage information below.
+
+Generated maps are not official navigational charts. The tool and generated maps are provided “as is”; positional accuracy, completeness, currency, and compatibility with a particular device are not guaranteed. Inspect the output on your device and use official charts, device documentation, and local information when making navigation decisions. To the extent permitted by applicable law, the provider disclaims liability for damages arising from use or inability to use the tool or generated maps. This notice does not exclude liability that cannot legally be excluded.
+
+When publishing or distributing maps made from GSI tiles, approval under Japan's Survey Act may be required depending on the use. Check GSI guidance before publication and credit the source even if approval is not required. The source-notice file records the source, attribution, area and output zoom. Check current official conditions and necessary procedures before using, publishing or distributing generated maps. A disclaimer alone may not eliminate liability in every jurisdiction.
+
+For fuller notes, including GSI-specific requirements, see [Data rights and safe-use notes](./DATA_AND_SAFETY.en.md).
+
+### Official source information
+
+- [USGS Topo service and attribution](https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer)
+- [USGS Imagery Only service](https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer)
+- [USGS terms for National Map services and data](https://www.usgs.gov/faqs/what-are-terms-uselicensing-map-services-and-data-national-map)
+- [GSI tile list, coverage, zoom levels, and attribution (Japanese)](https://maps.gsi.go.jp/development/ichiran.html)
+- [GSI guidance on use of survey results (Japanese)](https://www.gsi.go.jp/LAW/2930-index.html)
+- [GSI tile usage guidance (Japanese)](https://www.gsi.go.jp/kikakuchousei/kikakuchousei40182.html)
+
+## License
+
+This software is provided under the [MIT License](./LICENSE). Map data, imagery, and IMC remain subject to their respective providers' terms.
