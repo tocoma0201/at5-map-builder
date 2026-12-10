@@ -1,5 +1,7 @@
 # 地図データの権利・安全に関する案内
 
+English: [DATA_AND_SAFETY.en.md](./DATA_AND_SAFETY.en.md)
+
 この案内は、データの利用許諾や法令上の手続きが不要であることを保証するものではありません。地図ソース、地域、タイル、利用方法によって適用条件が異なります。生成地図を配布・公開する前に、利用者自身で最新の公式条件を確認してください。
 
 ## 出典と利用条件
@@ -40,48 +42,3 @@
 生成地図は正式な航海用海図ではありません。位置、海岸線、水深、障害物、網羅性、最新性、魚探機器との適合性を保証しません。利用者は生成地図と機器上の表示を自ら確認し、現地情報・正式な海図・機器の説明書を参照したうえで利用方法や航行を判断してください。
 
 本ツールおよび生成地図は現状有姿で提供され、正確性・完全性・特定目的への適合性を保証しません。適用法令で認められる範囲で、提供者は生成地図の利用または利用不能から生じる損害について責任を負いません。この記載は、適用法令により制限できない責任を除外するものではありません。免責文だけで、すべての法域における法的責任を排除できるとは限りません。
-
----
-
-# Map data, rights, and safety notice
-
-This notice does not grant permission or establish that no legal procedure is required. Terms may vary by source, geographic area, individual tile, and use. Before distributing or publishing a generated map, users must check the current official terms themselves.
-
-## Sources and terms
-
-### United States: USGS topographic map
-
-This tool uses the **USGS Topo** tile service from USGS The National Map. It combines boundaries, geographic names, transportation, contours, hydrography, land cover, shaded relief, bathymetry, and other data themes. The generated source notice records the service copyright text, which lists multiple federal agencies and data providers. USGS states that National Map services and data are public domain, but users should check current terms for the specific area and use before redistributing or publishing a map.
-
-- [USGS Topo service information and copyright text](https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer)
-- [USGS description of base map services](https://www.usgs.gov/faqs/what-are-base-map-services-or-urls-used-national-map)
-- [The National Map terms and licensing](https://www.usgs.gov/faqs/what-are-terms-uselicensing-map-services-and-data-national-map)
-
-### United States: USGS aerial imagery
-
-This tool uses the **USGS Imagery Only** tile service from USGS The National Map. Its service credit is “USDA, USGS The National Map: Orthoimagery.” The National Map states that its services and data are in the public domain and asks users to credit the source in derived products and data. However, the imagery service combines multiple sources. USGS describes NAIP as the primary source for most of the conterminous United States and SPOT imagery for Alaska; it notes licensing restrictions for Alaska imagery. The tool's attribution alone does not establish that every tile or region has been cleared for every use.
-
-- [USGS Imagery Only service information and credit](https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer)
-- [The National Map terms and licensing](https://www.usgs.gov/faqs/what-are-terms-uselicensing-map-services-and-data-national-map)
-- [USGS explanation of imagery sources](https://www.usgs.gov/faqs/what-sources-were-used-imagery-national-map-services)
-- [USGS credit guidance](https://www.usgs.gov/information-policies-and-instructions/acknowledging-or-crediting-usgs)
-
-### Japan: Geospatial Information Authority of Japan (GSI) tiles
-
-Terms may differ among standard maps, seamless aerial imagery, and lake maps. Some tiles may require procedures under Japan's Survey Act, and tiles containing third-party material may have additional terms.
-
-- [GSI tile list, individual credits, and terms](https://maps.gsi.go.jp/development/ichiran.html)
-- [GSI tile usage notes](https://maps.gsi.go.jp/help/use.html)
-- [GSI map use procedures](https://www.gsi.go.jp/LAW/2930-index.html)
-
-## Source record included with generated maps
-
-The build copies a `<map-name>_SOURCE_NOTICES.txt` file alongside the AT5 files. If no map name is set, the filename includes the source, zoom, and bounds. The file records the selected base map and any lake-map overlay, links to official source information, the requested bounds, output zoom, and build time. The build timestamp is not the imagery capture date or source-data update date. The file is a source record, not proof of permission or legal compliance. Keep the corresponding notice file with each map set.
-
-Provider terms, attribution requirements, and laws can change. Recheck the linked official sources when using a generated map. The tool's source labels do not guarantee that all attribution requirements have been met.
-
-## Safety and responsibility
-
-Generated maps are not official navigational charts. Accuracy, completeness, currency, or compatibility with a fish finder is not guaranteed for positions, shorelines, depths, hazards, or other content. Users must check the generated map and its display on their device, consult current local information, official charts, and the device manual, and decide how to use the map and whether to navigate with it.
-
-The tool and generated maps are provided “as is,” without warranties of accuracy, completeness, or fitness for a particular purpose. To the extent permitted by applicable law, the providers disclaim liability for damages arising from use or inability to use generated maps. This notice does not exclude liability that cannot be limited under applicable law. A disclaimer alone may not eliminate legal liability in every jurisdiction.
