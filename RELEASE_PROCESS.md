@@ -47,3 +47,15 @@
 - 地図の精度・航行安全を保証しないこと、利用者が出典・地域の法令・機器上の表示を確認して利用することを、日本語と英語で案内する。
 
 これらは公開準備の確認項目です。免責文や出典表示は、必要な許諾・手続きの代わりにはならず、全ての法的責任を排除するものでもありません。利用条件に不明点が残る場合は、その範囲を公開対象から外すか、公開前に専門家へ確認してください。
+
+## 米国向け公開前確認記録（2026-12-10）
+
+- [x] フロリダキーズのUSGS地形図・航空写真をZL16で作成し、Elite Ti2で表示確認（README.en.mdにWeb UI・実機写真）。航空写真のWebプレビューの灰色領域は選択範囲外。写真で確認できる範囲の検証であり、全タイルの完全性や全地域の動作を保証しない。
+- [x] USGS公式の[利用条件](https://www.usgs.gov/faqs/what-are-terms-uselicensing-map-services-and-data-national-map)、[出典表示](https://www.usgs.gov/information-policies-and-instructions/acknowledging-or-crediting-usgs)、[ベースマップ説明](https://www.usgs.gov/faqs/what-are-base-map-services-or-urls-used-national-map)、[Topo](https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer)、[Imagery Only](https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer)を再確認。Topoはサービス説明上パブリックドメインのデータを合成し、現行の提供元一覧はコードの出典と一致（更新日表示を除く）。航空写真の出典も一致。USGS推奨の一般出典文と公式条件リンクを出典記録に追加した。
+- [ ] 航空写真は米国本土で主にNAIP（[USDA資料](https://www.fsa.usda.gov/Internet/FSA_Notice/ap_26.pdf)では公開利用可能）、TopoのNatural Earthも[公開条件](https://www.naturalearthdata.com/about/terms-of-use/)上パブリックドメイン。ただし航空写真の提携先データの個別権利、アラスカのSPOT画像の制約が残る。公式サービスにはアラスカ画像の直接ダウンロード制限が明記されている。全米・全タイルの権利確認は完了していない。対象地域の個別確認が必要。
+- [x] 出典記録生成関数を地形図・航空写真のテスト用メタデータで実行し、ファイル名・出典・公式URL・範囲・ズーム・日時・安全文言を確認した。日英README、安全文書にも記載済み。
+- [ ] 実際のWindows/IMCビルドで生成された2つのSOURCE_NOTICES.txtとAT5の同梱を確認する。生成関数の単体試験は実際のビルド出力の確認に代わるものではない。
+- [ ] 安全文書中の公式リンク再確認：GSIの[タイル一覧](https://maps.gsi.go.jp/development/ichiran.html)と[測量成果の利用手続](https://www.gsi.go.jp/LAW/2930-index.html)は本文確認済み。USGSの画像ソースFAQとGSIの利用上の注意は検索結果で存在を確認したが、直接取得では本文を確認できなかったため再確認が必要。
+- [x] 日英の安全・免責・利用者による確認案内を確認。
+
+公開判定：未完了。個別権利の確認または公開対象の限定、実ビルドの出力確認、直接取得できなかった公式リンクの再確認が残る。ソフトウェア公開と生成地図の再配布は区別し、公開許可の判断をこの記録だけで行わない。
