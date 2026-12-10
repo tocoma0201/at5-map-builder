@@ -20,7 +20,7 @@ English: [DATA_AND_SAFETY.en.md](./DATA_AND_SAFETY.en.md)
 
 - [USGS Imagery Only サービス情報・出典表示](https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer)
 - [The National Map の利用条件・ライセンス](https://www.usgs.gov/faqs/what-are-terms-uselicensing-map-services-and-data-national-map)
-- [USGSによる画像ソースの説明](https://www.usgs.gov/faqs/what-sources-were-used-imagery-national-map-services)
+- [USGS画像ソース・提供条件（サービス情報）](https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer)
 - [USGSの出典表記案内](https://www.usgs.gov/information-policies-and-instructions/acknowledging-or-crediting-usgs)
 
 ### 日本：国土地理院タイル
@@ -28,8 +28,12 @@ English: [DATA_AND_SAFETY.en.md](./DATA_AND_SAFETY.en.md)
 標準地図、全国最新写真（シームレス）、湖沼図は、タイルごとに利用条件が異なる場合があります。基本測量成果に該当するタイルでは測量法上の申請が必要な場合があり、第三者が権利を持つタイルには個別の条件が適用されることがあります。
 
 - [地理院タイル一覧・個別の出典と利用条件](https://maps.gsi.go.jp/development/ichiran.html)
-- [地理院タイル利用上の注意](https://maps.gsi.go.jp/help/use.html)
+- [地理院タイル利用上の注意](https://www.gsi.go.jp/kikakuchousei/kikakuchousei40182.html)
 - [国土地理院・地図の利用手続](https://www.gsi.go.jp/LAW/2930-index.html)
+
+### 米国向け公開範囲と第三者データ
+
+ツールのソースコードの配布と、取得・変換した地図データの再配布は別です。USGS Topoのサービス説明はパブリックドメインのデータを合成すると明記しています。航空写真は米国本土のNAIPが主ですが、提携先の画像も含まれ、アラスカのSPOT画像には制約があります。第三者画像の権利が確認できない地域では、取得・変換・再配布に先立ち条件を確認してください。全米・全タイルの利用許諾を確認したものではありません。
 
 ## 生成地図に同梱する出典記録
 
