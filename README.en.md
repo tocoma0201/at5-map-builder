@@ -74,15 +74,7 @@ Increasing ZL by one approximately doubles linear pixel detail (halves the groun
 
 ### USGS aerial imagery example on Elite Ti2
 
-The following example uses USGS aerial imagery at ZL16 for the same Florida Keys area as the topographic map shown above.
-
-Browser preview:
-
-![USGS aerial imagery selected in the map builder](docs/images/usgs-aerial-builder-preview.webp)
-
-Generated AT5 map displayed on a Lowrance Elite Ti2 (chart source: `TestUSGS16IMG`):
-
-![USGS aerial imagery displayed on a Lowrance Elite Ti2](docs/images/usgs-aerial-fishfinder.webp)
+USGS aerial imagery maps were successfully generated at ZL16 in the Florida Keys and displayed on a Lowrance Elite Ti2. Example images are temporarily withheld pending confirmation of imagery usage rights from USGS.
 
 ## USGS map support
 
