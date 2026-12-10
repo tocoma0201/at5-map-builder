@@ -189,7 +189,7 @@ For fuller notes, including GSI-specific requirements, see [Data rights and safe
 - [USGS terms for National Map services and data](https://www.usgs.gov/faqs/what-are-terms-uselicensing-map-services-and-data-national-map)
 - [GSI tile list, coverage, zoom levels, and attribution (Japanese)](https://maps.gsi.go.jp/development/ichiran.html)
 - [GSI guidance on use of survey results (Japanese)](https://www.gsi.go.jp/LAW/2930-index.html)
-- [GSI tile usage guidance (Japanese)](https://maps.gsi.go.jp/help/use.html)
+- [GSI tile usage guidance (Japanese)](https://www.gsi.go.jp/kikakuchousei/kikakuchousei40182.html)
 
 ## License
 
