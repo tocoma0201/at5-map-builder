@@ -41,7 +41,7 @@ Do not publish the US map support until all of the following have been checked:
 - Display both generated maps on a real device or the target software and check for failures, blank areas, and tiles from the wrong geographic region.
 - Verify official attribution, underlying data providers, and region-specific usage terms for both USGS services, including conditions for publishing and creating derivatives from third-party data referenced by the services.
 - Confirm that attribution, build parameters and usage notices can be kept alongside the AT5 files and are documented in the README and English user guidance.
-- Recheck the official links in [Map data, rights, and safety notice](./DATA_AND_SAFETY.md#map-data-rights-and-safety-notice) immediately before publication, and record the verification date and any changes.
+- Recheck the official links in [Map data, rights, and safety notice](./DATA_AND_SAFETY.en.md) immediately before publication, and record the verification date and any changes.
 - Explain in Japanese and English that map accuracy and navigation safety are not guaranteed, and that users must verify attribution, applicable regional laws and the display on their own device.
 
 These are publication-readiness checks. Disclaimers and attribution are not substitutes for required permissions or procedures and do not eliminate all legal liability. If terms remain unclear, exclude the affected area from publication or obtain professional advice before publishing.
