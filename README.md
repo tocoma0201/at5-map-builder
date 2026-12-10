@@ -12,7 +12,7 @@ English documentation: [README.en.md](./README.en.md)
 
 ## 画面イメージ
 
-![AT5地図範囲設定ツール](docs/images/at5-map-builder-range-ui.jpg)
+![AT5地図範囲設定ツール](docs/images/at5-map-builder-range-ui.webp)
 
 地図範囲の指定、概算容量、出力先の設定を行う画面です。
 

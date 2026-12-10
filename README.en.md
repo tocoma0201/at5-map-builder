@@ -10,11 +10,13 @@ This Windows tool downloads map tiles and uses Insight Map Creator (IMC) to buil
 
 ## Screenshots
 
-### USGS map preview in the builder
+### USGS map previews in the builder
 
-This screenshot shows the USGS Topo source selected in the browser map interface. It is a builder preview, not an image captured from the fish finder.
+These screenshots show the same Florida Keys area with USGS Topo and USGS aerial imagery selected in the browser map interface. They are builder previews, not images captured from the fish finder.
 
 ![USGS Topo selected in the map builder](docs/images/usgs-topo-builder-preview.webp)
+
+![USGS aerial imagery selected in the map builder](docs/images/usgs-aerial-builder-preview.webp)
 
 ### USGS Topo displayed on a Lowrance fish finder
 
