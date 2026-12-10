@@ -39,7 +39,7 @@ Do not publish the US map support until all of the following have been checked:
 
 - Confirm that both USGS aerial imagery and USGS topographic maps can be built from area selection through tile retrieval to AT5 generation.
 - Display both generated maps on a real device or the target software and check for failures, blank areas, and tiles from the wrong geographic region.
-- Verify official attribution, underlying data providers, and region-specific usage terms for both USGS services, including conditions for publishing and creating derivatives from third-party data referenced by the services.
+- Verify source terms for officially supported services and separately identify experimental services, enforce known exclusions, and verify rights for any map imagery actually published with the software. Do not distribute generated AT5 files or tile caches with the software.
 - Confirm that attribution, build parameters and usage notices can be kept alongside the AT5 files and are documented in the README and English user guidance.
 - Recheck the official links in [Map data, rights, and safety notice](./DATA_AND_SAFETY.en.md) immediately before publication, and record the verification date and any changes.
 - Explain in Japanese and English that map accuracy and navigation safety are not guaranteed, and that users must verify attribution, applicable regional laws and the display on their own device.
@@ -60,4 +60,7 @@ These are publication-readiness checks. Disclaimers and attribution are not subs
 
 - [x] Code review: build_at5_map.py copies AT5 files to destination, then passes the same destination to write_source_notice. Co-location logic is verified; the supplied Explorer screenshot confirms both sets in F:\ShadedRelief, each with 14 AT5 resolution files (1–8192) and its corresponding notice.
 
-Publication status: individual rights review (or narrowing the supported publication scope) remains outstanding. USGS Topo describes its inputs as public-domain data; imagery includes non-NAIP partner sources and SPOT restrictions. Do not treat this as blanket clearance. Distinguish software publication from redistribution of generated maps.
+Publication status: Topo source-level review complete; imagery remains experimental. USGS Topo is officially supported. USGS Imagery Only remains experimental: builds are limited to the rectangle 24–50° N, 125–66° W, including any margin. This rectangle is not an exact national border or NAIP coverage boundary. Alaska and other areas outside it are excluded from builds. Before downloading or converting imagery, verify rights for the selected area, including fallback imagery. The UI requests confirmation at build time; for CLI builds, specify `--confirm-imagery-rights` only after verification. Use Topo if rights cannot be verified. Confirmation is not proof of permission.
+
+- [x] Added geographic and explicit rights-confirmation restrictions to the build scripts; locally checked Florida Keys acceptance, Alaska rejection, unaffected Topo planning, and missing-confirmation rejection.
+- [ ] Confirm the exact provenance and publication rights of the Florida Keys aerial screenshots (including preview imagery outside the selected rectangle); replace or omit them if not verified. Re-test the modified UI on Windows before release. No blanket clearance is claimed.
