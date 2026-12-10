@@ -166,7 +166,7 @@ IMCの場所、範囲、出力先などはこのPCのアプリ設定として保
 - ビルドで使った地図ソース・出典・範囲・出力ズームを記録したテキストファイルをAT5と一緒に保存します。この記録は利用許諾や法令上の手続きが完了した証明ではありません。利用者は、生成地図の配布・公開・使用前に、対象地域の最新の公式条件と必要な手続きを確認してください。
 - 生成地図は正式な航海用海図ではありません。位置・海岸線・水深・障害物の正確性、完全性、最新性、機器との適合性を保証しません。利用者自身が内容と機器上の表示を確認し、正式な海図・機器の説明書・現地情報を参照して利用方法や航行を判断してください。
 - 本ツールおよび生成地図は現状有姿で提供されます。適用法令で認められる範囲で、提供者は生成地図の利用または利用不能から生じる損害について責任を負いません。この記載は、適用法令により制限できない責任を除外するものではありません。免責文だけで全ての法域における法的責任を排除できるとは限りません。
-- 詳細：[地図データの権利・安全に関する案内](./DATA_AND_SAFETY.md)。公式情報：[USGS Topo](https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer)、[USGS Imagery Only](https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer)、[The National Mapの利用条件](https://www.usgs.gov/faqs/what-are-terms-uselicensing-map-services-and-data-national-map)、[地理院タイル一覧（対象範囲・ズームレベル・出典）](https://maps.gsi.go.jp/development/ichiran.html)、[国土地理院・測量成果の利用手続](https://www.gsi.go.jp/LAW/2930-index.html)、[地理院タイル利用上の注意](https://maps.gsi.go.jp/help/use.html)
+- 詳細：[地図データの権利・安全に関する案内](./DATA_AND_SAFETY.md)。公式情報：[USGS Topo](https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer)、[USGS Imagery Only](https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer)、[The National Mapの利用条件](https://www.usgs.gov/faqs/what-are-terms-uselicensing-map-services-and-data-national-map)、[地理院タイル一覧（対象範囲・ズームレベル・出典）](https://maps.gsi.go.jp/development/ichiran.html)、[国土地理院・測量成果の利用手続](https://www.gsi.go.jp/LAW/2930-index.html)、[地理院タイル利用上の注意](https://www.gsi.go.jp/kikakuchousei/kikakuchousei40182.html)
 
 ## ライセンス
 
