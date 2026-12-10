@@ -97,6 +97,14 @@ def write_source_notice(destination, prefix, metadata):
         lines.append(f"- {name}: {credit}")
         if info_url:
             lines.append(f"  利用条件・情報 / Terms and information: {info_url}")
+    if metadata.get("base_map") in ("usgs_topo", "usgs_imagery"):
+        lines.extend([
+            "Map services and data available from U.S. Geological Survey, National Geospatial Program.",
+            "USGS terms: https://www.usgs.gov/faqs/what-are-terms-uselicensing-map-services-and-data-national-map",
+            "USGS credit guidance: https://www.usgs.gov/information-policies-and-instructions/acknowledging-or-crediting-usgs",
+        ])
+        if metadata.get("base_map") == "usgs_imagery":
+            lines.append("Imagery coverage and source-specific restrictions: https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer")
     lines.extend([
         "",
         "権利・利用条件 / Rights and terms:",
