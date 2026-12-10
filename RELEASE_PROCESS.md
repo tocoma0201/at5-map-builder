@@ -50,7 +50,7 @@
 
 ## 米国向け公開前確認記録（2026-12-10）
 
-- [x] フロリダキーズのUSGS地形図・航空写真をZL16で作成し、Elite Ti2で表示確認（README.en.mdにWeb UI・実機写真）。航空写真のWebプレビューの灰色領域は選択範囲外。写真で確認できる範囲の検証であり、全タイルの完全性や全地域の動作を保証しない。
+- [x] フロリダキーズのUSGS地形図・航空写真をZL16で作成し、Elite Ti2で表示確認（地形図のWeb UI・実機写真はREADME.en.mdに掲載、航空写真は掲載見送り）。航空写真のWebプレビューの灰色領域は選択範囲外。写真で確認できる範囲の検証であり、全タイルの完全性や全地域の動作を保証しない。
 - [x] USGS公式の[利用条件](https://www.usgs.gov/faqs/what-are-terms-uselicensing-map-services-and-data-national-map)、[出典表示](https://www.usgs.gov/information-policies-and-instructions/acknowledging-or-crediting-usgs)、[ベースマップ説明](https://www.usgs.gov/faqs/what-are-base-map-services-or-urls-used-national-map)、[Topo](https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer)、[Imagery Only](https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer)を再確認。Topoはサービス説明上パブリックドメインのデータを合成し、現行の提供元一覧はコードの出典と一致（更新日表示を除く）。航空写真の出典も一致。USGS推奨の一般出典文と公式条件リンクを出典記録に追加した。
 - [ ] 航空写真は米国本土で主にNAIP（[USDA資料](https://www.fsa.usda.gov/Internet/FSA_Notice/ap_26.pdf)では公開利用可能）、TopoのNatural Earthも[公開条件](https://www.naturalearthdata.com/about/terms-of-use/)上パブリックドメイン。ただし航空写真の提携先データの個別権利、アラスカのSPOT画像の制約が残る。公式サービスにはアラスカ画像の直接ダウンロード制限が明記されている。全米・全タイルの権利確認は完了していない。対象地域の個別確認が必要。
 - [x] 出典記録生成関数を地形図・航空写真のテスト用メタデータで実行し、ファイル名・出典・公式URL・範囲・ズーム・日時・安全文言を確認した。日英README、安全文書にも記載済み。
@@ -72,7 +72,8 @@
 ### フロリダキーズ掲載画像の権利確認（2026-12-10）
 
 - [x] [2021年のフロリダ州USDA NAIP航空写真データの存在](https://coast.noaa.gov/htdata/raster4/imagery/FL_NAIP_2021_9572/)と、[USGS NAIP航空写真がパブリックドメインであること](https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer)を確認。
-- [ ] NAIPデータの存在は、実際にImagery Onlyのキャッシュ画像がどの提供元から作成されたか（プレビュー枠外、補完画像を含む）を証明しない。[USGSは縮尺によって画像ソースが異なると説明](https://www.usgs.gov/faqs/what-are-urls-imagery-services-national-map-and-are-they-cached-or-dynamic)。範囲24.88, -80.73, 24.97, -80.60、ZL16と周辺プレビューについて[National Map窓口](https://www.usgs.gov/faqs/how-can-i-submit-a-question-or-report-issues-regarding-national-map-products-and-services)（tnm_help@usgs.gov）へ確認する。2026-12-10に所有者が問い合わせを送信。回答待ちのため現行featureブランチから航空写真2点とREADMEの参照を削除し、実機確認記録は維持した。リポジトリはpublicであり、過去のコミットから画像が参照できる可能性が残る。履歴の整理は別途未完了。
+- [ ] NAIPデータの存在は、実際にImagery Onlyのキャッシュ画像がどの提供元から作成されたか（プレビュー枠外、補完画像を含む）を証明しない。[USGSは縮尺によって画像ソースが異なると説明](https://www.usgs.gov/faqs/what-are-urls-imagery-services-national-map-and-are-they-cached-or-dynamic)。範囲24.88, -80.73, 24.97, -80.60、ZL16と周辺プレビューについて[National Map窓口](https://www.usgs.gov/faqs/how-can-i-submit-a-question-or-report-issues-regarding-national-map-products-and-services)（tnm_help@usgs.gov）へ確認する。2026-12-10に所有者が問い合わせを送信。回答待ちのため現行featureブランチから航空写真2点とREADMEの参照を削除し、実機確認記録は維持した。リポジトリはpublicであり、過去のコミットから画像が参照できる可能性が残る。2026-12-10にfeatureブランチの履歴を再構築し、全通常ブランチ・タグから対象2点の履歴が消えたことを確認した。ただし旧コミットの直接参照、PRの内部参照、キャッシュや第三者のコピーは残り得る。
 
 - [x] 現行featureブランチから航空写真2点と参照を削除。地形図画像と航空写真の動作確認記録は維持。
-- [ ] 過去履歴からの閲覧可能性を確認・対処し、画像の公開範囲からの除外を完了する。
+- [x] 全通常ブランチ・タグの到達可能な履歴から対象画像2点を除去（49コミット再構築、main・develop・既存タグは変更なし）。
+- [ ] GitHubの旧コミット直接参照・PR内部参照・キャッシュの残存について必要に応じてGitHub Supportへ削除可否を確認する。第三者のコピーの消去は保証できない。
