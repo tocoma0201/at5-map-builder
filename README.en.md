@@ -88,7 +88,7 @@ Generated AT5 map displayed on a Lowrance Elite Ti2 (chart source: `TestUSGS16IM
 
 When USGS tiles are unavailable at the selected zoom (HTTP 404), the builder attempts to fill the missing area using a lower-zoom tile from the same source. This can reduce detail in that area. The build fails if no fallback tile is available. Start with a small area and inspect the results on your device. Check attribution and usage terms for the particular area before publishing or distributing maps.
 
-The preview and source-notice file include the USGS Topo service attribution, including its data providers. See [USGS Topo service and attribution](https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer). Aerial imagery attribution is “USDA, USGS The National Map: Orthoimagery”. See the [National Map terms](https://www.usgs.gov/faqs/what-are-terms-uselicensing-map-services-and-data-national-map) and [Data rights and safe-use notes](./DATA_AND_SAFETY.md).
+The preview and source-notice file include the USGS Topo service attribution, including its data providers. See [USGS Topo service and attribution](https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer). Aerial imagery attribution is “USDA, USGS The National Map: Orthoimagery”. See the [National Map terms](https://www.usgs.gov/faqs/what-are-terms-uselicensing-map-services-and-data-national-map) and [Data rights and safe-use notes](./DATA_AND_SAFETY.md#map-data-rights-and-safety-notice).
 
 ## Missing tiles
 
@@ -180,7 +180,7 @@ Generated maps are not official navigational charts. The tool and generated maps
 
 When publishing or distributing maps made from GSI tiles, approval under Japan's Survey Act may be required depending on the use. Check GSI guidance before publication and credit the source even if approval is not required. The source-notice file records the source, attribution, area and output zoom. Check current official conditions and necessary procedures before using, publishing or distributing generated maps. A disclaimer alone may not eliminate liability in every jurisdiction.
 
-For fuller notes, including GSI-specific requirements, see [Data rights and safe-use notes](./DATA_AND_SAFETY.md).
+For fuller notes, including GSI-specific requirements, see [Data rights and safe-use notes](./DATA_AND_SAFETY.md#map-data-rights-and-safety-notice).
 
 ### Official source information
 
