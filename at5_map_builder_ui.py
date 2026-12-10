@@ -12,6 +12,8 @@ import os
 import subprocess
 import sys
 import threading
+import tempfile
+import traceback
 import uuid
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -105,6 +107,7 @@ textarea{height:62px;resize:vertical} button{cursor:pointer;background:#eef4f7} 
 .coordinate-readout strong{color:#263746}.coordinate-readout details{margin-top:4px}
 .coordinate-readout summary{cursor:pointer}.coordinate-corners{margin:4px 0 0;padding-left:20px}
 dialog{border:1px solid #aab6bf;border-radius:8px;width:min(480px,calc(100vw - 32px));padding:18px;box-shadow:0 12px 32px #0003}dialog::backdrop{background:#0006}dialog h2{margin:0 0 8px;font-size:19px}dialog .actions{margin-top:12px}
+#status.error{background:#fde8e8;color:#8b2020;border:1px solid #dc9b9b}
 #status{white-space:pre-wrap;background:#f4f6f8;padding:9px;min-height:42px;margin-top:10px}
 @media(max-width:800px){main{display:flex;flex-direction:column}aside{border:0}#map{height:55vh;min-height:380px}}
 </style>
@@ -287,7 +290,7 @@ function setBox(a,save=true,fitMap=false){
  if(save) persist();
 }
 function parseBox(s){const parts=s.trim().split(/[\s,，]+/).filter(Boolean);if(parts.length!==4)return [];return parts.map(Number)}
-function status(s,force=false){if(running&&!force)return;document.getElementById('status').textContent=s}
+function status(s,force=false,error=false){if(running&&!force)return;const el=document.getElementById('status');el.textContent=s;el.classList.toggle('error',error)}
 function outputTag(a){return a.map(x=>(x<0?'m':'p')+String(Math.round(Math.abs(x)*1000000)).padStart(9,'0')).join('-')}
 function outputDirectory(a){
  const source=baseMapBox.value+(lakeContoursBox.checked?'-lake':'')+'-z'+mapZoomBox.value;
@@ -327,8 +330,12 @@ function updateCommand(){
  commandBox.value="Set-Location -LiteralPath "+q(toolRoot)+"; & "+args.map(q).join(' ')+
   "; if ($LASTEXITCODE -ne 0) { Write-Host ('Build failed: ' + $LASTEXITCODE) -ForegroundColor Red }";
 }
-async function persist(){
- try{await fetch('/state',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({bbox,copyTo:copyTo.value.trim(),at5Prefix:mapName.value.trim(),imcExe:imcExePath,templateSap:imcTemplatePath,baseMap:baseMapBox.value,zoom:Number(mapZoomBox.value),lakeContours:lakeContoursBox.checked,language,coordinateFormat:coordinateFormatBox.value})})}catch(e){}
+let saveQueue=Promise.resolve();
+function connectionError(e){return (language==='ja'?'ローカルサーバーとの通信・設定保存に失敗しました。起動元のターミナルを確認してください。':'Local server communication or settings save failed. Check the launcher terminal.')+' '+String(e)}
+function persist(){
+ const body=JSON.stringify({bbox,copyTo:copyTo.value.trim(),at5Prefix:mapName.value.trim(),imcExe:imcExePath,templateSap:imcTemplatePath,baseMap:baseMapBox.value,zoom:Number(mapZoomBox.value),lakeContours:lakeContoursBox.checked,language,coordinateFormat:coordinateFormatBox.value});
+ saveQueue=saveQueue.then(async()=>{const r=await fetch('/state',{method:'POST',headers:{'Content-Type':'application/json'},body});if(!r.ok){const j=await r.json();throw Error(j.error||r.status)}return true}).catch(e=>{status(connectionError(e),true,true);return false});
+ return saveQueue;
 }
 coordinateFormatBox.onchange=()=>{updateCoordinateReadout();persist()};
 languageBox.onchange=async()=>{language=languageBox.value==='ja'?'ja':'en';applyLanguage();status(t('rangeUpdated'));await persist()};
@@ -375,7 +382,7 @@ document.getElementById('saveImc').onclick=async()=>{
  try{
   const r=await fetch('/imc-settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({imcExe:path})});
   const j=await r.json();if(!r.ok)throw Error(j.error||t('imcSetError'));
-  imcExePath=j.imcExe;imcTemplatePath=j.templateSap||'';imcStatus.textContent=t('imcValid');imcDialog.close();await persist();updateCommand();status(t('imcSaved'));
+  imcExePath=j.imcExe;imcTemplatePath=j.templateSap||'';imcStatus.dataset.i18n='imcValid';imcStatus.textContent=t('imcValid');imcDialog.close();await persist();updateCommand();status(t('imcSaved'));
  }catch(e){imcPathError.textContent=String(e)}
  finally{button.disabled=false}
 };
@@ -411,19 +418,19 @@ document.getElementById('runPowerShell').onclick=async()=>{
  if(name&&!/^[A-Za-z0-9-]{1,32}$/.test(name)){status(t('nameError'));return}
  if(!command){status(t('commandError'));return}
  if(baseMapBox.value==='usgs_imagery'){
-  if(a[0]<24||a[2]>50||a[1]<-125||a[3]>-66){status(language==='ja'?'USGS航空写真は米国本土周辺の限定範囲のみ対応します。':'USGS imagery is restricted to the contiguous-US bounding region.',true);return}
+  if(a[0]<24||a[2]>50||a[1]<-125||a[3]>-66){status(language==='ja'?'USGS航空写真は米国本土周辺の限定範囲のみ対応します。':'USGS imagery is restricted to the contiguous-US bounding region.',true,true);return}
   if(!confirm(language==='ja'?'選択範囲の航空写真について取得・変換の権利を確認済みですか？ 未確認の場合はキャンセルしてください。':'Have you verified the rights to download and convert imagery for this area? Cancel if not verified.'))return;
   if(command.includes("; if ($LASTEXITCODE"))command=command.replace("; if ($LASTEXITCODE", " '--confirm-imagery-rights'; if ($LASTEXITCODE");
   else if(!command.includes('--confirm-imagery-rights')){status(language==='ja'?'編集したコマンドに --confirm-imagery-rights を指定してください。':'Add --confirm-imagery-rights to the edited build command.',true);return}
  }
- try{const r=await fetch('/powershell',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({bbox:a,copyTo:dest,at5Prefix:name,imcExe:imc,command,baseMap:baseMapBox.value,zoom:Number(mapZoomBox.value),lakeContours:lakeContoursBox.checked,language,coordinateFormat:coordinateFormatBox.value})});const j=await r.json();if(!r.ok)throw Error(j.error||t('powershellError'));await persist();running=true;document.getElementById('runPowerShell').disabled=true;status(t('buildRunning'));poll()}catch(e){status(String(e))}
+ try{if(!await persist())return;const r=await fetch('/powershell',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({bbox:a,copyTo:dest,at5Prefix:name,imcExe:imc,command,baseMap:baseMapBox.value,zoom:Number(mapZoomBox.value),lakeContours:lakeContoursBox.checked,language,coordinateFormat:coordinateFormatBox.value})});const j=await r.json();if(!r.ok)throw Error(j.error||t('powershellError'));running=true;document.getElementById('runPowerShell').disabled=true;status(t('buildRunning'),true);poll()}catch(e){status(connectionError(e),true,true)}
 };
 async function poll(){
  try{const r=await fetch('/log');const j=await r.json();
  if(j.running){setTimeout(poll,1200)}else{running=false;document.getElementById('runPowerShell').disabled=false;status(j.resultKey?t(j.resultKey):t('buildEnded'))}
  }catch(e){setTimeout(poll,2000)}
 }
-(async()=>{try{const s=await (await fetch('/state')).json();language=s.language==='ja'||s.language==='en'?s.language:__DEFAULT_LANGUAGE_JSON__;coordinateFormatBox.value=s.coordinateFormat==='DMS'?'DMS':'DDM';copyTo.value=s.copyTo||copyTo.value;mapName.value=s.at5Prefix||'';baseMapBox.value=s.baseMap||'standard';mapZoomBox.value=String(s.zoom||15);lakeContoursBox.checked=Boolean(s.lakeContours)&&!String(s.baseMap||'standard').startsWith('usgs_');imcExePath=s.imcExe||'';imcTemplatePath=s.templateSap||'';imcStatus.textContent=s.imcValid?t('imcValid'):t('imcMissing');let initialBox=s.bbox||[35.140,139.130,35.330,139.590];const resetUsgsArea=baseMapBox.value.startsWith('usgs_')&&!isPlausibleUsgsArea(initialBox);const resetGsiArea=!baseMapBox.value.startsWith('usgs_')&&!isPlausibleGsiArea(initialBox);if(resetUsgsArea)initialBox=US_DEFAULT_BBOX;else if(resetGsiArea)initialBox=[35.140,139.130,35.330,139.590];map.setView([(initialBox[0]+initialBox[2])/2,(initialBox[1]+initialBox[3])/2],10);applyLanguage();setBox(initialBox,resetUsgsArea||resetGsiArea,true);status(resetUsgsArea?t('usgsAreaReset'):resetGsiArea?t('gsiAreaReset'):t('rangeLoaded'));if(!s.imcValid)imcDialog.showModal()}catch(e){language=__DEFAULT_LANGUAGE_JSON__;map.setView([35.24,139.36],10);applyLanguage();setBox([35.140,139.130,35.330,139.590],false,true);imcStatus.textContent=t('imcUnset');imcDialog.showModal();status(t('defaultRange'))}})();
+(async()=>{try{const s=await (await fetch('/state')).json();language=s.language==='ja'||s.language==='en'?s.language:__DEFAULT_LANGUAGE_JSON__;coordinateFormatBox.value=s.coordinateFormat==='DMS'?'DMS':'DDM';copyTo.value=s.copyTo||copyTo.value;mapName.value=s.at5Prefix||'';baseMapBox.value=s.baseMap||'standard';mapZoomBox.value=String(s.zoom||15);lakeContoursBox.checked=Boolean(s.lakeContours)&&!String(s.baseMap||'standard').startsWith('usgs_');imcExePath=s.imcExe||'';imcTemplatePath=s.templateSap||'';imcStatus.dataset.i18n=s.imcValid?'imcValid':'imcMissing';imcStatus.textContent=t(imcStatus.dataset.i18n);let initialBox=s.bbox||[35.140,139.130,35.330,139.590];const resetUsgsArea=baseMapBox.value.startsWith('usgs_')&&!isPlausibleUsgsArea(initialBox);const resetGsiArea=!baseMapBox.value.startsWith('usgs_')&&!isPlausibleGsiArea(initialBox);if(resetUsgsArea)initialBox=US_DEFAULT_BBOX;else if(resetGsiArea)initialBox=[35.140,139.130,35.330,139.590];map.setView([(initialBox[0]+initialBox[2])/2,(initialBox[1]+initialBox[3])/2],10);applyLanguage();setBox(initialBox,resetUsgsArea||resetGsiArea,true);status(resetUsgsArea?t('usgsAreaReset'):resetGsiArea?t('gsiAreaReset'):t('rangeLoaded'));if(!s.imcValid)imcDialog.showModal()}catch(e){language=__DEFAULT_LANGUAGE_JSON__;map.setView([35.24,139.36],10);applyLanguage();setBox([35.140,139.130,35.330,139.590],false,true);imcStatus.dataset.i18n='imcUnset';imcStatus.textContent=t('imcUnset');imcDialog.showModal();status(connectionError(e),true,true)}})();
 async function restoreBuildStatus(){
  try{
   const j=await (await fetch('/log')).json();
@@ -446,6 +453,7 @@ class AppState:
     # 実行状態、ログ、排他制御用ロックを初期化する。
     def __init__(self):
         self.lock = threading.Lock()
+        self.settings_lock = threading.RLock()
         self.running = False
         self.log = ""
         self.result = ""
@@ -475,6 +483,10 @@ class AppState:
 
     # 範囲や出力先、IMCの場所を検証してユーザー設定へ保存する。
     def save(self, data):
+        with self.settings_lock:
+            return self._save(data)
+
+    def _save(self, data):
         bbox = validate_bbox(data.get("bbox"))
         copy_to = str(data.get("copyTo", DEFAULT_COPY_TO)).strip()
         at5_prefix = validate_at5_prefix(data.get("at5Prefix", ""))
@@ -501,7 +513,16 @@ class AppState:
                  "imcExe": imc_exe, "templateSap": template_sap,
                  "baseMap": base_map, "zoom": zoom, "lakeContours": lake_contours,
                  "language": language, "coordinateFormat": coordinate_format}
-        STATE_FILE.write_text(json.dumps(saved, ensure_ascii=False, indent=2), encoding="utf-8")
+        # Write atomically so concurrent reads never observe truncated JSON.
+        tmp = None
+        try:
+            with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=STATE_DIR, delete=False) as stream:
+                tmp = Path(stream.name)
+                json.dump(saved, stream, ensure_ascii=False, indent=2)
+            os.replace(tmp, STATE_FILE)
+        finally:
+            if tmp is not None and tmp.exists():
+                tmp.unlink()
         return saved
 
     # IMC実行ファイルを確認し、Raster Mode設定を検出して保存する。
@@ -848,6 +869,8 @@ class Handler(BaseHTTPRequestHandler):
             else:
                 self.send_error(404)
         except Exception as exc:
+            print(f"HTTP POST {path}: {exc}", file=sys.stderr, flush=True)
+            traceback.print_exc()
             self.send_json(400, {"error": str(exc)})
 
     # JSONデータをHTTPレスポンスとして返す。
@@ -871,7 +894,8 @@ def main():
         raise SystemExit(f"Buildスクリプトがありません: {BUILDER}")
     server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
     url = f"http://127.0.0.1:{server.server_port}/"
-    print(f"AT5範囲設定UI: {url}")
+    print(f"AT5範囲設定UI: {url}", flush=True)
+    print("ブラウザーの利用中は、この起動元ターミナルを閉じないでください。 / Keep this launcher terminal open while using the browser.", flush=True)
     print(f"範囲設定の保存先: {STATE_FILE}")
     webbrowser.open(url)
     try:
