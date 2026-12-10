@@ -35,6 +35,8 @@ Terms may differ among standard maps, seamless aerial imagery, and lake maps. So
 
 Distribution of the tool's source code is distinct from redistribution of downloaded or converted maps. The USGS Topo service describes its inputs as public-domain data. Imagery is primarily NAIP in the contiguous US, but includes partner imagery, and Alaska SPOT imagery has restrictions. Verify conditions before downloading, converting or redistributing imagery where third-party rights are unclear. No blanket clearance for all US regions or tiles is claimed.
 
+USGS Topo is officially supported. USGS Imagery Only remains experimental: builds are limited to the rectangle 24–50° N, 125–66° W, including any margin. This rectangle is not an exact national border or NAIP coverage boundary. Alaska and other areas outside it are excluded from builds. Before downloading or converting imagery, verify rights for the selected area, including fallback imagery. The UI requests confirmation at build time; for CLI builds, specify `--confirm-imagery-rights` only after verification. Use Topo if rights cannot be verified. Confirmation is not proof of permission.
+
 ## Source record included with generated maps
 
 The build copies a `<map-name>_SOURCE_NOTICES.txt` file alongside the AT5 files. If no map name is set, the filename includes the source, zoom, and bounds. The file records the selected base map and any lake-map overlay, links to official source information, the requested bounds, output zoom, and build time. The build timestamp is not the imagery capture date or source-data update date. The file is a source record, not proof of permission or legal compliance. Keep the corresponding notice file with each map set.
