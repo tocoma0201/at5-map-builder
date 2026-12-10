@@ -333,8 +333,13 @@ function updateCommand(){
 let saveQueue=Promise.resolve();
 function connectionError(e){return (language==='ja'?'ローカルサーバーとの通信・設定保存に失敗しました。起動元のターミナルを確認してください。':'Local server communication or settings save failed. Check the launcher terminal.')+' '+String(e)}
 function persist(){
+ const prefix=mapName.value.trim();
+ if(prefix&&!/^[A-Za-z0-9-]{1,32}$/.test(prefix)){
+  status(t('nameError'),true,true);
+  return Promise.resolve(false);
+ }
  const body=JSON.stringify({bbox,copyTo:copyTo.value.trim(),at5Prefix:mapName.value.trim(),imcExe:imcExePath,templateSap:imcTemplatePath,baseMap:baseMapBox.value,zoom:Number(mapZoomBox.value),lakeContours:lakeContoursBox.checked,language,coordinateFormat:coordinateFormatBox.value});
- saveQueue=saveQueue.then(async()=>{const r=await fetch('/state',{method:'POST',headers:{'Content-Type':'application/json'},body});if(!r.ok){const j=await r.json();throw Error(j.error||r.status)}return true}).catch(e=>{status(connectionError(e),true,true);return false});
+ saveQueue=saveQueue.then(async()=>{const r=await fetch('/state',{method:'POST',headers:{'Content-Type':'application/json'},body});if(!r.ok){const j=await r.json();status(j.error||String(r.status),true,true);return false}return true}).catch(e=>{status(connectionError(e),true,true);return false});
  return saveQueue;
 }
 coordinateFormatBox.onchange=()=>{updateCoordinateReadout();persist()};
@@ -351,7 +356,8 @@ document.getElementById('browseOutput').onclick=async()=>{
   if(j.path){copyTo.value=j.path;updateCommand();await persist();status(t('outputSaved'))}
  }catch(e){status(String(e))}
 };
-mapName.oninput=()=>{updateCommand();persist()};
+mapName.oninput=()=>{updateCommand();const name=mapName.value.trim();if(name&&!/^[A-Za-z0-9-]{1,32}$/.test(name))status(t('nameError'),true,true);else if(document.getElementById('status').classList.contains('error')&&document.getElementById('status').textContent===t('nameError'))status(t('rangeUpdated'),true)};
+mapName.onchange=()=>{persist()};
 baseMapBox.onchange=()=>{
  if(baseMapBox.value.startsWith('usgs_'))lakeContoursBox.checked=false;
  refreshMapLayers();
@@ -870,7 +876,8 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_error(404)
         except Exception as exc:
             print(f"HTTP POST {path}: {exc}", file=sys.stderr, flush=True)
-            traceback.print_exc()
+            if not isinstance(exc, ValueError):
+                traceback.print_exc()
             self.send_json(400, {"error": str(exc)})
 
     # JSONデータをHTTPレスポンスとして返す。
