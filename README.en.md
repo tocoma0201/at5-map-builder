@@ -80,7 +80,9 @@ Generated AT5 map displayed on a Lowrance Elite Ti2 (chart source: `TestUSGS16IM
 
 ![USGS aerial imagery displayed on a Lowrance Elite Ti2](docs/images/usgs-aerial-fishfinder.webp)
 
-## Experimental USGS map support
+## USGS map support
+
+USGS Topo is officially supported. USGS Imagery Only remains experimental: builds are limited to the rectangle 24–50° N, 125–66° W, including any margin. This rectangle is not an exact national border or NAIP coverage boundary. Alaska and other areas outside it are excluded from builds. Before downloading or converting imagery, verify rights for the selected area, including fallback imagery. The UI requests confirmation at build time; for CLI builds, specify `--confirm-imagery-rights` only after verification. Use Topo if rights cannot be verified. Confirmation is not proof of permission.
 
 **USGS Topo** combines boundaries, place names, transportation, elevation, rivers, lakes and land cover, including elevation contours. Detail and content vary by location and zoom.
 
