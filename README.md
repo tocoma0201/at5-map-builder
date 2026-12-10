@@ -6,9 +6,13 @@ English documentation: [README.en.md](./README.en.md)
 
 > **対応機種について：** 作成したAT5ラスター地図はLowrance Elite Ti2で表示を確認しています。また、ユーザーからElite FSシリーズでも表示できたとの報告をいただいています（FSの個別機種名・ソフトウェアバージョンは未確認です）。その他の機種では表示確認をしていません。AT5ラスター地図への対応や操作メニューは機種・ソフトウェアバージョンにより異なるため、利用前にお使いの機器で確認してください。
 >
-> 他機種で表示を確認できた方は、機種名・ソフトウェアバージョン・表示結果を[GitHub Discussions](https://github.com/tocoma0201/at5-map-builder/discussions)でお知らせください。
+> 他機種で表示を確認できた方は、機種名・ソフトウェアバージョン・表示結果を[Facebookユーザーコミュニティ](https://www.facebook.com/groups/4632475730403699/)または[GitHub Discussions](https://github.com/tocoma0201/at5-map-builder/discussions)でお知らせください。
 
 > **対応環境：Windows 10/11のみ。** IMCのWindows版を起動してAT5を作るため、macOS・Linuxでは動作しません。
+
+## ユーザーコミュニティ・サポート
+
+[AT5 Map Builder for Lowrance Fish Finders（Facebookグループ）](https://www.facebook.com/groups/4632475730403699/)では、操作方法の質問、機能改善の要望、不具合報告、機種別の動作報告や活用事例を歓迎します。日本語・英語どちらでも投稿できます。[GitHub Discussions](https://github.com/tocoma0201/at5-map-builder/discussions)も引き続き利用できます。
 
 ## 画面イメージ
 
