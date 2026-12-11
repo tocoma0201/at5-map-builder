@@ -41,6 +41,8 @@ Generated AT5 map displayed on a Lowrance Elite Ti2 (chart source: `TestUSGS16`)
 
 On first launch, the Windows country or region setting determines the default map source: GSI standard map for Japan, CBMT standard map for Canada, and USGS aerial imagery elsewhere. The initial USGS area is in the United States. The initial interface language follows the Windows display language (English is used for languages other than Japanese or English). You can change the source and language, and the settings are restored next time. The language menu is always labeled **Language**. Build output in the terminal remains in Japanese.
 
+On startup, the tool checks the published version (GitHub's `main/VERSION`) in the background. It shows a small version label in the header only when a newer version is available. Successful checks are cached for 24 hours and failed checks for 6 hours. If the check fails, it remains silent and does not delay startup or map creation. No automatic updates are performed.
+
 ## Map features added in version 0.2.0
 
 ### Background maps and lake bathymetry

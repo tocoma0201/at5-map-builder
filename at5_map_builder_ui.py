@@ -22,6 +22,7 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 from configure_imc_raster_sap import find_raster_template
+from version_check import VersionCheck
 
 ROOT = Path(__file__).resolve().parent
 BUILDER = ROOT / "build_at5_map.py"
@@ -91,7 +92,7 @@ HTML = r"""<!doctype html>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
 *{box-sizing:border-box} body{margin:0;font:15px system-ui,sans-serif;color:#18212b}
-header{padding:10px 16px;background:#173c58;color:white;display:flex;justify-content:space-between;align-items:center;gap:16px} h1{font-size:19px;margin:0} .version{font-size:13px;color:#d8e7f1}.header-tools{display:flex;align-items:center;gap:12px}.header-tools label{display:inline;margin:0;color:white;font-size:13px}.header-tools select{width:auto;padding:4px 8px;font-size:13px}
+header{padding:10px 16px;background:#173c58;color:white;display:flex;justify-content:space-between;align-items:center;gap:16px} h1{font-size:19px;margin:0} .version{font-size:13px;color:#d8e7f1;white-space:nowrap}.version-notice{font-size:12px;color:#d8e7f1;font-weight:400;white-space:nowrap}.header-tools{display:flex;align-items:center;gap:12px}.header-tools label{display:inline;margin:0;color:white;font-size:13px}.header-tools select{width:auto;padding:4px 8px;font-size:13px}
 main{display:grid;grid-template-columns:minmax(330px,390px) 1fr;min-height:calc(100vh - 48px)}
 aside{padding:14px;border-right:1px solid #ccd4da;overflow:auto}
 #map{height:calc(100vh - 48px);min-height:520px}
@@ -117,7 +118,7 @@ dialog{border:1px solid #aab6bf;border-radius:8px;width:min(480px,calc(100vw - 3
 </style>
 </head>
 <body>
-<header><h1 data-i18n="title">Lowrance魚群探知機用 AT5地図作成ツール</h1><div class="header-tools"><label for="language" data-i18n="languageLabel">Language</label><select id="language" aria-label="Language"><option value="en">English</option><option value="ja">日本語</option></select><span class="version">v__TOOL_VERSION__</span></div></header>
+<header><h1 data-i18n="title">Lowrance魚群探知機用 AT5地図作成ツール</h1><div class="header-tools"><label for="language" data-i18n="languageLabel">Language</label><select id="language" aria-label="Language"><option value="en">English</option><option value="ja">日本語</option></select><span class="version">v__TOOL_VERSION__</span><span id="versionNotice" class="version-notice" hidden></span></div></header>
 <main>
 <aside>
 <p class="note" data-i18n="mapInstructions">地図は通常ドラッグで移動できます。「範囲選択」をONにした間だけドラッグで範囲を囲めます。座標は「南 西 北 東」の順で入力します。最後に使った範囲は次回も保持されます。</p>
@@ -192,10 +193,27 @@ Object.assign(messages.en,{folderPickerError:'Could not open the folder picker.'
 Object.assign(messages.ja,{centerCoordinateLabel:'魚探で確認する中心座標',coordinateFormatTip:'座標形式：DDM（度・小数分）／DMS（度・分・秒）',cornerCoordinatesLabel:'四隅の座標を表示',southwestLabel:'南西',southeastLabel:'南東',northwestLabel:'北西',northeastLabel:'北東'});
 Object.assign(messages.en,{centerCoordinateLabel:'Center coordinates to check on the fish finder',coordinateFormatTip:'Coordinate format: DDM (degrees and decimal minutes) / DMS (degrees, minutes and seconds)',cornerCoordinatesLabel:'Show corner coordinates',southwestLabel:'Southwest',southeastLabel:'Southeast',northwestLabel:'Northwest',northeastLabel:'Northeast'});
 let language=__DEFAULT_LANGUAGE_JSON__;
+let newerVersion=null;
+function renderVersionNotice(){
+ const el=document.getElementById('versionNotice');
+ el.hidden=!newerVersion;
+ el.textContent=newerVersion?(language==='ja'?'新版 v':'New version v')+newerVersion:'';
+}
+// 本体初期化とは独立した任意の確認。失敗時は何も表示しない。
+async function checkVersion(){
+ try{
+  const response=await fetch('/version-check',{cache:'no-store'});
+  if(!response.ok)return;
+  const result=await response.json();
+  if(typeof result.newer==='string'&&/^\d{1,9}\.\d{1,9}\.\d{1,9}$/.test(result.newer)){
+   newerVersion=result.newer;renderVersionNotice();
+  }
+ }catch(e){}
+}
 const languageBox=document.getElementById('language');
 const coordinateFormatBox=document.getElementById('coordinateFormat');
 function t(key,...args){const value=messages[language]?.[key]??messages.en[key]??key;return typeof value==='function'?value(...args):value}
-function applyLanguage(){document.documentElement.lang=language;document.title=t('title');document.querySelectorAll('[data-i18n]').forEach(el=>el.textContent=t(el.dataset.i18n));document.querySelectorAll('[data-i18n-title]').forEach(el=>el.title=t(el.dataset.i18nTitle));document.querySelectorAll('[data-i18n-placeholder]').forEach(el=>el.placeholder=t(el.dataset.i18nPlaceholder));languageBox.value=language;coordinateFormatBox.setAttribute('aria-label',t('coordinateFormatTip'));refreshMapLayers();updateCoordinateReadout();updateEstimate();}
+function applyLanguage(){renderVersionNotice();document.documentElement.lang=language;document.title=t('title');document.querySelectorAll('[data-i18n]').forEach(el=>el.textContent=t(el.dataset.i18n));document.querySelectorAll('[data-i18n-title]').forEach(el=>el.title=t(el.dataset.i18nTitle));document.querySelectorAll('[data-i18n-placeholder]').forEach(el=>el.placeholder=t(el.dataset.i18nPlaceholder));languageBox.value=language;coordinateFormatBox.setAttribute('aria-label',t('coordinateFormatTip'));refreshMapLayers();updateCoordinateReadout();updateEstimate();}
 const pythonExecutable = __PYTHON_EXECUTABLE_JSON__;
 const toolRoot = __TOOL_ROOT_JSON__;
 const commandBox = document.getElementById('command');
@@ -463,6 +481,7 @@ async function poll(){
  if(j.running){setTimeout(poll,1200)}else{running=false;document.getElementById('runPowerShell').disabled=false;status(j.resultKey?t(j.resultKey):t('buildEnded'))}
  }catch(e){setTimeout(poll,2000)}
 }
+checkVersion();
 (async()=>{try{const s=await (await fetch('/state')).json();language=s.language==='ja'||s.language==='en'?s.language:__DEFAULT_LANGUAGE_JSON__;coordinateFormatBox.value=s.coordinateFormat==='DMS'?'DMS':'DDM';copyTo.value=s.copyTo||copyTo.value;mapName.value=s.at5Prefix||'';baseMapBox.value=s.baseMap||'standard';mapZoomBox.value=String(s.zoom||15);lakeContoursBox.checked=Boolean(s.lakeContours)&&supportsContours(s.baseMap||'standard');imcExePath=s.imcExe||'';imcTemplatePath=s.templateSap||'';imcStatus.dataset.i18n=s.imcValid?'imcValid':'imcMissing';imcStatus.textContent=t(imcStatus.dataset.i18n);let initialBox=s.bbox||[35.140,139.130,35.330,139.590];const resetUsgsArea=baseMapBox.value.startsWith('usgs_')&&!isPlausibleUsgsArea(initialBox);const resetCaArea=isCaSource(baseMapBox.value)&&!isPlausibleCaArea(initialBox);const resetGsiArea=isGsiSource(baseMapBox.value)&&!isPlausibleGsiArea(initialBox);if(resetCaArea)initialBox=CA_DEFAULT_BBOX;else if(resetUsgsArea)initialBox=US_DEFAULT_BBOX;else if(resetGsiArea)initialBox=[35.140,139.130,35.330,139.590];map.setView([(initialBox[0]+initialBox[2])/2,(initialBox[1]+initialBox[3])/2],10);applyLanguage();setBox(initialBox,resetCaArea||resetUsgsArea||resetGsiArea,true);status(resetCaArea?t('caAreaReset'):resetUsgsArea?t('usgsAreaReset'):resetGsiArea?t('gsiAreaReset'):t('rangeLoaded'));if(!s.imcValid)imcDialog.showModal()}catch(e){language=__DEFAULT_LANGUAGE_JSON__;map.setView([35.24,139.36],10);applyLanguage();setBox([35.140,139.130,35.330,139.590],false,true);imcStatus.dataset.i18n='imcUnset';imcStatus.textContent=t('imcUnset');imcDialog.showModal();status(connectionError(e),true,true)}})();
 async function restoreBuildStatus(){
  try{
@@ -875,6 +894,9 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
             self.wfile.write(body)
+        elif path == "/version-check":
+            checker = getattr(self.server, "version_check", None)
+            self.send_json(200, {"newer": checker.wait() if checker else None})
         elif path.startswith("/manitoba-contours/"):
             try:
                 from map_raster_source import fetch_tile, inverse_world_pixel, TILE_SIZE
@@ -963,6 +985,8 @@ def main():
     if not BUILDER.is_file():
         raise SystemExit(f"Buildスクリプトがありません: {BUILDER}")
     server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    server.version_check = VersionCheck(TOOL_VERSION, STATE_DIR / "version-check.json")
+    server.version_check.start()
     url = f"http://127.0.0.1:{server.server_port}/"
     print(f"AT5範囲設定UI: {url}", flush=True)
     print("ブラウザーの利用中は、この起動元ターミナルを閉じないでください。 / Keep this launcher terminal open while using the browser.", flush=True)
