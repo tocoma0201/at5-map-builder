@@ -74,7 +74,15 @@ Increasing ZL by one approximately doubles linear pixel detail (halves the groun
 
 ### USGS aerial imagery example on Elite Ti2
 
-USGS aerial imagery maps were successfully generated at ZL16 in the Florida Keys and displayed on a Lowrance Elite Ti2. Example images are temporarily withheld pending confirmation of imagery usage rights from USGS.
+USGS aerial imagery maps were successfully generated at ZL16 in the Florida Keys and displayed on a Lowrance Elite Ti2.
+
+![USGS aerial imagery in the map builder](docs/images/usgs-aerial-builder-preview.webp)
+
+![USGS aerial imagery displayed on Elite Ti2](docs/images/usgs-aerial-fishfinder.webp)
+
+Imagery credit: USDA, USGS The National Map: Orthoimagery.
+
+On December 11, 2026, The National Map Help Desk confirmed that most Imagery Only imagery is public domain and welcomed reuse and republication. Commercial imagery used in Alaska is a primary exception. These Florida Keys examples have therefore been restored; the experimental status and existing geographic restrictions remain unchanged.
 
 ## USGS map support
 
