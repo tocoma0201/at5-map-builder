@@ -39,7 +39,7 @@ Generated AT5 map displayed on a Lowrance Elite Ti2 (chart source: `TestUSGS16`)
 - Choose Japanese or English; additional languages may be supported in future updates.
 - Switch the fish-finder reference coordinates between DDM (degrees and decimal minutes) and DMS (degrees, minutes and seconds). The center and all four corners use the selected format, which is saved for the next launch.
 
-On first launch, the Windows country or region setting determines the default map source: GSI standard map for Japan, USGS aerial imagery elsewhere. The initial USGS area is in the United States. The initial interface language follows the Windows display language (English is used for languages other than Japanese or English). You can change the source and language, and the settings are restored next time. The language menu is always labeled **Language**. Build output in the terminal remains in Japanese.
+On first launch, the Windows country or region setting determines the default map source: GSI standard map for Japan, CBMT standard map for Canada, and USGS aerial imagery elsewhere. The initial USGS area is in the United States. The initial interface language follows the Windows display language (English is used for languages other than Japanese or English). You can change the source and language, and the settings are restored next time. The language menu is always labeled **Language**. Build output in the terminal remains in Japanese.
 
 ## Map features added in version 0.2.0
 
@@ -72,7 +72,11 @@ Choose one source tile zoom for each build. Changing this setting does not chang
 
 Increasing ZL by one approximately doubles linear pixel detail (halves the ground distance represented by a pixel) and requires about four times as many tiles for the same area. ZL17 may require roughly 16 times as many tiles as ZL15. Processing time and data size increase accordingly; actual output size depends on content and compression. A higher zoom cannot add detail missing from the original source.
 
-### USGS aerial imagery example on Elite Ti2
+### Canadian CBMT maps (experimental)
+
+Select “CA: NRCan / Standard map” to use Natural Resources Canada's Canada Basemap Transportation (CBMT). The default area is near Lac du Bonnet, Manitoba. ZL15–17 are available, but source detail varies by location. Lake depth contours and aerial imagery are not supported for Canada. Start with a small area and verify the result on your device. See the [data and safety notice](./DATA_AND_SAFETY.en.md) for attribution and terms.
+
+## USGS aerial imagery example on Elite Ti2
 
 USGS aerial imagery maps were successfully generated at ZL16 in the Florida Keys and displayed on a Lowrance Elite Ti2.
 

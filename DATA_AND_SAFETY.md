@@ -6,6 +6,13 @@ English: [DATA_AND_SAFETY.en.md](./DATA_AND_SAFETY.en.md)
 
 ## 出典と利用条件
 
+### カナダ：CBMT標準地図（試験対応）
+
+Natural Resources CanadaのCanada Basemap Transportation（CBMT）をWMSで取得します。公式カタログのライセンスはOpen Government Licence – Canadaです。出典表示を保持し、第三者の権利などライセンス対象外の情報にも注意してください。航海用海図や水深図ではありません。
+
+- [CBMT公式カタログ](https://open.canada.ca/data/en/dataset/296de17c-001c-4435-8f9a-f5acab632e85)
+- [Open Government Licence – Canada](https://open.canada.ca/en/open-government-licence-canada/)
+
 ### 米国：USGS地形図
 
 本ツールのUSGS地形図は、USGS The National Mapの **USGS Topo** タイルサービスを利用します。サービスは境界、地名、交通網、等高線、水系、土地被覆、陰影起伏、海底地形などを含む複数のデータを組み合わせています。出典記録にはサービスの著作権表示を記録します。USGSの案内ではThe National Mapのサービス・データはパブリックドメインとされていますが、サービスの出典表示には複数の連邦機関・データ提供元が列挙されています。地図の再配布・公開前に、対象地域と利用方法に適用される最新条件を確認してください。

@@ -6,6 +6,13 @@ This notice does not grant permission or establish that no legal procedure is re
 
 ## Sources and terms
 
+### Canada: CBMT standard map (experimental)
+
+The tool retrieves Natural Resources Canada's Canada Basemap Transportation (CBMT) through WMS. The official catalog lists the Open Government Licence – Canada. Retain attribution and check exclusions, including third-party rights. This is not a nautical chart or a depth-contour map.
+
+- [Official CBMT catalog](https://open.canada.ca/data/en/dataset/296de17c-001c-4435-8f9a-f5acab632e85)
+- [Open Government Licence – Canada](https://open.canada.ca/en/open-government-licence-canada/)
+
 ### United States: USGS topographic map
 
 This tool uses the **USGS Topo** tile service from USGS The National Map. It combines boundaries, geographic names, transportation, contours, hydrography, land cover, shaded relief, bathymetry, and other data themes. The generated source notice records the service copyright text, which lists multiple federal agencies and data providers. USGS states that National Map services and data are public domain, but users should check current terms for the specific area and use before redistributing or publishing a map.

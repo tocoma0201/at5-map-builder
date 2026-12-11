@@ -26,6 +26,7 @@ ROOT = Path(__file__).resolve().parent
 BUILDER = ROOT / "build_at5_map.py"
 DEFAULT_BBOX = [35.140, 139.130, 35.330, 139.590]
 US_DEFAULT_BBOX = [38.900, -77.150, 39.100, -76.850]
+CA_DEFAULT_BBOX = [50.214233, -96.158783, 50.423633, -95.727683]
 STATE_DIR = Path(os.environ.get("LOCALAPPDATA", str(Path.home()))) / "AT5MapBuilder"
 STATE_FILE = STATE_DIR / "range-ui-state.json"
 DEFAULT_COPY_TO = ""
@@ -72,7 +73,9 @@ def initial_region_defaults():
     country = windows_country_code()
     if country == "JP":
         return DEFAULT_BBOX, "standard"
-    # 米国以外に対応地図がない初回は、USGSと米国内の初期範囲を使う。
+    if country == "CA":
+        return CA_DEFAULT_BBOX, "cbmt"
+    # その他の地域はUSGSと米国内の初期範囲を使う。
     return US_DEFAULT_BBOX, "usgs_imagery"
 
 
@@ -123,6 +126,7 @@ dialog{border:1px solid #aab6bf;border-radius:8px;width:min(480px,calc(100vw - 3
 <select id="baseMap">
 <option value="standard" data-i18n="mapStandard">JP: 国土地理院 / 標準地図</option>
 <option value="aerial" data-i18n="mapAerial">JP: 国土地理院 / 航空写真</option>
+<option value="cbmt" data-i18n="mapCbmt">CA: NRCan / 標準地図</option>
 <option value="usgs_topo" data-i18n="mapUsgsTopo">US: USGS / 地形図</option>
 <option value="usgs_imagery" data-i18n="mapUsgs">US: USGS / 航空写真</option>
 </select>
@@ -178,8 +182,8 @@ dialog{border:1px solid #aab6bf;border-radius:8px;width:min(480px,calc(100vw - 3
 // 範囲入力と地図描画の連携を行うクライアント側処理。
 // 翻訳を言語ごとに集約し、対応言語を増やす場合はここへ辞書を追加する。
 const messages={
- ja:{title:'Lowrance魚群探知機用 AT5地図作成ツール',languageLabel:'Language',mapInstructions:'地図は通常ドラッグで移動できます。「範囲選択」をONにした間だけドラッグで範囲を囲めます。座標は「南 西 北 東」の順で入力します。最後に使った範囲は次回も保持されます。',selectOff:'範囲選択: OFF（ドラッグで地図移動）',selectOn:'範囲選択: ON（ドラッグで範囲指定）',baseMapLabel:'背景地図',mapStandard:'JP: 国土地理院 / 標準地図',mapAerial:'JP: 国土地理院 / 航空写真',mapUsgsTopo:'US: USGS / 地形図',mapUsgs:'US: USGS / 航空写真',lakeContours:'湖沼図（湖の等深線）を重ねる',lakeContoursTip:'このチェックボックスを入れると、湖沼図の等深線が作成する地図に含まれます。魚探上で湖沼図の等深線だけを個別に表示・非表示にはできません。海や未調査の湖沼の等深線は含まれません。USGS地図では利用できません。',zoomLabel:'出力ズームレベル',zoomTip:'ZLを1段上げると、地図の細かさ（地上解像度）は約2倍になります。同じ範囲で必要なタイル数・画像データ量は約4倍が目安です。完成容量は写真の内容や圧縮率で変わります。ブラウザーの表示倍率は変わりません。',mapAvailability:'湖沼図は国土地理院が公開する調査済み湖沼の範囲で利用できます。航空写真・湖沼図の取得範囲は地図上で確認してください。',bboxLabel:'範囲（南, 西, 北, 東）',bboxTip:'南, 西, 北, 東の順に入力し、Enterで地図上の選択範囲へ反映します。',mapNameLabel:'魚探で選ぶ地図名／AT5先頭文字（任意）',outputLabel:'出力先フォルダー',outputTip:'SDカードに保存する場合は、カード直下の ShadedRelief フォルダーを指定してください。PCに保存する場合は任意のフォルダーを指定できます。',browse:'参照…',imcSettings:'IMC設定',checking:'確認中…',imcDialogTitle:'IMCの場所を設定',imcHelp:'「参照…」からInsightMapCreator.exeを選ぶか、エクスプローラーでコピーしたパスを貼り付けてください。Raster Mode設定はmapcreator.zip内のSample ZIPから自動取得します。設定はこのPCに保存され、「IMC設定」からいつでも変更できます。',imcPathLabel:'InsightMapCreator.exeのパス',cancel:'キャンセル',save:'保存',buildNotes:'生成条件：Min 1〜Max 8192 / Filter Alpha 0。容量1,000 MB・タイル数1,000枚は目安です。超えても警告のみで作成を続けます。名前を入力すると、AT5ファイル名の先頭と魚探の地図名に使われます。',legalSummary:'出典・安全上の注意',legalBody:'生成地図は正式な航海用海図ではありません。利用前に出典・地域ごとの利用条件と、機器上での表示を確認してください。ビルドで使った出典と注意事項はAT5と一緒に保存されます。',commandLabel:'PowerShellコマンド（編集できます）',runPowerShell:'PowerShellで実行',starting:'起動しています…',windowsOnly:'本ツールはWindows専用です。画面表示は日本語・英語を選べます。ビルドスクリプトのターミナル出力は日本語です。',rangeInvalid:'範囲の数値が不正です。南 西 北 東の順に入力してください。',rangeUpdated:'範囲を更新しました。',estimate:(a,z,m,b,w)=>`範囲面積 約${a} km² / ZL${z}のAT5概算 約${m} MiB（${b} MB）。目安は1,000 MB以内。実サイズは地図の内容や圧縮率で変わります。${w?' 米国本土以外を含む範囲です。USGSの地図タイルは地域・ズームにより内容や提供状況が異なり、取得できない場合があります。':''}`,zoomUsgsTip:' USGS航空写真はZL16までです。ZL17のタイルを取得できない地域があるため選択できません。',outsideUsWarning:'米国本土以外を含む範囲です。USGSの地図タイルは地域・ズームにより内容や提供状況が異なり、取得できない場合があります。',imcValid:'IMC設定済み',imcMissing:'IMC設定を確認してください',imcUnset:'IMC未設定',rangeLoaded:'範囲を読み込みました。地図はドラッグで移動できます。',usgsAreaReset:'保存範囲がUSGS地図の表示位置と合わないため、米国内の初期範囲へ移動しました。',usgsCoordinateMismatch:'選択範囲の座標が米国の範囲外です。USGS地図の表示位置を確認してください。',gsiAreaReset:'保存範囲が国土地理院地図の表示範囲外だったため、日本の初期範囲へ移動しました。',gsiCoordinateMismatch:'選択範囲が国土地理院タイルの日本付近の範囲外です。地図上の範囲を確認してください。',defaultRange:'既定の範囲を表示しています。',bboxError:'先に正しい範囲を指定してください。',outputMissing:'出力先パスを入力してください。',nameError:'AT5名の先頭文字は半角英数字とハイフンで入力してください。',commandError:'PowerShellコマンドを確認してください。',buildRunning:'Buildを実行中です。詳細はPowerShellで確認できます。',buildDone:'Buildが完了しました。PowerShellで結果を確認できます。',buildFailed:'Buildに失敗しました。PowerShellで詳細を確認してください。',buildEnded:'処理が終了しました。ログを確認してください。',imcPathRequired:'InsightMapCreator.exeのパスを入力してください。',imcChecking:'IMCと付属設定を確認しています…',imcSaved:'IMCの場所を保存しました。',rangeBad:'bboxは南・西・北・東の4数値で指定してください。'},
- en:{title:'AT5 Map Builder for Lowrance Fish Finders',languageLabel:'Language',mapInstructions:'Drag the map to move it. Turn on “Select area” to draw a map area by dragging. Enter coordinates in south, west, north, east order. The last area is restored next time.',selectOff:'Select area: OFF (drag to move map)',selectOn:'Select area: ON (drag to select area)',baseMapLabel:'Base map',mapStandard:'JP: GSI / Standard map',mapAerial:'JP: GSI / Aerial imagery',mapUsgsTopo:'US: USGS / Topographic map',mapUsgs:'US: USGS / Aerial imagery',lakeContours:'Overlay lake depth contours',lakeContoursTip:'When checked, lake depth contours from GSI lake maps are included in the generated map. They are baked into the map and cannot be toggled independently on the fish finder. Sea contours and unsurveyed lakes are not included. This GSI lake-map overlay is unavailable with USGS maps.',zoomLabel:'Output zoom level',zoomTip:'Increasing ZL by one doubles ground detail (resolution). For the same area, tile count and image data are roughly four times larger. Final size depends on image content and compression. This does not change the browser zoom.',mapAvailability:'GSI lake maps are available only for surveyed lakes published by GSI. Check the map to see aerial imagery and lake-map coverage.',bboxLabel:'Area (south, west, north, east)',bboxTip:'Enter coordinates in south, west, north, east order. Press Enter to update the selected map area.',mapNameLabel:'Map name shown on the fish finder / AT5 filename prefix (optional)',outputLabel:'Output folder',outputTip:'For an SD card, select the ShadedRelief folder at the card root. You can choose any folder on your PC.',browse:'Browse...',imcSettings:'IMC settings',checking:'Checking...',imcDialogTitle:'Set IMC location',imcHelp:'Select InsightMapCreator.exe with Browse... or paste its path from File Explorer. Raster Mode settings are found automatically in the Sample ZIP inside mapcreator.zip. The setting is saved on this PC and can be changed here at any time.',imcPathLabel:'InsightMapCreator.exe path',cancel:'Cancel',save:'Save',buildNotes:'Build settings: Min 1 to Max 8192 / Filter Alpha 0. The 1,000 MB and 1,000 tile figures are guidelines; exceeding them shows a warning but does not stop the build. The name is used as the AT5 filename prefix and map name shown on the fish finder.',legalSummary:'Sources and safety',legalBody:'Generated maps are not official navigational charts. Check source credits, local terms, and the map display on your device before use. A source and safety notice is saved alongside the AT5 files.',commandLabel:'PowerShell command (editable)',runPowerShell:'Run in PowerShell',starting:'Starting...',windowsOnly:'This tool runs on Windows only. The UI is available in Japanese and English. Build script output in the terminal remains Japanese.',rangeInvalid:'Invalid area coordinates. Enter south, west, north, east.',rangeUpdated:'Area updated.',estimate:(a,z,m,b,w)=>`Area: about ${a} km² / Estimated AT5 size at ZL${z}: about ${m} MiB (${b} MB). Aim for 1,000 MB or less. Actual size varies with map content and compression.${w?' This area extends beyond the contiguous United States. USGS tile coverage and detail vary by region and zoom level, and some tiles may be unavailable.':''}`,zoomUsgsTip:' USGS imagery supports up to ZL16. ZL17 is unavailable because tiles may not exist in some areas.',outsideUsWarning:'This area extends beyond the contiguous United States. USGS tile coverage and detail vary by region and zoom level, and some tiles may be unavailable.',imcValid:'IMC configured',imcMissing:'Check IMC settings',imcUnset:'IMC not configured',rangeLoaded:'Area loaded. Drag the map to move it.',usgsAreaReset:'The saved area did not match the USGS map view. Moved to the default U.S. area.',usgsCoordinateMismatch:'The selected coordinates are outside the U.S. area. Check the USGS map position.',gsiAreaReset:'The saved area is outside GSI coverage. Moved to the default Japan area.',gsiCoordinateMismatch:'The selected coordinates are outside the Japan area covered by GSI tiles. Check the selected area.',defaultRange:'Showing the default area.',bboxError:'Enter a valid area first.',outputMissing:'Enter an output folder.',nameError:'Use ASCII letters, numbers, and hyphens for the AT5 name prefix.',commandError:'Check the PowerShell command.',buildRunning:'Build is running. See PowerShell for details.',buildDone:'Build completed. Check the result in PowerShell.',buildFailed:'Build failed. See PowerShell for details.',buildEnded:'Process ended. Check the log.',imcPathRequired:'Enter the path to InsightMapCreator.exe.',imcChecking:'Checking IMC and its settings...',imcSaved:'IMC location saved.',rangeBad:'Enter four numeric coordinates in south, west, north, east order.'}
+ ja:{title:'Lowrance魚群探知機用 AT5地図作成ツール',languageLabel:'Language',mapInstructions:'地図は通常ドラッグで移動できます。「範囲選択」をONにした間だけドラッグで範囲を囲めます。座標は「南 西 北 東」の順で入力します。最後に使った範囲は次回も保持されます。',selectOff:'範囲選択: OFF（ドラッグで地図移動）',selectOn:'範囲選択: ON（ドラッグで範囲指定）',baseMapLabel:'背景地図',mapStandard:'JP: 国土地理院 / 標準地図',mapAerial:'JP: 国土地理院 / 航空写真',mapCbmt:'CA: NRCan / 標準地図',caAreaReset:'カナダの初期範囲へ移動しました。',caCoordinateMismatch:'カナダ周辺の範囲を指定してください。',mapUsgsTopo:'US: USGS / 地形図',mapUsgs:'US: USGS / 航空写真',lakeContours:'湖沼図（湖の等深線）を重ねる',lakeContoursTip:'このチェックボックスを入れると、湖沼図の等深線が作成する地図に含まれます。魚探上で湖沼図の等深線だけを個別に表示・非表示にはできません。海や未調査の湖沼の等深線は含まれません。日本の地図以外では利用できません。',zoomLabel:'出力ズームレベル',zoomTip:'ZLを1段上げると、地図の細かさ（地上解像度）は約2倍になります。同じ範囲で必要なタイル数・画像データ量は約4倍が目安です。完成容量は写真の内容や圧縮率で変わります。ブラウザーの表示倍率は変わりません。',mapAvailability:'湖沼図は国土地理院が公開する調査済み湖沼の範囲で利用できます。航空写真・湖沼図の取得範囲は地図上で確認してください。',bboxLabel:'範囲（南, 西, 北, 東）',bboxTip:'南, 西, 北, 東の順に入力し、Enterで地図上の選択範囲へ反映します。',mapNameLabel:'魚探で選ぶ地図名／AT5先頭文字（任意）',outputLabel:'出力先フォルダー',outputTip:'SDカードに保存する場合は、カード直下の ShadedRelief フォルダーを指定してください。PCに保存する場合は任意のフォルダーを指定できます。',browse:'参照…',imcSettings:'IMC設定',checking:'確認中…',imcDialogTitle:'IMCの場所を設定',imcHelp:'「参照…」からInsightMapCreator.exeを選ぶか、エクスプローラーでコピーしたパスを貼り付けてください。Raster Mode設定はmapcreator.zip内のSample ZIPから自動取得します。設定はこのPCに保存され、「IMC設定」からいつでも変更できます。',imcPathLabel:'InsightMapCreator.exeのパス',cancel:'キャンセル',save:'保存',buildNotes:'生成条件：Min 1〜Max 8192 / Filter Alpha 0。容量1,000 MB・タイル数1,000枚は目安です。超えても警告のみで作成を続けます。名前を入力すると、AT5ファイル名の先頭と魚探の地図名に使われます。',legalSummary:'出典・安全上の注意',legalBody:'生成地図は正式な航海用海図ではありません。利用前に出典・地域ごとの利用条件と、機器上での表示を確認してください。ビルドで使った出典と注意事項はAT5と一緒に保存されます。',commandLabel:'PowerShellコマンド（編集できます）',runPowerShell:'PowerShellで実行',starting:'起動しています…',windowsOnly:'本ツールはWindows専用です。画面表示は日本語・英語を選べます。ビルドスクリプトのターミナル出力は日本語です。',rangeInvalid:'範囲の数値が不正です。南 西 北 東の順に入力してください。',rangeUpdated:'範囲を更新しました。',estimate:(a,z,m,b,w)=>`範囲面積 約${a} km² / ZL${z}のAT5概算 約${m} MiB（${b} MB）。目安は1,000 MB以内。実サイズは地図の内容や圧縮率で変わります。${w?' 米国本土以外を含む範囲です。USGSの地図タイルは地域・ズームにより内容や提供状況が異なり、取得できない場合があります。':''}`,zoomUsgsTip:' USGS航空写真はZL16までです。ZL17のタイルを取得できない地域があるため選択できません。',outsideUsWarning:'米国本土以外を含む範囲です。USGSの地図タイルは地域・ズームにより内容や提供状況が異なり、取得できない場合があります。',imcValid:'IMC設定済み',imcMissing:'IMC設定を確認してください',imcUnset:'IMC未設定',rangeLoaded:'範囲を読み込みました。地図はドラッグで移動できます。',usgsAreaReset:'保存範囲がUSGS地図の表示位置と合わないため、米国内の初期範囲へ移動しました。',usgsCoordinateMismatch:'選択範囲の座標が米国の範囲外です。USGS地図の表示位置を確認してください。',gsiAreaReset:'保存範囲が国土地理院地図の表示範囲外だったため、日本の初期範囲へ移動しました。',gsiCoordinateMismatch:'選択範囲が国土地理院タイルの日本付近の範囲外です。地図上の範囲を確認してください。',defaultRange:'既定の範囲を表示しています。',bboxError:'先に正しい範囲を指定してください。',outputMissing:'出力先パスを入力してください。',nameError:'AT5名の先頭文字は半角英数字とハイフンで入力してください。',commandError:'PowerShellコマンドを確認してください。',buildRunning:'Buildを実行中です。詳細はPowerShellで確認できます。',buildDone:'Buildが完了しました。PowerShellで結果を確認できます。',buildFailed:'Buildに失敗しました。PowerShellで詳細を確認してください。',buildEnded:'処理が終了しました。ログを確認してください。',imcPathRequired:'InsightMapCreator.exeのパスを入力してください。',imcChecking:'IMCと付属設定を確認しています…',imcSaved:'IMCの場所を保存しました。',rangeBad:'bboxは南・西・北・東の4数値で指定してください。'},
+ en:{title:'AT5 Map Builder for Lowrance Fish Finders',languageLabel:'Language',mapInstructions:'Drag the map to move it. Turn on “Select area” to draw a map area by dragging. Enter coordinates in south, west, north, east order. The last area is restored next time.',selectOff:'Select area: OFF (drag to move map)',selectOn:'Select area: ON (drag to select area)',baseMapLabel:'Base map',mapStandard:'JP: GSI / Standard map',mapAerial:'JP: GSI / Aerial imagery',mapCbmt:'CA: NRCan / Standard map',caAreaReset:'Moved to the default Canadian area.',caCoordinateMismatch:'Select an area around Canada.',mapUsgsTopo:'US: USGS / Topographic map',mapUsgs:'US: USGS / Aerial imagery',lakeContours:'Overlay lake depth contours',lakeContoursTip:'When checked, lake depth contours from GSI lake maps are included in the generated map. They are baked into the map and cannot be toggled independently on the fish finder. Sea contours and unsurveyed lakes are not included. This GSI lake-map overlay is unavailable with non-Japanese maps.',zoomLabel:'Output zoom level',zoomTip:'Increasing ZL by one doubles ground detail (resolution). For the same area, tile count and image data are roughly four times larger. Final size depends on image content and compression. This does not change the browser zoom.',mapAvailability:'GSI lake maps are available only for surveyed lakes published by GSI. Check the map to see aerial imagery and lake-map coverage.',bboxLabel:'Area (south, west, north, east)',bboxTip:'Enter coordinates in south, west, north, east order. Press Enter to update the selected map area.',mapNameLabel:'Map name shown on the fish finder / AT5 filename prefix (optional)',outputLabel:'Output folder',outputTip:'For an SD card, select the ShadedRelief folder at the card root. You can choose any folder on your PC.',browse:'Browse...',imcSettings:'IMC settings',checking:'Checking...',imcDialogTitle:'Set IMC location',imcHelp:'Select InsightMapCreator.exe with Browse... or paste its path from File Explorer. Raster Mode settings are found automatically in the Sample ZIP inside mapcreator.zip. The setting is saved on this PC and can be changed here at any time.',imcPathLabel:'InsightMapCreator.exe path',cancel:'Cancel',save:'Save',buildNotes:'Build settings: Min 1 to Max 8192 / Filter Alpha 0. The 1,000 MB and 1,000 tile figures are guidelines; exceeding them shows a warning but does not stop the build. The name is used as the AT5 filename prefix and map name shown on the fish finder.',legalSummary:'Sources and safety',legalBody:'Generated maps are not official navigational charts. Check source credits, local terms, and the map display on your device before use. A source and safety notice is saved alongside the AT5 files.',commandLabel:'PowerShell command (editable)',runPowerShell:'Run in PowerShell',starting:'Starting...',windowsOnly:'This tool runs on Windows only. The UI is available in Japanese and English. Build script output in the terminal remains Japanese.',rangeInvalid:'Invalid area coordinates. Enter south, west, north, east.',rangeUpdated:'Area updated.',estimate:(a,z,m,b,w)=>`Area: about ${a} km² / Estimated AT5 size at ZL${z}: about ${m} MiB (${b} MB). Aim for 1,000 MB or less. Actual size varies with map content and compression.${w?' This area extends beyond the contiguous United States. USGS tile coverage and detail vary by region and zoom level, and some tiles may be unavailable.':''}`,zoomUsgsTip:' USGS imagery supports up to ZL16. ZL17 is unavailable because tiles may not exist in some areas.',outsideUsWarning:'This area extends beyond the contiguous United States. USGS tile coverage and detail vary by region and zoom level, and some tiles may be unavailable.',imcValid:'IMC configured',imcMissing:'Check IMC settings',imcUnset:'IMC not configured',rangeLoaded:'Area loaded. Drag the map to move it.',usgsAreaReset:'The saved area did not match the USGS map view. Moved to the default U.S. area.',usgsCoordinateMismatch:'The selected coordinates are outside the U.S. area. Check the USGS map position.',gsiAreaReset:'The saved area is outside GSI coverage. Moved to the default Japan area.',gsiCoordinateMismatch:'The selected coordinates are outside the Japan area covered by GSI tiles. Check the selected area.',defaultRange:'Showing the default area.',bboxError:'Enter a valid area first.',outputMissing:'Enter an output folder.',nameError:'Use ASCII letters, numbers, and hyphens for the AT5 name prefix.',commandError:'Check the PowerShell command.',buildRunning:'Build is running. See PowerShell for details.',buildDone:'Build completed. Check the result in PowerShell.',buildFailed:'Build failed. See PowerShell for details.',buildEnded:'Process ended. Check the log.',imcPathRequired:'Enter the path to InsightMapCreator.exe.',imcChecking:'Checking IMC and its settings...',imcSaved:'IMC location saved.',rangeBad:'Enter four numeric coordinates in south, west, north, east order.'}
 };
 Object.assign(messages.ja,{folderPickerError:'フォルダー選択画面を開けません',filePickerError:'ファイル選択画面を開けません',outputSaved:'出力先フォルダーを設定しました。',imcSetError:'IMCを設定できません',powershellError:'PowerShellを起動できません',mapNamePlaceholder:'例: Map01',outputPlaceholder:'例: F:\\ShadedRelief',imcPathPlaceholder:'例: C:\\Users\\Name\\Documents\\AT5MapBuilder\\IMC\\InsightMapCreator.exe'});
 Object.assign(messages.en,{folderPickerError:'Could not open the folder picker.',filePickerError:'Could not open the file picker.',outputSaved:'Output folder set.',imcSetError:'Could not configure IMC.',powershellError:'Could not start PowerShell.',mapNamePlaceholder:'Example: Map01',outputPlaceholder:'Example: F:\\ShadedRelief',imcPathPlaceholder:'Example: C:\\Users\\Name\\Documents\\AT5MapBuilder\\IMC\\InsightMapCreator.exe'});
@@ -195,6 +199,9 @@ const toolRoot = __TOOL_ROOT_JSON__;
 const commandBox = document.getElementById('command');
 const map=L.map('map');
 const US_DEFAULT_BBOX=[38.900,-77.150,39.100,-76.850];
+const CA_DEFAULT_BBOX=[50.214233,-96.158783,50.423633,-95.727683];
+function isGsiSource(s){return s==='standard'||s==='aerial'}
+function isPlausibleCaArea(a){return a[0]>=41&&a[2]<=84&&a[1]>=-141.5&&a[3]<=-52}
 const baseMapBox=document.getElementById('baseMap');
 const lakeContoursBox=document.getElementById('lakeContours');
 const mapZoomBox=document.getElementById('mapZoom');
@@ -204,7 +211,8 @@ function refreshMapLayers(){
  if(aerialTileLayer)map.removeLayer(aerialTileLayer);
  if(lakeContourLayer)map.removeLayer(lakeContourLayer);
  const selected=baseMapBox.value;
- lakeContoursBox.disabled=selected.startsWith('usgs_');
+ lakeContoursBox.disabled=!isGsiSource(selected);
+ if(lakeContoursBox.disabled)lakeContoursBox.checked=false;
  const zoom17Option=mapZoomBox.querySelector('option[value="17"]');
  if(zoom17Option)zoom17Option.disabled=selected==='usgs_imagery';
  if(selected==='usgs_imagery'&&mapZoomBox.value==='17')mapZoomBox.value='16';
@@ -216,6 +224,8 @@ function refreshMapLayers(){
    bounds:[[24,-125],[50,-66]],
    attribution:'USDA, USGS The National Map: Orthoimagery'
   }).addTo(map);
+ }else if(selected==='cbmt'){
+  baseTileLayer=L.tileLayer.wms('https://maps.geogratis.gc.ca/wms/CBMT',{layers:'CBMT',version:'1.1.1',format:'image/png',transparent:false,minZoom:0,maxZoom:18,noWrap:true,attribution:'Natural Resources Canada | Contains information licensed under the Open Government Licence – Canada.'}).addTo(map);
  }else if(selected==='usgs_topo'){
   // USGS TopoもArcGISの行・列順で取得する。公式キャッシュはZL23まで定義されている。
   baseTileLayer=L.tileLayer('https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}',{
@@ -359,12 +369,14 @@ document.getElementById('browseOutput').onclick=async()=>{
 mapName.oninput=()=>{updateCommand();const name=mapName.value.trim();if(name&&!/^[A-Za-z0-9-]{1,32}$/.test(name))status(t('nameError'),true,true);else if(document.getElementById('status').classList.contains('error')&&document.getElementById('status').textContent===t('nameError'))status(t('rangeUpdated'),true)};
 mapName.onchange=()=>{persist()};
 baseMapBox.onchange=()=>{
- if(baseMapBox.value.startsWith('usgs_'))lakeContoursBox.checked=false;
+ if(!isGsiSource(baseMapBox.value))lakeContoursBox.checked=false;
  refreshMapLayers();
- if(baseMapBox.value.startsWith('usgs_')&&bbox&&!isPlausibleUsgsArea(bbox)){
+ if(baseMapBox.value==='cbmt'&&bbox&&!isPlausibleCaArea(bbox)){
+  setBox(CA_DEFAULT_BBOX,true,true);status(t('caAreaReset'),true);
+ }else if(baseMapBox.value.startsWith('usgs_')&&bbox&&!isPlausibleUsgsArea(bbox)){
   setBox(US_DEFAULT_BBOX,true,true);
   status(t('usgsAreaReset'),true);
- }else if(!baseMapBox.value.startsWith('usgs_')&&bbox&&!isPlausibleGsiArea(bbox)){
+ }else if(isGsiSource(baseMapBox.value)&&bbox&&!isPlausibleGsiArea(bbox)){
   setBox([35.140,139.130,35.330,139.590],true,true);
   status(t('gsiAreaReset'),true);
  }else if(bbox){map.invalidateSize(true);map.fitBounds([[bbox[0],bbox[1]],[bbox[2],bbox[3]]],{padding:[12,12]})}
@@ -402,6 +414,7 @@ function finishRange(end){
  const bounds=L.latLngBounds(start,end),sw=bounds.getSouthWest(),ne=bounds.getNorthEast();
  if(sw.lat===ne.lat||sw.lng===ne.lng)return;
  const selected=[sw.lat,sw.lng,ne.lat,ne.lng];
+ if(baseMapBox.value==='cbmt'&&!isPlausibleCaArea(selected)){status(t('caCoordinateMismatch'),true);return}
  if(baseMapBox.value.startsWith('usgs_')&&!isPlausibleUsgsArea(selected)){
   status(t('usgsCoordinateMismatch'),true);
   return;
@@ -417,8 +430,9 @@ document.getElementById('runPowerShell').onclick=async()=>{
  if(running)return;
  let a=parseBox(box.value),dest=copyTo.value.trim(),name=mapName.value.trim(),imc=imcExePath,command=commandBox.value.trim();
  if(!valid(a)){status(t('bboxError'));return}
+ if(baseMapBox.value==='cbmt'&&!isPlausibleCaArea(a)){status(t('caCoordinateMismatch'),true);return}
  if(baseMapBox.value.startsWith('usgs_')&&!isPlausibleUsgsArea(a)){status(t('usgsCoordinateMismatch'),true);return}
- if(!baseMapBox.value.startsWith('usgs_')&&!isPlausibleGsiArea(a)){status(t('gsiCoordinateMismatch'),true);return}
+ if(isGsiSource(baseMapBox.value)&&!isPlausibleGsiArea(a)){status(t('gsiCoordinateMismatch'),true);return}
  if(!dest){status(t('outputMissing'));return}
  if(!imc){imcDialog.showModal();return}
  if(name&&!/^[A-Za-z0-9-]{1,32}$/.test(name)){status(t('nameError'));return}
@@ -436,7 +450,7 @@ async function poll(){
  if(j.running){setTimeout(poll,1200)}else{running=false;document.getElementById('runPowerShell').disabled=false;status(j.resultKey?t(j.resultKey):t('buildEnded'))}
  }catch(e){setTimeout(poll,2000)}
 }
-(async()=>{try{const s=await (await fetch('/state')).json();language=s.language==='ja'||s.language==='en'?s.language:__DEFAULT_LANGUAGE_JSON__;coordinateFormatBox.value=s.coordinateFormat==='DMS'?'DMS':'DDM';copyTo.value=s.copyTo||copyTo.value;mapName.value=s.at5Prefix||'';baseMapBox.value=s.baseMap||'standard';mapZoomBox.value=String(s.zoom||15);lakeContoursBox.checked=Boolean(s.lakeContours)&&!String(s.baseMap||'standard').startsWith('usgs_');imcExePath=s.imcExe||'';imcTemplatePath=s.templateSap||'';imcStatus.dataset.i18n=s.imcValid?'imcValid':'imcMissing';imcStatus.textContent=t(imcStatus.dataset.i18n);let initialBox=s.bbox||[35.140,139.130,35.330,139.590];const resetUsgsArea=baseMapBox.value.startsWith('usgs_')&&!isPlausibleUsgsArea(initialBox);const resetGsiArea=!baseMapBox.value.startsWith('usgs_')&&!isPlausibleGsiArea(initialBox);if(resetUsgsArea)initialBox=US_DEFAULT_BBOX;else if(resetGsiArea)initialBox=[35.140,139.130,35.330,139.590];map.setView([(initialBox[0]+initialBox[2])/2,(initialBox[1]+initialBox[3])/2],10);applyLanguage();setBox(initialBox,resetUsgsArea||resetGsiArea,true);status(resetUsgsArea?t('usgsAreaReset'):resetGsiArea?t('gsiAreaReset'):t('rangeLoaded'));if(!s.imcValid)imcDialog.showModal()}catch(e){language=__DEFAULT_LANGUAGE_JSON__;map.setView([35.24,139.36],10);applyLanguage();setBox([35.140,139.130,35.330,139.590],false,true);imcStatus.dataset.i18n='imcUnset';imcStatus.textContent=t('imcUnset');imcDialog.showModal();status(connectionError(e),true,true)}})();
+(async()=>{try{const s=await (await fetch('/state')).json();language=s.language==='ja'||s.language==='en'?s.language:__DEFAULT_LANGUAGE_JSON__;coordinateFormatBox.value=s.coordinateFormat==='DMS'?'DMS':'DDM';copyTo.value=s.copyTo||copyTo.value;mapName.value=s.at5Prefix||'';baseMapBox.value=s.baseMap||'standard';mapZoomBox.value=String(s.zoom||15);lakeContoursBox.checked=Boolean(s.lakeContours)&&isGsiSource(s.baseMap||'standard');imcExePath=s.imcExe||'';imcTemplatePath=s.templateSap||'';imcStatus.dataset.i18n=s.imcValid?'imcValid':'imcMissing';imcStatus.textContent=t(imcStatus.dataset.i18n);let initialBox=s.bbox||[35.140,139.130,35.330,139.590];const resetUsgsArea=baseMapBox.value.startsWith('usgs_')&&!isPlausibleUsgsArea(initialBox);const resetCaArea=baseMapBox.value==='cbmt'&&!isPlausibleCaArea(initialBox);const resetGsiArea=isGsiSource(baseMapBox.value)&&!isPlausibleGsiArea(initialBox);if(resetCaArea)initialBox=CA_DEFAULT_BBOX;else if(resetUsgsArea)initialBox=US_DEFAULT_BBOX;else if(resetGsiArea)initialBox=[35.140,139.130,35.330,139.590];map.setView([(initialBox[0]+initialBox[2])/2,(initialBox[1]+initialBox[3])/2],10);applyLanguage();setBox(initialBox,resetCaArea||resetUsgsArea||resetGsiArea,true);status(resetCaArea?t('caAreaReset'):resetUsgsArea?t('usgsAreaReset'):resetGsiArea?t('gsiAreaReset'):t('rangeLoaded'));if(!s.imcValid)imcDialog.showModal()}catch(e){language=__DEFAULT_LANGUAGE_JSON__;map.setView([35.24,139.36],10);applyLanguage();setBox([35.140,139.130,35.330,139.590],false,true);imcStatus.dataset.i18n='imcUnset';imcStatus.textContent=t('imcUnset');imcDialog.showModal();status(connectionError(e),true,true)}})();
 async function restoreBuildStatus(){
  try{
   const j=await (await fetch('/log')).json();
@@ -508,7 +522,7 @@ class AppState:
             raise ValueError("Coordinate format must be DDM or DMS")
         if language not in ("ja", "en"):
             raise ValueError("Language must be ja or en")
-        if base_map not in ("standard", "aerial", "usgs_imagery", "usgs_topo"):
+        if base_map not in ("standard", "aerial", "usgs_imagery", "usgs_topo", "cbmt"):
             raise ValueError("背景地図の指定が不正です")
         if zoom not in (15, 16, 17):
             raise ValueError("ズームレベルは15～17から選択してください")
@@ -558,13 +572,15 @@ class AppState:
             base_map = str(data.get("baseMap", DEFAULT_BASE_MAP))
             zoom = int(data.get("zoom", DEFAULT_ZOOM))
             lake_contours = bool(data.get("lakeContours", DEFAULT_LAKE_CONTOURS))
-            if base_map not in ("standard", "aerial", "usgs_imagery", "usgs_topo") or zoom not in (15, 16, 17):
+            if base_map not in ("standard", "aerial", "usgs_imagery", "usgs_topo", "cbmt") or zoom not in (15, 16, 17):
                 raise ValueError("背景地図またはズームレベルの指定が不正です")
             if base_map == "usgs_imagery" and zoom > 16:
                 raise ValueError("USGS航空写真の出力ズームレベルはZL15またはZL16です")
             if base_map.startswith("usgs_") and not plausible_usgs_area(bbox):
                 raise ValueError("USGS地図の範囲と座標が一致しません。地図上の選択範囲を確認してください")
-            if not base_map.startswith("usgs_") and not plausible_gsi_area(bbox):
+            if base_map == "cbmt" and not plausible_ca_area(bbox):
+                raise ValueError("CBMT地図はカナダ周辺の範囲を指定してください")
+            if base_map in ("standard", "aerial") and not plausible_gsi_area(bbox):
                 raise ValueError("国土地理院地図の範囲と座標が一致しません。日本周辺の範囲を選択してください")
             saved = self.read_saved()
             imc_exe = Path(str(data.get("imcExe") or saved.get("imcExe", "")).strip()).expanduser()
@@ -656,7 +672,9 @@ class AppState:
         lake_contours = bool(data.get("lakeContours", DEFAULT_LAKE_CONTOURS))
         if base_map.startswith("usgs_") and not plausible_usgs_area(bbox):
             raise ValueError("USGS地図の範囲と座標が一致しません。地図上の選択範囲を確認してください")
-        if not base_map.startswith("usgs_") and not plausible_gsi_area(bbox):
+        if base_map == "cbmt" and not plausible_ca_area(bbox):
+            raise ValueError("CBMT地図はカナダ周辺の範囲を指定してください")
+        if base_map in ("standard", "aerial") and not plausible_gsi_area(bbox):
             raise ValueError("国土地理院地図の範囲と座標が一致しません。日本周辺の範囲を選択してください")
         self.save({"bbox": bbox, "copyTo": copy_to, "at5Prefix": at5_prefix,
                    "imcExe": str(imc_exe), "templateSap": str(template_sap),
@@ -759,6 +777,11 @@ def plausible_usgs_area(bbox):
     return south >= 18 and north <= 72 and west >= -180 and east <= -60
 
 # 国土地理院の地図タイルを日本周辺以外の座標で誤って取得しない。
+def plausible_ca_area(bbox):
+    south, west, north, east = bbox
+    return 41 <= south < north <= 84 and -141.5 <= west < east <= -52
+
+
 def plausible_gsi_area(bbox):
     south, west, north, east = bbox
     return south >= 20 and north <= 46 and west >= 122 and east <= 154

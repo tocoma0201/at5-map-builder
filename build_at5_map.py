@@ -71,6 +71,7 @@ def write_source_notice(destination, prefix, metadata):
         "aerial": "JP: 国土地理院 / 航空写真",
         "usgs_imagery": "US: USGS / 航空写真",
         "usgs_topo": "US: USGS / 地形図",
+        "cbmt": "CA: NRCan / CBMT",
     }.get(metadata.get("base_map"), metadata.get("base_map", "不明"))
     sources = [
         (base_name, metadata.get("attribution", ""),
@@ -97,6 +98,8 @@ def write_source_notice(destination, prefix, metadata):
         lines.append(f"- {name}: {credit}")
         if info_url:
             lines.append(f"  利用条件・情報 / Terms and information: {info_url}")
+    if metadata.get("base_map") == "cbmt":
+        lines.append("Open Government Licence – Canada: https://open.canada.ca/en/open-government-licence-canada/")
     if metadata.get("base_map") in ("usgs_topo", "usgs_imagery"):
         lines.extend([
             "Map services and data available from U.S. Geological Survey, National Geospatial Program.",
@@ -186,8 +189,8 @@ def main(argv=None):
                         help="地図画像の生成先（既存PNGは再利用）")
     parser.add_argument("--zoom", type=int, default=15,
                         help="地図タイルのズームレベル（標準15）")
-    parser.add_argument("--base-map", choices=("standard", "aerial", "usgs_imagery", "usgs_topo"), default="standard",
-                        help="背景地図（standard: 標準地図、aerial: 国土地理院航空写真、usgs_imagery: USGS航空写真、usgs_topo: USGS地形図）")
+    parser.add_argument("--base-map", choices=("standard", "aerial", "usgs_imagery", "usgs_topo", "cbmt"), default="standard",
+                        help="背景地図（standard: 標準地図、aerial: 国土地理院航空写真、usgs_imagery: USGS航空写真、usgs_topo: USGS地形図、cbmt: CBMT標準地図）")
     parser.add_argument("--lake-contours", action="store_true",
                         help="湖沼図（等深線）を背景地図に重ねる")
     parser.add_argument("--margin-nm", type=float, default=0,

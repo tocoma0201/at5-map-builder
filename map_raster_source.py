@@ -44,6 +44,13 @@ TILE_SOURCES = {
         "attribution": "USGS The National Map: National Boundaries Dataset, 3DEP Elevation Program, Geographic Names Information System, National Hydrography Dataset, National Land Cover Database, National Structures Dataset, and National Transportation Dataset; USGS Global Ecosystems; U.S. Census Bureau TIGER/Line data; USFS Road data; Natural Earth Data; U.S. Department of State HIU; NOAA National Centers for Environmental Information.",
         "information_url": "https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer",
     },
+    "cbmt": {
+        "name": "Canada Basemap Transportation (CBMT)",
+        "url": "https://maps.geogratis.gc.ca/wms/CBMT",
+        "extension": "png",
+        "attribution": "Natural Resources Canada | Contains information licensed under the Open Government Licence – Canada.",
+        "information_url": "https://open.canada.ca/data/en/dataset/296de17c-001c-4435-8f9a-f5acab632e85",
+    },
     "lake_contours": {
         "name": "湖沼図（等深線）",
         "url": "https://cyberjapandata.gsi.go.jp/xyz/lake1/{z}/{x}/{y}.png",
@@ -101,6 +108,25 @@ def make_plan(bbox, zoom, source="standard"):
     }
 
 
+# CBMT WMS: XYZの256px範囲をEPSG:3857のGetMapに変換する。
+def tile_url(source, z, x, y):
+    info = TILE_SOURCES[source]
+    if source != "cbmt":
+        return info["url"].format(z=z, x=x, y=y)
+    from urllib.parse import urlencode
+    half = math.pi * 6378137
+    step = 2 * half / (2 ** z)
+    bbox = (-half + x * step, half - (y + 1) * step,
+            -half + (x + 1) * step, half - y * step)
+    return info["url"] + "?" + urlencode({
+        "SERVICE": "WMS", "VERSION": "1.1.1", "REQUEST": "GetMap",
+        "LAYERS": "CBMT", "STYLES": "", "SRS": "EPSG:3857",
+        "BBOX": ",".join(f"{v:.9f}" for v in bbox),
+        "WIDTH": TILE_SIZE, "HEIGHT": TILE_SIZE, "FORMAT": "image/png",
+        "TRANSPARENT": "FALSE",
+    })
+
+
 # 地図タイルをキャッシュから再利用するか、通信して取得する。
 def fetch_tile(z, x, y, cache_dir, refresh=False, source="standard",
                optional=False, trace=None):
@@ -122,7 +148,7 @@ def fetch_tile(z, x, y, cache_dir, refresh=False, source="standard",
         except (OSError, ValueError):
             print("キャッシュを再取得:", tile)
 
-    url = info["url"].format(z=z, x=x, y=y)
+    url = tile_url(source, z, x, y)
     req = urllib.request.Request(
         url, headers={"User-Agent": "AT5MapBuilder/1.0",
                       "Accept": "image/png,image/jpeg,image/*;q=0.8"}
@@ -143,7 +169,7 @@ def fetch_tile(z, x, y, cache_dir, refresh=False, source="standard",
                             trace["kind"] = "alternate_source"
                             trace["substitute"] = "standard"
                         return fetch_tile(z, x, y, cache_dir, refresh, source="standard")
-                    if source in ("standard", "usgs_topo", "usgs_imagery") and z > 10:
+                    if source in ("standard", "usgs_topo", "usgs_imagery", "cbmt") and z > 10:
                         if trace is not None:
                             trace["kind"] = "parent"
                             trace["effective_zoom"] = min(

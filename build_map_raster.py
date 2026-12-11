@@ -116,8 +116,8 @@ def expand_bbox_nm(bbox, margin_nm):
 def plan_data(bbox, zoom, chunk_tiles, base_map="standard", lake_contours=False):
     from map_raster_source import TILE_SOURCES
 
-    if base_map not in ("standard", "aerial", "usgs_imagery", "usgs_topo"):
-        raise ValueError("--base-map は standard、aerial、usgs_imagery、usgs_topo のいずれかを指定してください")
+    if base_map not in ("standard", "aerial", "usgs_imagery", "usgs_topo", "cbmt"):
+        raise ValueError("--base-map は standard、aerial、usgs_imagery、usgs_topo、cbmt のいずれかを指定してください")
     if base_map in ("usgs_imagery", "usgs_topo"):
         south, west, north, east = bbox
         min_lat, min_lon, max_lat, max_lon = USGS_COORDINATE_BOUNDS
@@ -126,6 +126,12 @@ def plan_data(bbox, zoom, chunk_tiles, base_map="standard", lake_contours=False)
                 "USGS地図の範囲と座標が一致しません。"
                 "地図上の選択範囲と南・西・北・東の座標を確認してください。"
             )
+    if base_map == "cbmt":
+        south, west, north, east = bbox
+        if not (41 <= south < north <= 84 and -141.5 <= west < east <= -52):
+            raise ValueError("CBMT地図はカナダ周辺の範囲を指定してください")
+        if lake_contours:
+            raise ValueError("CBMTでは国土地理院の湖沼図を使用できません")
     if base_map == "usgs_imagery":
         south, west, north, east = bbox
         # Conservative geographic screening, not a license/coverage boundary.
@@ -318,7 +324,7 @@ def generate_images(out, plan, refresh=False, tile_loader=fetch_tile):
     print("KML:", (input_dir / "map_overlays.kml").resolve())
     print("PGW: PNGごとに同じLatLonBoxから自動生成済み")
     map_names = {"standard": "標準地図", "aerial": "国土地理院航空写真",
-                 "usgs_imagery": "USGS航空写真", "usgs_topo": "USGS地形図"}
+                 "usgs_imagery": "USGS航空写真", "usgs_topo": "USGS地形図", "cbmt": "CBMT標準地図"}
     print(f"地図: {map_names[plan['base_map']]}"
           + (" ＋ 湖沼図（等深線）" if plan["lake_contours"] else ""))
     print("IMC Raster Mode: imc-input をSource Folder、出力フォルダー内のimc-outputをWork Directoryに指定")
@@ -331,8 +337,8 @@ def main(argv=None):
     parser.add_argument("--bbox", nargs=4, type=float, default=DEFAULT_BBOX,
                         metavar=("SOUTH", "WEST", "NORTH", "EAST"))
     parser.add_argument("--zoom", type=int, default=DEFAULT_ZOOM)
-    parser.add_argument("--base-map", choices=("standard", "aerial", "usgs_imagery", "usgs_topo"), default="standard",
-                        help="背景地図の種類（standard: 標準地図、aerial: 国土地理院航空写真、usgs_imagery: USGS航空写真、usgs_topo: USGS地形図）")
+    parser.add_argument("--base-map", choices=("standard", "aerial", "usgs_imagery", "usgs_topo", "cbmt"), default="standard",
+                        help="背景地図の種類（standard: 標準地図、aerial: 国土地理院航空写真、usgs_imagery: USGS航空写真、usgs_topo: USGS地形図、cbmt: CBMT標準地図）")
     parser.add_argument("--lake-contours", action="store_true",
                         help="湖沼図（等深線）を背景地図に重ねる")
     parser.add_argument("--chunk-tiles", type=int, default=DEFAULT_CHUNK_TILES)
@@ -357,7 +363,7 @@ def main(argv=None):
         plan["base_bbox"] = list(base_bbox)
     bbox_tag = "-".join(("m" if v < 0 else "p") + f"{round(abs(v)*1_000_000):09d}" for v in bbox)
     map_tag = {"aerial": "aerial", "usgs_imagery": "usgs-imagery",
-               "usgs_topo": "usgs-topo"}.get(
+               "usgs_topo": "usgs-topo", "cbmt": "cbmt"}.get(
         args.base_map, "standard")
     if args.lake_contours:
         map_tag += "-lake"
