@@ -116,8 +116,8 @@ def expand_bbox_nm(bbox, margin_nm):
 def plan_data(bbox, zoom, chunk_tiles, base_map="standard", lake_contours=False):
     from map_raster_source import TILE_SOURCES
 
-    if base_map not in ("standard", "aerial", "usgs_imagery", "usgs_topo", "cbmt"):
-        raise ValueError("--base-map は standard、aerial、usgs_imagery、usgs_topo、cbmt のいずれかを指定してください")
+    if base_map not in ("standard", "aerial", "usgs_imagery", "usgs_topo", "cbmt", "ca_satellite"):
+        raise ValueError("--base-map は standard、aerial、usgs_imagery、usgs_topo、cbmt、ca_satellite のいずれかを指定してください")
     if base_map in ("usgs_imagery", "usgs_topo"):
         south, west, north, east = bbox
         min_lat, min_lon, max_lat, max_lon = USGS_COORDINATE_BOUNDS
@@ -126,12 +126,10 @@ def plan_data(bbox, zoom, chunk_tiles, base_map="standard", lake_contours=False)
                 "USGS地図の範囲と座標が一致しません。"
                 "地図上の選択範囲と南・西・北・東の座標を確認してください。"
             )
-    if base_map == "cbmt":
+    if base_map in ("cbmt", "ca_satellite"):
         south, west, north, east = bbox
         if not (41 <= south < north <= 84 and -141.5 <= west < east <= -52):
             raise ValueError("CBMT地図はカナダ周辺の範囲を指定してください")
-        if lake_contours:
-            raise ValueError("CBMTでは国土地理院の湖沼図を使用できません")
     if base_map == "usgs_imagery":
         south, west, north, east = bbox
         # Conservative geographic screening, not a license/coverage boundary.
@@ -148,7 +146,13 @@ def plan_data(bbox, zoom, chunk_tiles, base_map="standard", lake_contours=False)
 
     coverage, chunks = make_chunks(bbox, zoom, chunk_tiles, source=base_map)
     base_source = TILE_SOURCES[base_map]
-    overlay_source = TILE_SOURCES["lake_contours"] if lake_contours else None
+    overlay_key = ("manitoba_contours" if base_map in ("cbmt", "ca_satellite")
+                   else "lake_contours")
+    overlay_source = TILE_SOURCES[overlay_key] if lake_contours else None
+    if base_map == "ca_satellite":
+        native, _ = make_chunks(bbox, min(zoom, 14), chunk_tiles, source=base_map)
+        if native["tile_count"] > 1000:
+            raise ValueError("EOX衛星画像はサーバー負荷を抑えるためネイティブタイル1000枚以内にしてください")
     return {
         "schema_version": 2,
         "preset": "custom",
@@ -165,6 +169,7 @@ def plan_data(bbox, zoom, chunk_tiles, base_map="standard", lake_contours=False)
         "attribution": base_source.get("attribution", "国土地理院（地理院タイル）"),
         "base_source_url": base_source["url"],
         "base_source_information_url": base_source.get("information_url"),
+        "overlay_source": overlay_key if lake_contours else None,
         "overlay_source_url": overlay_source["url"] if overlay_source else None,
         "overlay_attribution": overlay_source.get("attribution") if overlay_source else None,
         "overlay_source_information_url": overlay_source.get("information_url") if overlay_source else None,
@@ -228,6 +233,7 @@ def generate_images(out, plan, refresh=False, tile_loader=fetch_tile):
         "lowest_effective_zoom": None,
         "reused_png_chunks": 0,
     }
+    refreshed_native = set()
     for i, chunk in enumerate(plan["chunks"], 1):
         png = input_dir / chunk["png"]
         # 途中で停止しても、完成したPNGは再利用できる。--refreshは再取得する。
@@ -249,8 +255,14 @@ def generate_images(out, plan, refresh=False, tile_loader=fetch_tile):
             for x in range(x1, x2 + 1):
                 offset = ((x - x1) * TILE_SIZE, (y - y1) * TILE_SIZE)
                 tile_trace = {}
+                tile_refresh = refresh
+                if plan["base_map"] == "ca_satellite" and plan["zoom"] > 14:
+                    shift = plan["zoom"] - 14
+                    key = (x >> shift, y >> shift)
+                    tile_refresh = refresh and key not in refreshed_native
+                    refreshed_native.add(key)
                 base_tile = tile_loader(
-                    plan["zoom"], x, y, cache_dir, refresh,
+                    plan["zoom"], x, y, cache_dir, tile_refresh,
                     source=plan["base_map"], trace=tile_trace,
                 )
                 tile_summary["requested"] += 1
@@ -271,7 +283,7 @@ def generate_images(out, plan, refresh=False, tile_loader=fetch_tile):
                     contour_trace = {}
                     contour_tile = tile_loader(
                         plan["zoom"], x, y, cache_dir, refresh,
-                        source="lake_contours", optional=True, trace=contour_trace,
+                        source=plan.get("overlay_source") or "lake_contours", optional=True, trace=contour_trace,
                     )
                     if contour_trace.get("kind") == "optional_missing":
                         tile_summary["optional_missing"] += 1
@@ -292,6 +304,8 @@ def generate_images(out, plan, refresh=False, tile_loader=fetch_tile):
     print(f"  別の地図ソースで代替: {tile_summary['alternate_source']} 枚")
     if plan["lake_contours"]:
         print(f"  湖沼図の未提供（透明処理）: {tile_summary['optional_missing']} 枚")
+        if tile_summary["requested"] and tile_summary["optional_missing"] == tile_summary["requested"]:
+            print("警告: 今回描画した範囲に等深線がありません。水深不明のため航行に使用しないでください。")
     if tile_summary["lowest_effective_zoom"] is not None:
         print(f"  親タイル補完で使った最も低いZL: {tile_summary['lowest_effective_zoom']}")
     if tile_summary["reused_png_chunks"]:
@@ -324,7 +338,7 @@ def generate_images(out, plan, refresh=False, tile_loader=fetch_tile):
     print("KML:", (input_dir / "map_overlays.kml").resolve())
     print("PGW: PNGごとに同じLatLonBoxから自動生成済み")
     map_names = {"standard": "標準地図", "aerial": "国土地理院航空写真",
-                 "usgs_imagery": "USGS航空写真", "usgs_topo": "USGS地形図", "cbmt": "CBMT標準地図"}
+                 "usgs_imagery": "USGS航空写真", "usgs_topo": "USGS地形図", "cbmt": "CBMT標準地図", "ca_satellite": "EOX衛星画像（2016年）"}
     print(f"地図: {map_names[plan['base_map']]}"
           + (" ＋ 湖沼図（等深線）" if plan["lake_contours"] else ""))
     print("IMC Raster Mode: imc-input をSource Folder、出力フォルダー内のimc-outputをWork Directoryに指定")
@@ -337,8 +351,8 @@ def main(argv=None):
     parser.add_argument("--bbox", nargs=4, type=float, default=DEFAULT_BBOX,
                         metavar=("SOUTH", "WEST", "NORTH", "EAST"))
     parser.add_argument("--zoom", type=int, default=DEFAULT_ZOOM)
-    parser.add_argument("--base-map", choices=("standard", "aerial", "usgs_imagery", "usgs_topo", "cbmt"), default="standard",
-                        help="背景地図の種類（standard: 標準地図、aerial: 国土地理院航空写真、usgs_imagery: USGS航空写真、usgs_topo: USGS地形図、cbmt: CBMT標準地図）")
+    parser.add_argument("--base-map", choices=("standard", "aerial", "usgs_imagery", "usgs_topo", "cbmt", "ca_satellite"), default="standard",
+                        help="背景地図の種類（standard: 標準地図、aerial: 国土地理院航空写真、usgs_imagery: USGS航空写真、usgs_topo: USGS地形図、cbmt: CBMT標準地図、ca_satellite: EOX衛星画像）")
     parser.add_argument("--lake-contours", action="store_true",
                         help="湖沼図（等深線）を背景地図に重ねる")
     parser.add_argument("--chunk-tiles", type=int, default=DEFAULT_CHUNK_TILES)
@@ -363,7 +377,7 @@ def main(argv=None):
         plan["base_bbox"] = list(base_bbox)
     bbox_tag = "-".join(("m" if v < 0 else "p") + f"{round(abs(v)*1_000_000):09d}" for v in bbox)
     map_tag = {"aerial": "aerial", "usgs_imagery": "usgs-imagery",
-               "usgs_topo": "usgs-topo", "cbmt": "cbmt"}.get(
+               "usgs_topo": "usgs-topo", "cbmt": "cbmt", "ca_satellite": "ca-satellite"}.get(
         args.base_map, "standard")
     if args.lake_contours:
         map_tag += "-lake"

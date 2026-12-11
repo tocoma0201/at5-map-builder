@@ -13,6 +13,17 @@ Natural Resources CanadaのCanada Basemap Transportation（CBMT）をWMSで取�
 - [CBMT公式カタログ](https://open.canada.ca/data/en/dataset/296de17c-001c-4435-8f9a-f5acab632e85)
 - [Open Government Licence – Canada](https://open.canada.ca/en/open-government-licence-canada/)
 
+### カナダ：衛星画像・マニトバ州の水深等深線（試験対応）
+
+- EOxCloudlessの2016年版（Sentinel-2、約10m）を使用します。この版はCC BY 4.0です。出典を保持し、AT5への拡大・変換を明示してください。スクリーンショット等を公開する際は画像に出典を表示してください。元タイルの生データ再配布・大量取得は避け、提供元のFair Use方針を守ってください。2018年以降の別ライセンスの画像は使用しません。
+- マニトバ州のWaterbody ContoursはOpenMB Information and Data Use Licenseで公開されています。州政府の出典表記を保持し、第三者の権利など除外事項を確認してください。調査済み湖沼のみで、等深線のない水域は水深不明です。航行には使用しないでください。
+- 高解像度航空写真のImageryRGBは利用条件・提供範囲未確認のため採用していません。
+
+- [EOXの利用条件・出典表示](https://cloudless.eox.at/documentation/faq)
+- [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+- [Manitoba Waterbody Contours公式カタログ](https://open.canada.ca/data/en/dataset/2ad8ae90-3476-be20-0df0-ff2b540deeed)
+- [OpenMBライセンス](https://www.gov.mb.ca/asset_library/en/legal/OpenMB-Information-Data-Use-Licence.pdf)
+
 ### 米国：USGS地形図
 
 本ツールのUSGS地形図は、USGS The National Mapの **USGS Topo** タイルサービスを利用します。サービスは境界、地名、交通網、等高線、水系、土地被覆、陰影起伏、海底地形などを含む複数のデータを組み合わせています。出典記録にはサービスの著作権表示を記録します。USGSの案内ではThe National Mapのサービス・データはパブリックドメインとされていますが、サービスの出典表示には複数の連邦機関・データ提供元が列挙されています。地図の再配布・公開前に、対象地域と利用方法に適用される最新条件を確認してください。

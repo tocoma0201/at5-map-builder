@@ -26,8 +26,7 @@ class CbmtTests(unittest.TestCase):
         plan = plan_data(BBOX, 15, 8, "cbmt")
         self.assertEqual(plan["tile_count"], 1240)
         self.assertIn("Natural Resources Canada", plan["attribution"])
-        with self.assertRaises(ValueError):
-            plan_data(BBOX, 15, 8, "cbmt", True)
+        self.assertEqual(plan_data(BBOX, 15, 8, "cbmt", True)["overlay_source"], "manitoba_contours")
         with self.assertRaises(ValueError):
             plan_data([35, 139, 36, 140], 15, 8, "cbmt")
 
@@ -41,3 +40,4 @@ class CbmtTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+

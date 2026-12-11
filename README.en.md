@@ -28,8 +28,8 @@ Generated AT5 map displayed on a Lowrance Elite Ti2 (chart source: `TestUSGS16`)
 
 - Pan the map by dragging and select a rectangular build area.
 - Enter the south, west, north and east coordinates directly.
-- Choose GSI standard maps or aerial imagery, or USGS topographic maps or aerial imagery.
-- Overlay GSI lake bathymetry contours on the background map.
+- Choose GSI standard maps or aerial imagery, USGS topographic maps or aerial imagery, or Canadian CBMT standard maps or EOX satellite imagery.
+- Overlay GSI lake contours in Japan or surveyed Manitoba lake contours in Canada.
 - Select an output zoom level from ZL15–17 (USGS aerial imagery: ZL15–16).
 - See the area, tile count and estimated AT5 size.
 - Name each map set so it can be selected in the fish finder's Chart source menu.
@@ -72,11 +72,7 @@ Choose one source tile zoom for each build. Changing this setting does not chang
 
 Increasing ZL by one approximately doubles linear pixel detail (halves the ground distance represented by a pixel) and requires about four times as many tiles for the same area. ZL17 may require roughly 16 times as many tiles as ZL15. Processing time and data size increase accordingly; actual output size depends on content and compression. A higher zoom cannot add detail missing from the original source.
 
-### Canadian CBMT maps (experimental)
-
-Select “CA: NRCan / Standard map” to use Natural Resources Canada's Canada Basemap Transportation (CBMT). The default area is near Lac du Bonnet, Manitoba. ZL15–17 are available, but source detail varies by location. Lake depth contours and aerial imagery are not supported for Canada. Start with a small area and verify the result on your device. See the [data and safety notice](./DATA_AND_SAFETY.en.md) for attribution and terms.
-
-## USGS aerial imagery example on Elite Ti2
+### USGS aerial imagery example on Elite Ti2
 
 USGS aerial imagery maps were successfully generated at ZL16 in the Florida Keys and displayed on a Lowrance Elite Ti2.
 
@@ -87,6 +83,19 @@ USGS aerial imagery maps were successfully generated at ZL16 in the Florida Keys
 Imagery credit: USDA, USGS The National Map: Orthoimagery.
 
 On December 11, 2026, The National Map Help Desk confirmed that most Imagery Only imagery is public domain and welcomed reuse and republication. Commercial imagery used in Alaska is a primary exception. These Florida Keys examples have therefore been restored; the experimental status and existing geographic restrictions remain unchanged.
+
+## Canadian map support (experimental)
+
+Select “CA: NRCan / Standard map” to use Natural Resources Canada's Canada Basemap Transportation (CBMT). The default area is near Lac du Bonnet, Manitoba. ZL15–17 are available, but source detail varies by location.
+
+### Satellite imagery and lake depth contours
+
+- “CA: EOX / Satellite imagery (2016)” uses approximately 10 m Sentinel-2 imagery, not high-resolution aerial photography. ZL15–17 upscale ZL14 imagery. The native tile count is limited to 1,000 per build to limit service load.
+- Enable “Overlay lake depth contours” on a Canadian base map to rasterize Manitoba Waterbody Contours. Only surveyed lakes are covered. Missing contours mean unknown depth; labels are displayed as supplied by the source.
+- The provincial inventory reports no contours for Lac du Bonnet. To test the overlay, use a small area around Gull Lake: `50.4090, -96.5138, 50.4102, -96.5125`.
+- The provincial high-resolution aerial imagery service returned no image data for the requested area, and its rights remain unverified. It is not supported. Small-area satellite/contour raster generation has been verified; Windows AT5 generation and fish-finder display remain untested.
+
+See the [data and safety notice](./DATA_AND_SAFETY.en.md) for terms and attribution.
 
 ## USGS map support
 

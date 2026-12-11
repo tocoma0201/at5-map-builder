@@ -13,6 +13,17 @@ The tool retrieves Natural Resources Canada's Canada Basemap Transportation (CBM
 - [Official CBMT catalog](https://open.canada.ca/data/en/dataset/296de17c-001c-4435-8f9a-f5acab632e85)
 - [Open Government Licence – Canada](https://open.canada.ca/en/open-government-licence-canada/)
 
+### Canada: satellite imagery and Manitoba depth contours (experimental)
+
+- The EOxCloudless 2016 Sentinel-2 layer (approximately 10 m) is published under CC BY 4.0. Preserve attribution and identify resampling and AT5 conversion. Embed attribution visibly in published screenshots and other static media. Avoid redistribution of raw tiles and bulk downloading; follow the provider's fair-use policy. Later vintages with different licences are not used.
+- Manitoba Waterbody Contours is published under the OpenMB Information and Data Use License. Retain the provincial attribution and check exclusions, including third-party rights. It covers surveyed lakes only; missing contours mean unknown depth. Do not use for navigation.
+- The high-resolution provincial ImageryRGB service is excluded because its applicable terms and coverage have not been verified.
+
+- [EOX terms and attribution](https://cloudless.eox.at/documentation/faq)
+- [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+- [Manitoba Waterbody Contours catalog](https://open.canada.ca/data/en/dataset/2ad8ae90-3476-be20-0df0-ff2b540deeed)
+- [OpenMB licence](https://www.gov.mb.ca/asset_library/en/legal/OpenMB-Information-Data-Use-Licence.pdf)
+
 ### United States: USGS topographic map
 
 This tool uses the **USGS Topo** tile service from USGS The National Map. It combines boundaries, geographic names, transportation, contours, hydrography, land cover, shaded relief, bathymetry, and other data themes. The generated source notice records the service copyright text, which lists multiple federal agencies and data providers. USGS states that National Map services and data are public domain, but users should check current terms for the specific area and use before redistributing or publishing a map.

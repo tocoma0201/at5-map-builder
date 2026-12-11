@@ -51,6 +51,21 @@ TILE_SOURCES = {
         "attribution": "Natural Resources Canada | Contains information licensed under the Open Government Licence – Canada.",
         "information_url": "https://open.canada.ca/data/en/dataset/296de17c-001c-4435-8f9a-f5acab632e85",
     },
+    "ca_satellite": {
+        "name": "EOxCloudless Sentinel-2 (2016)",
+        "url": "https://tiles.maps.eox.at/wms",
+        "extension": "tile",
+        "wms_layer": "s2cloudless_3857",
+        "attribution": "EOxCloudless https://cloudless.eox.at by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016)",
+        "information_url": "https://cloudless.eox.at/documentation/faq",
+    },
+    "manitoba_contours": {
+        "name": "Manitoba Waterbody Contours",
+        "url": "https://tiles.arcgis.com/tiles/mMUesHYPkXjaFGfS/arcgis/rest/services/Manitoba_Waterbody_Contours_VectorTile/VectorTileServer/tile/{z}/{y}/{x}.pbf",
+        "extension": "png",
+        "attribution": "Contains information from the Government of Manitoba, licensed under the OpenMB Information and Data Use License (Manitoba.ca/OpenMB)",
+        "information_url": "https://open.canada.ca/data/en/dataset/2ad8ae90-3476-be20-0df0-ff2b540deeed",
+    },
     "lake_contours": {
         "name": "湖沼図（等深線）",
         "url": "https://cyberjapandata.gsi.go.jp/xyz/lake1/{z}/{x}/{y}.png",
@@ -111,7 +126,7 @@ def make_plan(bbox, zoom, source="standard"):
 # CBMT WMS: XYZの256px範囲をEPSG:3857のGetMapに変換する。
 def tile_url(source, z, x, y):
     info = TILE_SOURCES[source]
-    if source != "cbmt":
+    if source not in ("cbmt", "ca_satellite"):
         return info["url"].format(z=z, x=x, y=y)
     from urllib.parse import urlencode
     half = math.pi * 6378137
@@ -120,9 +135,9 @@ def tile_url(source, z, x, y):
             -half + (x + 1) * step, half - y * step)
     return info["url"] + "?" + urlencode({
         "SERVICE": "WMS", "VERSION": "1.1.1", "REQUEST": "GetMap",
-        "LAYERS": "CBMT", "STYLES": "", "SRS": "EPSG:3857",
+        "LAYERS": info.get("wms_layer", "CBMT"), "STYLES": "", "SRS": "EPSG:3857",
         "BBOX": ",".join(f"{v:.9f}" for v in bbox),
-        "WIDTH": TILE_SIZE, "HEIGHT": TILE_SIZE, "FORMAT": "image/png",
+        "WIDTH": TILE_SIZE, "HEIGHT": TILE_SIZE, "FORMAT": "image/jpeg" if source == "ca_satellite" else "image/png",
         "TRANSPARENT": "FALSE",
     })
 
@@ -136,6 +151,25 @@ def fetch_tile(z, x, y, cache_dir, refresh=False, source="standard",
     if source not in TILE_SOURCES:
         raise ValueError(f"未対応の地図タイルです: {source}")
     info = TILE_SOURCES[source]
+    if source == "manitoba_contours":
+        west, north = inverse_world_pixel(x*TILE_SIZE, y*TILE_SIZE, z)
+        east, south = inverse_world_pixel((x+1)*TILE_SIZE, (y+1)*TILE_SIZE, z)
+        if east < -102 or west > -88 or north < 49 or south > 60:
+            if trace is not None:
+                trace["kind"] = "optional_missing"
+            return Image.new("RGBA", (TILE_SIZE, TILE_SIZE))
+    # 衛星画像はネイティブ上限ZL14までを取得し、以降は画像拡大のみ。
+    if source == "ca_satellite" and z > 14:
+        shift = z - 14
+        parent = fetch_tile(14, x >> shift, y >> shift, cache_dir, refresh,
+                            source=source)
+        side = TILE_SIZE // (1 << shift)
+        left = (x % (1 << shift)) * side
+        top = (y % (1 << shift)) * side
+        if trace is not None:
+            trace.update(kind="parent", effective_zoom=14)
+        return parent.crop((left, top, left + side, top + side)).resize(
+            (TILE_SIZE, TILE_SIZE), Image.Resampling.LANCZOS)
     tile = cache_dir / source / str(z) / str(x) / f"{y}.{info['extension']}"
 
     # 旧版で作った補完キャッシュの識別はできない。再検査には --refresh を使う。
@@ -144,7 +178,10 @@ def fetch_tile(z, x, y, cache_dir, refresh=False, source="standard",
             with Image.open(tile) as img:
                 img.load()
                 if img.size == (TILE_SIZE, TILE_SIZE):
-                    return img.convert("RGBA")
+                    result = img.convert("RGBA")
+                    if source == "manitoba_contours" and not result.getbbox() and trace is not None:
+                        trace["kind"] = "optional_missing"
+                    return result
         except (OSError, ValueError):
             print("キャッシュを再取得:", tile)
 
@@ -182,6 +219,25 @@ def fetch_tile(z, x, y, cache_dir, refresh=False, source="standard",
                             (left, top, left + TILE_SIZE // 2, top + TILE_SIZE // 2)
                         ).resize((TILE_SIZE, TILE_SIZE), Image.Resampling.LANCZOS)
                 raise
+            if source == "manitoba_contours":
+                from manitoba_contours import render
+                try:
+                    result = render(data)
+                except (IndexError, StopIteration, KeyError, ValueError, OSError, RuntimeError) as exc:
+                    raise ValueError("Invalid Manitoba vector tile") from exc
+                if not result.getbbox() and trace is not None:
+                    trace["kind"] = "optional_missing"
+                tile.parent.mkdir(parents=True, exist_ok=True)
+                import tempfile
+                with tempfile.NamedTemporaryFile(dir=tile.parent, suffix=".png", delete=False) as tmp:
+                    temporary = Path(tmp.name)
+                try:
+                    result.save(temporary, format="PNG")
+                    temporary.replace(tile)
+                finally:
+                    temporary.unlink(missing_ok=True)
+                time.sleep(0.15)
+                return result
             with Image.open(io.BytesIO(data)) as img:
                 img.load()
                 if img.size != (TILE_SIZE, TILE_SIZE):

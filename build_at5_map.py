@@ -72,12 +72,17 @@ def write_source_notice(destination, prefix, metadata):
         "usgs_imagery": "US: USGS / 航空写真",
         "usgs_topo": "US: USGS / 地形図",
         "cbmt": "CA: NRCan / CBMT",
+        "ca_satellite": "CA: EOX / Sentinel-2 2016",
     }.get(metadata.get("base_map"), metadata.get("base_map", "不明"))
     sources = [
         (base_name, metadata.get("attribution", ""),
          metadata.get("base_source_information_url", "")),
     ]
-    if metadata.get("lake_contours"):
+    if metadata.get("overlay_source") == "manitoba_contours":
+        sources.append(("CA: Manitoba / Waterbody contours",
+                        metadata.get("overlay_attribution", ""),
+                        metadata.get("overlay_source_information_url", "")))
+    elif metadata.get("lake_contours"):
         sources.append(("JP: 国土地理院 / 湖沼図（等深線）",
                         metadata.get("overlay_attribution", "国土地理院（地理院タイル：湖沼図）"),
                         metadata.get("overlay_source_information_url", "https://maps.gsi.go.jp/development/ichiran.html")))
@@ -100,6 +105,13 @@ def write_source_notice(destination, prefix, metadata):
             lines.append(f"  利用条件・情報 / Terms and information: {info_url}")
     if metadata.get("base_map") == "cbmt":
         lines.append("Open Government Licence – Canada: https://open.canada.ca/en/open-government-licence-canada/")
+    if metadata.get("base_map") == "ca_satellite":
+        lines.extend(["CC BY 4.0: https://creativecommons.org/licenses/by/4.0/",
+                      "Sentinel-2 imagery (2016, about 10 m): resampled and converted to AT5; no additional native detail at ZL15–17.",
+                      "Provider terms / attribution: https://cloudless.eox.at/documentation/faq"])
+    if metadata.get("overlay_source") == "manitoba_contours":
+        lines.append("OpenMB: https://www.gov.mb.ca/asset_library/en/legal/OpenMB-Information-Data-Use-Licence.pdf")
+        lines.append("Manitoba depth contours: rasterized from published vector tiles; surveyed lakes only. No contours does not mean zero depth. Do not use for navigation.")
     if metadata.get("base_map") in ("usgs_topo", "usgs_imagery"):
         lines.extend([
             "Map services and data available from U.S. Geological Survey, National Geospatial Program.",
@@ -189,8 +201,8 @@ def main(argv=None):
                         help="地図画像の生成先（既存PNGは再利用）")
     parser.add_argument("--zoom", type=int, default=15,
                         help="地図タイルのズームレベル（標準15）")
-    parser.add_argument("--base-map", choices=("standard", "aerial", "usgs_imagery", "usgs_topo", "cbmt"), default="standard",
-                        help="背景地図（standard: 標準地図、aerial: 国土地理院航空写真、usgs_imagery: USGS航空写真、usgs_topo: USGS地形図、cbmt: CBMT標準地図）")
+    parser.add_argument("--base-map", choices=("standard", "aerial", "usgs_imagery", "usgs_topo", "cbmt", "ca_satellite"), default="standard",
+                        help="背景地図（standard: 標準地図、aerial: 国土地理院航空写真、usgs_imagery: USGS航空写真、usgs_topo: USGS地形図、cbmt: CBMT標準地図、ca_satellite: EOX衛星画像）")
     parser.add_argument("--lake-contours", action="store_true",
                         help="湖沼図（等深線）を背景地図に重ねる")
     parser.add_argument("--margin-nm", type=float, default=0,
