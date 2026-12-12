@@ -54,3 +54,13 @@ SOURCES = {'standard': {'name': '標準地図',
                                             'maxZoom': 17,
                                             'opacity': 0.9,
                                             'attribution': '地理院タイル（湖沼図） | 国土地理院'}}]}}
+
+# 実機テスト用初期値（通常起動時には使用しない）。
+SOURCES['standard']["test_preset"] = {
+    "bbox": [35.195, 139.005, 35.213, 139.026], "at5Prefix": 'TestJP16Lake',
+    "zoom": 16, "lakeContours": True,
+}
+SOURCES['aerial']["test_preset"] = {
+    "bbox": [35.305, 139.465, 35.321, 139.485], "at5Prefix": 'TestJP16IMG',
+    "zoom": 16, "lakeContours": False,
+}

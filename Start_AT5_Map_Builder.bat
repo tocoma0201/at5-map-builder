@@ -19,5 +19,5 @@ if not defined PYTHON_EXE (
 )
 
 rem 選択したPythonで地図範囲設定画面を起動する。
-"%PYTHON_EXE%" at5_map_builder_ui.py
+"%PYTHON_EXE%" at5_map_builder_ui.py %*
 if errorlevel 1 pause

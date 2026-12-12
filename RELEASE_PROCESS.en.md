@@ -88,6 +88,7 @@ During development, run the tests locally (baseline environment: Python 3.12, Pi
 python -m pip install -r requirements.txt "Pillow==13.0.0"
 python -m unittest discover -v
 node test_provider_ui.js
+node test_provider_ui.js --test
 ```
 
 - Fixed synthetic tiles cover all six basemaps and depth contour combinations across Japan, the US and Canada (10 cases). Tests compare decoded PNG pixels, KML, PGW, generation metadata, request URLs and source notices. No real map services or IMC are invoked.
@@ -102,3 +103,22 @@ The regression workflow runs when a non-draft code-changing pull request targeti
 - Prior device results can be reused when fixed-input results for existing providers match and there is no impact on IMC settings or shared conversion behavior. Prioritize the changed providers and document why repeating all existing device checks is unnecessary.
 - If shared IMC handling, coordinate conversion or image compositing changes, repeat representative existing device checks according to the impact.
 - Automated tests do not guarantee live service coverage, third-party rights, IMC on Windows or on-device display. Verify these separately before publishing a new provider.
+
+### Device-test mode
+
+For development/device testing, double-click `Test_AT5_Map_Builder.bat` or run `Start_AT5_Map_Builder.bat --test`. A device-test mode notice appears above the UI controls. Normal startup does not apply test presets; this mode is documented here rather than in the end-user README.
+
+At startup and whenever the basemap changes, the provider module's `test_preset` populates the area, AT5 filename prefix, output zoom and contour setting. All fields remain editable as in normal mode. Press Enter to apply manually entered coordinates; adjust the prefix, zoom, contours, destination and editable PowerShell command as needed. No build starts automatically. Click Run in PowerShell to invoke the same build path used in normal mode. Existing imagery rights confirmation and other restrictions remain in effect.
+
+| Basemap | Test prefix | ZL | Contours | Test area |
+| --- | --- | --- | --- | --- |
+| GSI Standard | TestJP16Lake | 16 | ON | Lake Ashi vicinity |
+| GSI Aerial | TestJP16IMG | 16 | OFF | Kanagawa coast |
+| USGS Topo | TestUSGS16 | 16 | OFF | Florida Keys |
+| USGS Aerial | TestUSGS16IMG | 16 | OFF | Florida Keys |
+| NRCan CBMT | TestCBMT16Lake | 16 | ON | Gull Lake, Manitoba |
+| EOX Satellite | TestCAIMG15 | 15 | OFF | Requested area, Manitoba |
+
+Presets use small areas to reduce download and processing time. Verify live coverage, contours and device display separately. To test the full Lac du Bonnet / Lee River requested extent, alternative zoom levels or contour combinations, edit the inputs and use a different prefix.
+
+IMC paths, destination, language and coordinate format are read from the normal settings at startup. Test edits are kept only in memory, never written to the normal settings file, and reset on a fresh test-mode launch. Working directories use `map-test-ui-` instead of `map-ui-`. The AT5 copy destination is inherited; rebuilding with the same prefix replaces matching AT5 files, so never reuse a production map's prefix for testing. To return to normal mode, launch `Start_AT5_Map_Builder.bat`.

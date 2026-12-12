@@ -38,3 +38,9 @@ SOURCES = {'ca_satellite': {'name': 'EOxCloudless Sentinel-2 (2016)',
                                            'attribution': 'EOxCloudless https://cloudless.eox.at by EOX IT '
                                                           'Services GmbH (Contains modified Copernicus '
                                                           'Sentinel data 2016)'}}]}}
+
+# 実機テスト用初期値（通常起動時には使用しない）。
+SOURCES['ca_satellite']["test_preset"] = {
+    "bbox": [50.3, -95.96, 50.32, -95.93], "at5Prefix": 'TestCAIMG15',
+    "zoom": 15, "lakeContours": False,
+}

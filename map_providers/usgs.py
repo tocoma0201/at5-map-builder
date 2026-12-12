@@ -92,3 +92,13 @@ SOURCES = {'usgs_imagery': {'name': 'USGS Imagery Only',
                                                        'Road data; Natural Earth Data; U.S. Department of '
                                                        'State HIU; NOAA National Centers for Environmental '
                                                        'Information.'}}]}}
+
+# 実機テスト用初期値（通常起動時には使用しない）。
+SOURCES['usgs_imagery']["test_preset"] = {
+    "bbox": [24.92, -80.64, 24.94, -80.62], "at5Prefix": 'TestUSGS16IMG',
+    "zoom": 16, "lakeContours": False,
+}
+SOURCES['usgs_topo']["test_preset"] = {
+    "bbox": [24.92, -80.64, 24.94, -80.62], "at5Prefix": 'TestUSGS16',
+    "zoom": 16, "lakeContours": False,
+}

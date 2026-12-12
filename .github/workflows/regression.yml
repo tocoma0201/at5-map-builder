@@ -8,6 +8,7 @@ on:
     paths:
       - '**.py'
       - '**.js'
+      - '**.bat'
       - 'test_fixtures/**'
       - 'requirements*.txt'
       - '.github/workflows/regression.yml'
@@ -34,4 +35,6 @@ jobs:
       - name: 地図生成と提供元の回帰テスト
         run: python -m unittest discover -v
       - name: 画面側の提供元切替と検証
-        run: node test_provider_ui.js
+        run: |
+          node test_provider_ui.js
+          node test_provider_ui.js --test

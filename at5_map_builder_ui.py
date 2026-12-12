@@ -5,6 +5,8 @@ Python標準ライブラリーで動作し、背景地図の表示にはブラ�
 """
 from __future__ import annotations
 
+import argparse
+from copy import deepcopy
 import ctypes
 import json
 import locale
@@ -24,7 +26,7 @@ from urllib.parse import urlparse
 from configure_imc_raster_sap import find_raster_template
 from version_check import VersionCheck
 from map_providers import (BASE_MAPS, REGIONS, TILE_SOURCES, ui_configuration,
-                           plausible_area, validate_area, validate_ui_zoom, intersects_tile)
+                           plausible_area, validate_area, validate_ui_zoom, intersects_tile, test_preset)
 from html import escape as html_escape
 
 ROOT = Path(__file__).resolve().parent
@@ -120,6 +122,7 @@ dialog{border:1px solid #aab6bf;border-radius:8px;width:min(480px,calc(100vw - 3
 <header><h1 data-i18n="title">Lowrance魚群探知機用 AT5地図作成ツール</h1><div class="header-tools"><label for="language" data-i18n="languageLabel">Language</label><select id="language" aria-label="Language"><option value="en">English</option><option value="ja">日本語</option></select><span class="version">v__TOOL_VERSION__</span><span id="versionNotice" class="version-notice" hidden></span></div></header>
 <main>
 <aside>
+__TEST_MODE_BANNER__
 <p class="note" data-i18n="mapInstructions">地図は通常ドラッグで移動できます。「範囲選択」をONにした間だけドラッグで範囲を囲めます。座標は「南 西 北 東」の順で入力します。最後に使った範囲は次回も保持されます。</p>
 <button id="selectMode" data-i18n="selectOff">範囲選択: OFF（ドラッグで地図移動）</button>
 <div class="map-option">
@@ -186,6 +189,8 @@ Object.assign(messages.ja,{folderPickerError:'フォルダー選択画面を開�
 Object.assign(messages.en,{folderPickerError:'Could not open the folder picker.',filePickerError:'Could not open the file picker.',outputSaved:'Output folder set.',imcSetError:'Could not configure IMC.',powershellError:'Could not start PowerShell.',mapNamePlaceholder:'Example: Map01',outputPlaceholder:'Example: F:\\ShadedRelief',imcPathPlaceholder:'Example: C:\\Users\\Name\\Documents\\AT5MapBuilder\\IMC\\InsightMapCreator.exe'});
 Object.assign(messages.ja,{centerCoordinateLabel:'魚探で確認する中心座標',coordinateFormatTip:'座標形式：DDM（度・小数分）／DMS（度・分・秒）',cornerCoordinatesLabel:'四隅の座標を表示',southwestLabel:'南西',southeastLabel:'南東',northwestLabel:'北西',northeastLabel:'北東'});
 Object.assign(messages.en,{centerCoordinateLabel:'Center coordinates to check on the fish finder',coordinateFormatTip:'Coordinate format: DDM (degrees and decimal minutes) / DMS (degrees, minutes and seconds)',cornerCoordinatesLabel:'Show corner coordinates',southwestLabel:'Southwest',southeastLabel:'Southeast',northwestLabel:'Northwest',northeastLabel:'Northeast'});
+Object.assign(messages.ja,{testModeNotice:"実機テストモード：背景地図の切替でテスト初期値を設定します。各項目は編集可能です。通常設定には保存しません。"});
+Object.assign(messages.en,{testModeNotice:"Device test mode: switching maps loads test defaults. All fields remain editable. Normal settings are not changed."});
 let language=__DEFAULT_LANGUAGE_JSON__;
 let newerVersion=null;
 function renderVersionNotice(){
@@ -212,8 +217,13 @@ const pythonExecutable = __PYTHON_EXECUTABLE_JSON__;
 const toolRoot = __TOOL_ROOT_JSON__;
 const commandBox = document.getElementById('command');
 const map=L.map('map');
+const testMode=__TEST_MODE_JSON__;
 const providers=__PROVIDER_CONFIG_JSON__;
 const providerMaps=providers.maps;
+if(testMode){
+ messages.ja.mapInstructions=messages.ja.mapInstructions.replace('最後に使った範囲は次回も保持されます。','');
+ messages.en.mapInstructions=messages.en.mapInstructions.replace('The last area is restored next time.','');
+}
 function selectedSource(s=baseMapBox.value){return providerMaps[s]||providerMaps.standard}
 function selectedRegion(s=baseMapBox.value){return providers.regions[selectedSource(s).region]}
 function localized(values){return values?.[language]??values?.en??''}
@@ -298,7 +308,7 @@ function status(s,force=false,error=false){if(running&&!force)return;const el=do
 function outputTag(a){return a.map(x=>(x<0?'m':'p')+String(Math.round(Math.abs(x)*1000000)).padStart(9,'0')).join('-')}
 function outputDirectory(a){
  const source=baseMapBox.value+(lakeContoursBox.checked?'-lake':'')+'-z'+mapZoomBox.value;
- return 'map-ui-'+source+'-'+outputTag(a);
+ return (testMode?'map-test-ui-':'map-ui-')+source+'-'+outputTag(a);
 }
 function areaKm2(a){const r=6371,rad=Math.PI/180;return r*r*(a[3]-a[1])*rad*(Math.sin(a[2]*rad)-Math.sin(a[0]*rad))}
 // 試験済み範囲の実測値を基準に、面積比で容量を概算する。
@@ -359,6 +369,15 @@ document.getElementById('browseOutput').onclick=async()=>{
 mapName.oninput=()=>{updateCommand();const name=mapName.value.trim();if(name&&!/^[A-Za-z0-9-]{1,32}$/.test(name))status(t('nameError'),true,true);else if(document.getElementById('status').classList.contains('error')&&document.getElementById('status').textContent===t('nameError'))status(t('rangeUpdated'),true)};
 mapName.onchange=()=>{persist()};
 baseMapBox.onchange=()=>{
+ if(testMode){
+  const preset=selectedSource().test_preset;
+  mapName.value=preset.at5Prefix;
+  mapZoomBox.value=String(preset.zoom);
+  lakeContoursBox.checked=preset.lakeContours;
+  refreshMapLayers();
+  setBox(preset.bbox,true,true);
+  return;
+ }
  if(!supportsContours(baseMapBox.value))lakeContoursBox.checked=false;
  refreshMapLayers();
  if(bbox&&!plausibleArea(baseMapBox.value,bbox)){
@@ -454,7 +473,9 @@ restoreBuildStatus();
 # UIとビルドの状態をまとめて管理する。
 class AppState:
     # 実行状態、ログ、排他制御用ロックを初期化する。
-    def __init__(self):
+    def __init__(self, test_mode=False):
+        self.test_mode = test_mode
+        self._test_settings = None
         self.lock = threading.Lock()
         self.settings_lock = threading.RLock()
         self.running = False
@@ -464,6 +485,24 @@ class AppState:
 
     # 前回の入力値を設定ファイルから読み込み、未設定項目は既定値で補う。
     def read_saved(self):
+        if not self.test_mode:
+            return self._read_normal_saved()
+        # テスト起動時に通常設定を読み取り、IMC・出力先・言語などを引き継ぐ。
+        # 以降はメモリー内だけに保存し、通常設定ファイルには一切書き込まない。
+        with self.settings_lock:
+            if self._test_settings is None:
+                normal = self._read_normal_saved()
+                source = normal["baseMap"]
+                if source not in BASE_MAPS:
+                    source = initial_region_defaults()[1]
+                self._test_settings = {**normal, **test_preset(source), "baseMap": source}
+            result = deepcopy(self._test_settings)
+            exe = Path(result["imcExe"]) if result["imcExe"] else None
+            template = Path(result["templateSap"]) if result["templateSap"] else None
+            result["imcValid"] = bool(exe and exe.is_file() and template and template.is_file())
+            return result
+
+    def _read_normal_saved(self):
         default_bbox, default_base_map = initial_region_defaults()
         defaults = {"bbox": default_bbox, "copyTo": DEFAULT_COPY_TO, "at5Prefix": "",
                     "imcExe": DEFAULT_IMC_EXE, "templateSap": "",
@@ -510,11 +549,14 @@ class AppState:
         if zoom not in (15, 16, 17):
             raise ValueError("ズームレベルは15～17から選択してください")
         validate_ui_zoom(base_map, zoom)
-        STATE_DIR.mkdir(parents=True, exist_ok=True)
         saved = {"bbox": bbox, "copyTo": copy_to, "at5Prefix": at5_prefix,
                  "imcExe": imc_exe, "templateSap": template_sap,
                  "baseMap": base_map, "zoom": zoom, "lakeContours": lake_contours,
                  "language": language, "coordinateFormat": coordinate_format}
+        if self.test_mode:
+            self._test_settings = deepcopy(saved)
+            return saved
+        STATE_DIR.mkdir(parents=True, exist_ok=True)
         # Write atomically so concurrent reads never observe truncated JSON.
         tmp = None
         try:
@@ -587,7 +629,7 @@ class AppState:
                 *(["--lake-contours"] if lake_contours else []),
                 "--imc-exe", str(imc_exe),
                 "--template-sap", str(template_sap),
-                "--output-dir", output_dir_for_bbox(bbox, base_map, zoom, lake_contours),
+                "--output-dir", output_dir_for_bbox(bbox, base_map, zoom, lake_contours, test_mode=self.test_mode),
                 "--min-resolution", "1",
                 "--max-resolution", "8192",
                 "--filter-alpha", "0",
@@ -725,10 +767,11 @@ state = AppState()
 
 # 地図の種類、ズーム、範囲から再利用時に混ざらない作業フォルダー名を作る。
 def output_dir_for_bbox(bbox, base_map=DEFAULT_BASE_MAP, zoom=DEFAULT_ZOOM,
-                        lake_contours=DEFAULT_LAKE_CONTOURS):
+                        lake_contours=DEFAULT_LAKE_CONTOURS, *, test_mode=False):
     tag = "-".join(("m" if value < 0 else "p") + f"{round(abs(value) * 1_000_000):09d}" for value in bbox)
     source = base_map + ("-lake" if lake_contours else "") + f"-z{zoom}"
-    return f"map-ui-{source}-{tag}"
+    prefix = "map-test-ui" if test_mode else "map-ui"
+    return f"{prefix}-{source}-{tag}"
 
 # 南・西・北・東の順と緯度経度の範囲を検証する。
 def validate_bbox(value):
@@ -824,8 +867,8 @@ def preview_source_for_path(path):
                  if info.get("preview_route") == route), None)
 
 
-def render_html():
-    config = ui_configuration()
+def render_html(test_mode=False):
+    config = ui_configuration(test_mode=test_mode)
     options = "\n".join(f'<option value="{html_escape(key)}">{html_escape(info["ui_label"]["ja"])}</option>'
                         for key, info in config["maps"].items())
     # JSON inside a script tag must not contain literal closing tags.
@@ -835,6 +878,8 @@ def render_html():
             .replace("__TOOL_VERSION__", TOOL_VERSION)
             .replace("__DEFAULT_LANGUAGE_JSON__", json.dumps(DEFAULT_LANGUAGE))
             .replace("__MAP_OPTIONS__", options)
+            .replace("__TEST_MODE_JSON__", json.dumps(test_mode))
+            .replace("__TEST_MODE_BANNER__", '<p class="note warning" data-i18n="testModeNotice">実機テストモード / Device test mode</p>' if test_mode else "")
             .replace("__PROVIDER_CONFIG_JSON__", config_json))
 
 
@@ -844,7 +889,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         path = urlparse(self.path).path
         if path == "/":
-            body = render_html().encode("utf-8")
+            body = render_html(state.test_mode).encode("utf-8")
             self.send_response(200)
             self.send_header("Content-Type", "text/html; charset=utf-8")
             self.send_header("Content-Length", str(len(body)))
@@ -936,7 +981,12 @@ class Handler(BaseHTTPRequestHandler):
         pass
 
 # ローカル専用Webサーバーを起動し、ブラウザーで画面を開く。
-def main():
+def main(argv=None):
+    global state
+    parser = argparse.ArgumentParser(description="AT5 Map Builder")
+    parser.add_argument("--test", action="store_true", help="Device test mode (normal settings are not changed)")
+    args = parser.parse_args(argv)
+    state = AppState(test_mode=args.test)
     if sys.version_info < (3, 9):
         raise SystemExit("Python 3.9 or later is required.")
     if not BUILDER.is_file():
@@ -947,7 +997,10 @@ def main():
     url = f"http://127.0.0.1:{server.server_port}/"
     print(f"AT5範囲設定UI: {url}", flush=True)
     print("ブラウザーの利用中は、この起動元ターミナルを閉じないでください。 / Keep this launcher terminal open while using the browser.", flush=True)
-    print(f"範囲設定の保存先: {STATE_FILE}")
+    if args.test:
+        print("実機テストモード / Device test mode: settings are kept in memory.", flush=True)
+    else:
+        print(f"範囲設定の保存先: {STATE_FILE}")
     webbrowser.open(url)
     try:
         server.serve_forever()

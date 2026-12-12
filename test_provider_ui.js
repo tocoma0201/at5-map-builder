@@ -2,8 +2,11 @@
 const assert = require('node:assert/strict');
 const vm = require('node:vm');
 const {execFileSync} = require('node:child_process');
+const testMode=process.argv.includes('--test');
 const html = execFileSync(process.env.PYTHON || 'python', ['-c',
-    'from at5_map_builder_ui import render_html; print(render_html())'], {encoding:'utf8'});
+    'from at5_map_builder_ui import render_html; print(render_html('+ (testMode?'True':'False') +'))'], {encoding:'utf8'});
+const presets=testMode?JSON.parse(execFileSync(process.env.PYTHON || 'python',['-c',
+    'import json; from map_providers import BASE_MAPS,test_preset; print(json.dumps({s:test_preset(s) for s in BASE_MAPS}))'],{encoding:'utf8'})):null;
 const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
 assert.equal(scripts.length, 1);
 const elements = {};
@@ -40,7 +43,8 @@ const context = vm.createContext({
         return {ok:true,json:async()=>url==='/state'&&!opts.method?{
             baseMap:'standard',bbox:[35.14,139.13,35.33,139.59],
             zoom:17, language:'en',imcValid:true, imcExe:'C:/imc.exe',
-            templateSap:'C:/sample.sap', copyTo:'F:/ShadedRelief'
+            templateSap:'C:/sample.sap', copyTo:'F:/ShadedRelief',
+            ...(testMode?presets.standard:{})
         }:url==='/log'?{running:false}:{}};
     }
 });
@@ -60,6 +64,45 @@ function bbox(value){
     assert.match(layers[0].url,/gsi\.go\.jp/);
     assert.match(element('command').value, /'standard'/);
     assert.equal(element('versionNotice').hidden,true);
+    if(testMode){
+        function checkPreset(source){
+            const p=presets[source];
+            assert.equal(element('bbox').value,p.bbox.map(n=>n.toFixed(6)).join(', '));
+            assert.equal(element('mapName').value,p.at5Prefix);
+            assert.equal(element('mapZoom').value,String(p.zoom));
+            assert.equal(element('lakeContours').checked,p.lakeContours);
+            assert.match(element('command').value,/map-test-ui-/);
+            assert.match(element('command').value,new RegExp(p.at5Prefix));
+        }
+        checkPreset('standard');
+        assert.equal(element('copyTo').value,'F:/ShadedRelief');
+        for(const source of ['aerial','cbmt','ca_satellite','usgs_topo','usgs_imagery','standard']){
+            select(source);checkPreset(source);
+        }
+        bbox('35.200,139.010,35.210,139.020');
+        element('mapName').value='TestEdited'; element('mapName').oninput();
+        element('mapZoom').value='15';element('mapZoom').onchange();
+        element('lakeContours').checked=false;element('lakeContours').onchange();
+        element('copyTo').value='G:/ShadedRelief';element('copyTo').onchange();
+        element('command').value+='; Write-Host TestEdited';
+        await element('runPowerShell').onclick();await flush();
+        assert.equal(builds.length,1);
+        assert.equal(builds[0].at5Prefix,'TestEdited');
+        assert.equal(builds[0].zoom,15);
+        assert.equal(builds[0].lakeContours,false);
+        assert.deepEqual(builds[0].bbox,[35.2,139.01,35.21,139.02]);
+        assert.equal(builds[0].copyTo,'G:/ShadedRelief');
+        assert.match(builds[0].command,/Write-Host TestEdited/);
+        select('usgs_imagery');checkPreset('usgs_imagery');
+        approve=false;await element('runPowerShell').onclick();assert.equal(builds.length,1);
+        approve=true;await element('runPowerShell').onclick();await flush();
+        assert.equal(builds.length,2);assert.match(builds[1].command,/--confirm-imagery-rights/);
+        select('standard');checkPreset('standard');
+        assert.equal(element('copyTo').value,'G:/ShadedRelief');
+        console.log('Device test mode UI passed (all 6 presets, edits, build, rights, reset).');
+        return;
+    }
+    assert.doesNotMatch(element('command').value,/map-test-ui-/);
     element('lakeContours').checked=true; element('lakeContours').onchange();
     assert.match(layers.at(-1).url,/lake1/);
     select('aerial'); assert(layers.some(l=>l.url.includes('seamlessphoto')));

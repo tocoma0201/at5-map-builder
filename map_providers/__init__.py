@@ -56,11 +56,18 @@ def native_tile(source, zoom, x, y):
     native = min(zoom, TILE_SOURCES[source].get("native_zoom", zoom))
     return native, x >> (zoom-native), y >> (zoom-native)
 
-def ui_configuration():
+def test_preset(source):
+    """実機テスト用の初期値。呼び出し側で編集できる独立コピーを返す。"""
+    from copy import deepcopy
+    return deepcopy(TILE_SOURCES[source]["test_preset"])
+
+def ui_configuration(test_mode=False):
     """JSON化可能な公開設定のみを生成（Pythonのレンダラー等を除く）。"""
     keys = ("ui_label", "preview", "overlay", "max_zoom", "ui_zoom_tip",
             "availability", "rights_confirmation", "restricted_bounds",
             "ui_restricted", "ui_confirm")
+    if test_mode:
+        keys += ("test_preset",)
     return {
         "regions": REGIONS,
         "maps": {
