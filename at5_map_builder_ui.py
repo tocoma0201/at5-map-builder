@@ -189,8 +189,8 @@ Object.assign(messages.ja,{folderPickerError:'フォルダー選択画面を開�
 Object.assign(messages.en,{folderPickerError:'Could not open the folder picker.',filePickerError:'Could not open the file picker.',outputSaved:'Output folder set.',imcSetError:'Could not configure IMC.',powershellError:'Could not start PowerShell.',mapNamePlaceholder:'Example: Map01',outputPlaceholder:'Example: F:\\ShadedRelief',imcPathPlaceholder:'Example: C:\\Users\\Name\\Documents\\AT5MapBuilder\\IMC\\InsightMapCreator.exe'});
 Object.assign(messages.ja,{centerCoordinateLabel:'魚探で確認する中心座標',coordinateFormatTip:'座標形式：DDM（度・小数分）／DMS（度・分・秒）',cornerCoordinatesLabel:'四隅の座標を表示',southwestLabel:'南西',southeastLabel:'南東',northwestLabel:'北西',northeastLabel:'北東'});
 Object.assign(messages.en,{centerCoordinateLabel:'Center coordinates to check on the fish finder',coordinateFormatTip:'Coordinate format: DDM (degrees and decimal minutes) / DMS (degrees, minutes and seconds)',cornerCoordinatesLabel:'Show corner coordinates',southwestLabel:'Southwest',southeastLabel:'Southeast',northwestLabel:'Northwest',northeastLabel:'Northeast'});
-Object.assign(messages.ja,{testModeNotice:"実機テストモード：背景地図の切替でテスト初期値を設定します。各項目は編集可能です。通常設定には保存しません。"});
-Object.assign(messages.en,{testModeNotice:"Device test mode: switching maps loads test defaults. All fields remain editable. Normal settings are not changed."});
+Object.assign(messages.ja,{testModeNotice:"実機テストモード：背景地図の切替でテスト初期値を設定します。各項目は編集可能です。通常設定には保存しません。F8キーで撮影用に表示／非表示を切り替えられます。"});
+Object.assign(messages.en,{testModeNotice:"Device test mode: switching maps loads test defaults. All fields remain editable. Normal settings are not changed. Press F8 to hide or restore this notice for screenshots."});
 let language=__DEFAULT_LANGUAGE_JSON__;
 let newerVersion=null;
 function renderVersionNotice(){
@@ -223,6 +223,13 @@ const providerMaps=providers.maps;
 if(testMode){
  messages.ja.mapInstructions=messages.ja.mapInstructions.replace('最後に使った範囲は次回も保持されます。','');
  messages.en.mapInstructions=messages.en.mapInstructions.replace('The last area is restored next time.','');
+ // キャプチャー用に表示だけを切り替える。モード・入力値・設定は変えない。
+ const banner=document.getElementById('testModeBanner');
+ document.addEventListener('keydown',e=>{
+  if(e.key!=='F8'||e.isComposing||e.ctrlKey||e.altKey||e.shiftKey||e.metaKey)return;
+  e.preventDefault();
+  if(!e.repeat)banner.hidden=!banner.hidden;
+ });
 }
 function selectedSource(s=baseMapBox.value){return providerMaps[s]||providerMaps.standard}
 function selectedRegion(s=baseMapBox.value){return providers.regions[selectedSource(s).region]}
@@ -879,7 +886,7 @@ def render_html(test_mode=False):
             .replace("__DEFAULT_LANGUAGE_JSON__", json.dumps(DEFAULT_LANGUAGE))
             .replace("__MAP_OPTIONS__", options)
             .replace("__TEST_MODE_JSON__", json.dumps(test_mode))
-            .replace("__TEST_MODE_BANNER__", '<p class="note warning" data-i18n="testModeNotice">実機テストモード / Device test mode</p>' if test_mode else "")
+            .replace("__TEST_MODE_BANNER__", '<p id="testModeBanner" class="note warning" data-i18n="testModeNotice">実機テストモード / Device test mode</p>' if test_mode else "")
             .replace("__PROVIDER_CONFIG_JSON__", config_json))
 
 

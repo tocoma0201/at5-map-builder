@@ -122,3 +122,5 @@ At startup and whenever the basemap changes, the provider module's `test_preset`
 Presets use small areas to reduce download and processing time. Verify live coverage, contours and device display separately. To test the full Lac du Bonnet / Lee River requested extent, alternative zoom levels or contour combinations, edit the inputs and use a different prefix.
 
 IMC paths, destination, language and coordinate format are read from the normal settings at startup. Test edits are kept only in memory, never written to the normal settings file, and reset on a fresh test-mode launch. Working directories use `map-test-ui-` instead of `map-ui-`. The AT5 copy destination is inherited; rebuilding with the same prefix replaces matching AT5 files, so never reuse a production map's prefix for testing. To return to normal mode, launch `Start_AT5_Map_Builder.bat`.
+
+For README screenshots, press F8 in the browser to hide only the device-test mode notice. Press F8 again to restore it. Test presets, edited inputs and build functions remain unchanged. Reloading the page or restarting the tool restores the notice. F8 is not assigned in normal mode.

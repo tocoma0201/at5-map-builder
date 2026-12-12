@@ -33,8 +33,9 @@ function layer(url, options, kind) {
 const tileLayer=(u,o)=>layer(u,o,'xyz');
 tileLayer.wms=(u,o)=>layer(u,o,'wms');
 let confirms=0, builds=[], approve=true;
+const documentListeners={};
 const context = vm.createContext({
-    document:{getElementById:element,querySelectorAll(){return [];},documentElement:{},addEventListener(){}},
+    document:{getElementById:element,querySelectorAll(){return [];},documentElement:{},addEventListener(name,fn){documentListeners[name]=fn}},
     L:{map:()=>map,tileLayer,rectangle:()=>({addTo(){return this;},setBounds(){}})},
     confirm(){confirms++;return approve;}, setTimeout(){},
     fetch:async (url, opts={})=>{
@@ -65,6 +66,27 @@ function bbox(value){
     assert.match(element('command').value, /'standard'/);
     assert.equal(element('versionNotice').hidden,true);
     if(testMode){
+        assert.match(html, /id="testModeBanner"/);
+        assert.doesNotMatch(html, /id="testModeBanner"[^>]*hidden/);
+        const banner=element('testModeBanner');
+        banner.hidden=false; // HTML has no hidden attribute at startup
+        let prevented=0;
+        const press=(key,extra={})=>documentListeners.keydown({key,preventDefault(){prevented++},...extra});
+        const originalCommand=element('command').value;
+        press('F8');
+        assert.equal(banner.hidden,true);
+        assert.equal(element('command').value,originalCommand);
+        press('F8',{repeat:true});
+        assert.equal(banner.hidden,true);
+        press('F8',{isComposing:true});
+        press('F8',{ctrlKey:true});
+        press('F7');
+        assert.equal(banner.hidden,true);
+        assert.equal(prevented,2);
+        press('F8');
+        assert.equal(banner.hidden,false);
+        press('F8');
+        assert.equal(banner.hidden,true);
         function checkPreset(source){
             const p=presets[source];
             assert.equal(element('bbox').value,p.bbox.map(n=>n.toFixed(6)).join(', '));
@@ -78,6 +100,7 @@ function bbox(value){
         assert.equal(element('copyTo').value,'F:/ShadedRelief');
         for(const source of ['aerial','cbmt','ca_satellite','usgs_topo','usgs_imagery','standard']){
             select(source);checkPreset(source);
+            assert.equal(banner.hidden,true);
         }
         bbox('35.200,139.010,35.210,139.020');
         element('mapName').value='TestEdited'; element('mapName').oninput();
@@ -99,9 +122,13 @@ function bbox(value){
         assert.equal(builds.length,2);assert.match(builds[1].command,/--confirm-imagery-rights/);
         select('standard');checkPreset('standard');
         assert.equal(element('copyTo').value,'G:/ShadedRelief');
-        console.log('Device test mode UI passed (all 6 presets, edits, build, rights, reset).');
+        press('F8');
+        assert.equal(banner.hidden,false);
+        console.log('Device test mode UI passed (all 6 presets, edits, build, rights, reset, F8 screenshot mode).');
         return;
     }
+    assert.doesNotMatch(html,/id="testModeBanner"/);
+    assert.equal(documentListeners.keydown,undefined);
     assert.doesNotMatch(element('command').value,/map-test-ui-/);
     element('lakeContours').checked=true; element('lakeContours').onchange();
     assert.match(layers.at(-1).url,/lake1/);
