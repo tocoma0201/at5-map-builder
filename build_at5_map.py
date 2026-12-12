@@ -8,6 +8,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+from map_providers import BASE_MAPS, TILE_SOURCES
 from configure_imc_keyhole_sap import configure_keyhole_sap
 from configure_imc_raster_sap import configure_sap, find_raster_template
 
@@ -66,26 +67,16 @@ def log_tail(path, lines=50):
 
 # 生成地図に使ったデータの出典と注意事項を、AT5と一緒に保存する。
 def write_source_notice(destination, prefix, metadata):
-    base_name = {
-        "standard": "JP: 国土地理院 / 標準地図",
-        "aerial": "JP: 国土地理院 / 航空写真",
-        "usgs_imagery": "US: USGS / 航空写真",
-        "usgs_topo": "US: USGS / 地形図",
-        "cbmt": "CA: NRCan / CBMT",
-        "ca_satellite": "CA: EOX / Sentinel-2 2016",
-    }.get(metadata.get("base_map"), metadata.get("base_map", "不明"))
-    sources = [
-        (base_name, metadata.get("attribution", ""),
-         metadata.get("base_source_information_url", "")),
-    ]
-    if metadata.get("overlay_source") == "manitoba_contours":
-        sources.append(("CA: Manitoba / Waterbody contours",
-                        metadata.get("overlay_attribution", ""),
-                        metadata.get("overlay_source_information_url", "")))
-    elif metadata.get("lake_contours"):
-        sources.append(("JP: 国土地理院 / 湖沼図（等深線）",
-                        metadata.get("overlay_attribution", "国土地理院（地理院タイル：湖沼図）"),
-                        metadata.get("overlay_source_information_url", "https://maps.gsi.go.jp/development/ichiran.html")))
+    base = TILE_SOURCES.get(metadata.get("base_map"), {})
+    base_name = base.get("notice_name", metadata.get("base_map", "不明"))
+    sources = [(base_name, metadata.get("attribution", ""),
+                metadata.get("base_source_information_url", ""))]
+    overlay = {}
+    if metadata.get("lake_contours") or metadata.get("overlay_source"):
+        overlay = TILE_SOURCES.get(metadata.get("overlay_source") or "lake_contours", {})
+        sources.append((overlay.get("notice_name", metadata.get("overlay_source", "")),
+                        metadata.get("overlay_attribution", overlay.get("attribution", "")),
+                        metadata.get("overlay_source_information_url", overlay.get("information_url", ""))))
 
     lines = [
         "地図データの出典・利用上の注意 / Map data sources and use notice",
@@ -103,23 +94,8 @@ def write_source_notice(destination, prefix, metadata):
         lines.append(f"- {name}: {credit}")
         if info_url:
             lines.append(f"  利用条件・情報 / Terms and information: {info_url}")
-    if metadata.get("base_map") == "cbmt":
-        lines.append("Open Government Licence – Canada: https://open.canada.ca/en/open-government-licence-canada/")
-    if metadata.get("base_map") == "ca_satellite":
-        lines.extend(["CC BY 4.0: https://creativecommons.org/licenses/by/4.0/",
-                      "Sentinel-2 imagery (2016, about 10 m): resampled and converted to AT5; no additional native detail at ZL15–17.",
-                      "Provider terms / attribution: https://cloudless.eox.at/documentation/faq"])
-    if metadata.get("overlay_source") == "manitoba_contours":
-        lines.append("OpenMB: https://www.gov.mb.ca/asset_library/en/legal/OpenMB-Information-Data-Use-Licence.pdf")
-        lines.append("Manitoba depth contours: rasterized from published vector tiles; surveyed lakes only. No contours does not mean zero depth. Do not use for navigation.")
-    if metadata.get("base_map") in ("usgs_topo", "usgs_imagery"):
-        lines.extend([
-            "Map services and data available from U.S. Geological Survey, National Geospatial Program.",
-            "USGS terms: https://www.usgs.gov/faqs/what-are-terms-uselicensing-map-services-and-data-national-map",
-            "USGS credit guidance: https://www.usgs.gov/information-policies-and-instructions/acknowledging-or-crediting-usgs",
-        ])
-        if metadata.get("base_map") == "usgs_imagery":
-            lines.append("Imagery coverage and source-specific restrictions: https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer")
+    lines.extend(base.get("notices", []))
+    lines.extend(overlay.get("notices", []))
     lines.extend([
         "",
         "権利・利用条件 / Rights and terms:",
@@ -201,8 +177,8 @@ def main(argv=None):
                         help="地図画像の生成先（既存PNGは再利用）")
     parser.add_argument("--zoom", type=int, default=15,
                         help="地図タイルのズームレベル（標準15）")
-    parser.add_argument("--base-map", choices=("standard", "aerial", "usgs_imagery", "usgs_topo", "cbmt", "ca_satellite"), default="standard",
-                        help="背景地図（standard: 標準地図、aerial: 国土地理院航空写真、usgs_imagery: USGS航空写真、usgs_topo: USGS地形図、cbmt: CBMT標準地図、ca_satellite: EOX衛星画像）")
+    parser.add_argument("--base-map", choices=BASE_MAPS, default="standard",
+                        help="背景地図")
     parser.add_argument("--lake-contours", action="store_true",
                         help="湖沼図（等深線）を背景地図に重ねる")
     parser.add_argument("--margin-nm", type=float, default=0,
@@ -229,8 +205,8 @@ def main(argv=None):
                         help="AT5名の先頭文字とTi2用Atlas Description（例: Map01）")
     parser.add_argument("--confirm-imagery-rights", action="store_true", help="Confirm source rights for the selected imagery area before download/conversion")
     args = parser.parse_args(argv)
-    if args.base_map == "usgs_imagery" and not args.confirm_imagery_rights:
-        parser.error("USGS imagery requires verified source rights: --confirm-imagery-rights")
+    if TILE_SOURCES[args.base_map].get("rights_confirmation") and not args.confirm_imagery_rights:
+        parser.error(TILE_SOURCES[args.base_map]["rights_error"])
     if args.at5_prefix and not re.fullmatch(r"[A-Za-z0-9-]{1,32}", args.at5_prefix):
         parser.error("--at5-prefixは半角英数字とハイフンの1〜32文字で指定してください")
     if not args.imc_exe:

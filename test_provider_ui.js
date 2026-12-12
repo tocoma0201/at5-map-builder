@@ -1,0 +1,96 @@
+// 画面の提供元切替・入力検証をオフラインで確認する。実際のJSを実行し、DOM/Leaflet/通信だけ代替。
+const assert = require('node:assert/strict');
+const vm = require('node:vm');
+const {execFileSync} = require('node:child_process');
+const html = execFileSync(process.env.PYTHON || 'python', ['-c',
+    'from at5_map_builder_ui import render_html; print(render_html())'], {encoding:'utf8'});
+const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
+assert.equal(scripts.length, 1);
+const elements = {};
+function element(id) {
+    return elements[id] ||= {
+        value:'', textContent:'', dataset:{}, listeners:{},
+        options:[], classList:{toggle(){}, contains(){return false;}},
+        addEventListener(name, fn){this.listeners[name]=fn;},
+        setAttribute(){}, showModal(){}, close(){}
+    };
+}
+for (const id of ['baseMap','mapZoom']) {
+    const options = html.match(new RegExp('<select[^>]*id="'+id+'"[^>]*>([\\s\\S]*?)</select>'))[1];
+    element(id).options = Array.from(options.matchAll(/<option value="([^"]+)"/g), m=>({value:m[1]}));
+}
+const layers = [];
+const map = {
+    on(){}, setView(){}, fitBounds(){}, invalidateSize(){}, getZoom(){return 12;},
+    setZoom(){}, removeLayer(layer){const i=layers.indexOf(layer);if(i>=0)layers.splice(i,1);}
+};
+function layer(url, options, kind) {
+    return {url,options,kind,addTo(){layers.push(this);return this;}};
+}
+const tileLayer=(u,o)=>layer(u,o,'xyz');
+tileLayer.wms=(u,o)=>layer(u,o,'wms');
+let confirms=0, builds=[], approve=true;
+const context = vm.createContext({
+    document:{getElementById:element,querySelectorAll(){return [];},documentElement:{},addEventListener(){}},
+    L:{map:()=>map,tileLayer,rectangle:()=>({addTo(){return this;},setBounds(){}})},
+    confirm(){confirms++;return approve;}, setTimeout(){},
+    fetch:async (url, opts={})=>{
+        if(url==='/version-check')throw Error('offline');
+        if(url==='/powershell')builds.push(JSON.parse(opts.body));
+        return {ok:true,json:async()=>url==='/state'&&!opts.method?{
+            baseMap:'standard',bbox:[35.14,139.13,35.33,139.59],
+            zoom:17, language:'en',imcValid:true, imcExe:'C:/imc.exe',
+            templateSap:'C:/sample.sap', copyTo:'F:/ShadedRelief'
+        }:url==='/log'?{running:false}:{}};
+    }
+});
+const flush=()=>new Promise(resolve=>setImmediate(resolve));
+function select(source){
+    element('baseMap').value=source;
+    element('baseMap').onchange();
+}
+function bbox(value){
+    element('bbox').value=value;
+    element('bbox').listeners.keydown({key:'Enter',preventDefault(){}});
+}
+(async()=>{
+    vm.runInContext(scripts[0][1],context);
+    await flush();
+    assert.equal(element('baseMap').options.length,6);
+    assert.match(layers[0].url,/gsi\.go\.jp/);
+    assert.match(element('command').value, /'standard'/);
+    assert.equal(element('versionNotice').hidden,true);
+    element('lakeContours').checked=true; element('lakeContours').onchange();
+    assert.match(layers.at(-1).url,/lake1/);
+    select('aerial'); assert(layers.some(l=>l.url.includes('seamlessphoto')));
+    select('cbmt'); assert.match(layers[0].url,/CBMT/);
+    assert.equal(layers[0].kind,'wms');
+    assert.match(element('bbox').value,/50\.214233/);
+    assert.match(layers.at(-1).url,/manitoba-contours/);
+    select('ca_satellite'); assert.match(layers[0].url,/eox\.at/);
+    assert.equal(layers[0].options.maxNativeZoom,14);
+    assert.match(element('command').value, /--lake-contours/);
+    select('usgs_topo'); assert.match(layers[0].url,/USGSTopo/);
+    assert.equal(element('lakeContours').checked,false);
+    assert.equal(element('lakeContours').disabled,true);
+    assert.match(element('centerCoordinate').textContent,/W /);
+    select('usgs_imagery'); assert.match(layers[0].url,/USGSImageryOnly/);
+    assert.equal(element('mapZoom').value,'16');
+    assert.equal(element('mapZoom').options.find(o=>o.value==='17').disabled,true);
+    bbox('61.18,-149.95,61.23,-149.85');
+    await element('runPowerShell').onclick();
+    assert.match(element('status').textContent,/restricted/);
+    assert.equal(confirms,0); assert.equal(builds.length,0);
+    bbox('24.88,-80.73,24.97,-80.60');
+    approve=false; await element('runPowerShell').onclick();
+    assert.equal(builds.length,0);
+    approve=true; await element('runPowerShell').onclick(); await flush();
+    assert.equal(confirms,2); assert.equal(builds.length,1);
+    assert.match(builds[0].command,/--confirm-imagery-rights/);
+    select('standard'); assert.match(element('bbox').value,/35\.140000/);
+    assert.equal(element('lakeContours').disabled,false);
+    assert.equal(element('mapZoom').options.find(o=>o.value==='17').disabled,false);
+    element('language').value='ja'; await element('language').onchange();
+    assert.match(element('baseMap').options[0].textContent,/国土地理院/);
+    console.log('Provider UI regression passed (6 maps, both overlays, rights and locale).');
+})().catch(error=>{console.error(error);process.exitCode=1;});

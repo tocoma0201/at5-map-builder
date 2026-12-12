@@ -10,7 +10,6 @@ from unittest.mock import patch
 from PIL import Image
 from build_map_raster import plan_data, generate_images
 from build_at5_map import write_source_notice
-from map_raster_source import tile_url
 from test_canada_imagery import sample_vector
 
 CASES = [
@@ -70,7 +69,8 @@ def snapshot(case):
 class ProviderRegressionTests(unittest.TestCase):
     def test_baseline(self):
         expected = json.loads(FIXTURE.read_text(encoding="utf-8"))
-        for case, baseline in zip(CASES, expected, strict=True):
+        self.assertEqual(len(CASES), len(expected))
+        for case, baseline in zip(CASES, expected):
             with self.subTest(source=case[0], zoom=case[2], overlay=case[3]):
                 self.assertEqual(snapshot(case), baseline)
 

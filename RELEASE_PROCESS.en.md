@@ -77,3 +77,28 @@ Publication status: Topo source-level review complete; imagery remains experimen
 - [x] Removed both aerial screenshot files and references from the current feature branch; retained Topo screenshots and the imagery test summary.
 - [x] Removed both files from reachable history of all normal branches and tags (49 commits rebuilt; main, develop and existing tags unchanged).
 - [ ] If necessary, ask GitHub Support about residual old commit URLs, internal PR references and caches. Removal of third-party copies cannot be guaranteed.
+
+## Provider separation and regression testing
+
+Provider-specific URLs, download rules, display settings and credits are registered in `map_providers/`. GSI, USGS, NRCan (CBMT), EOX and Manitoba have separate modules. Register new providers and add corresponding provider tests. Changes to shared tile acquisition, raster generation or IMC invocation require an impact check across all providers.
+
+During development, run the tests locally (baseline environment: Python 3.12, Pillow 13.0.0 and Node.js 22).
+
+```sh
+python -m pip install -r requirements.txt "Pillow==13.0.0"
+python -m unittest discover -v
+node test_provider_ui.js
+```
+
+- Fixed synthetic tiles cover all six basemaps and depth contour combinations across Japan, the US and Canada (10 cases). Tests compare decoded PNG pixels, KML, PGW, generation metadata, request URLs and source notices. No real map services or IMC are invoked.
+- The actual UI JavaScript is tested with substitute DOM, Leaflet and network interfaces, covering all basemap switches, contours, coordinates, zoom restrictions, rights confirmation and language.
+- The fixture `test_fixtures/provider_baseline.json` records results from before the refactoring. Review differences and update the fixture only for intentional behavior changes.
+
+The regression workflow runs when a non-draft code-changing pull request targeting develop is opened, reopened or marked ready for review, or when manually dispatched. Ordinary commits, pushes, additional commits to PRs, periodic schedules and documentation-only PRs do not trigger the tests. If code changes after review starts, test the latest commit locally or manually. Before merging into main, confirm that the code matches the tested develop version; retest differences if necessary. Manual dispatch becomes available once the workflow exists on the default branch. Direct merges also require prior local tests. The release-tag workflow is independent.
+
+### Windows and device checks
+
+- Generate and display new providers and changed image, coordinate or IMC-output behavior on Windows and an Elite Ti2 or other target device.
+- Prior device results can be reused when fixed-input results for existing providers match and there is no impact on IMC settings or shared conversion behavior. Prioritize the changed providers and document why repeating all existing device checks is unnecessary.
+- If shared IMC handling, coordinate conversion or image compositing changes, repeat representative existing device checks according to the impact.
+- Automated tests do not guarantee live service coverage, third-party rights, IMC on Windows or on-device display. Verify these separately before publishing a new provider.
