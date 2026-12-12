@@ -1,0 +1,1570 @@
+[
+  {
+    "metadata": {
+      "schema_version": 2,
+      "preset": "custom",
+      "base_map": "standard",
+      "lake_contours": false,
+      "zoom": 16,
+      "requested_bbox": [
+        35.14,
+        139.13,
+        35.142,
+        139.132
+      ],
+      "chunk_tiles": 1,
+      "tile_count": 2,
+      "tile_range": {
+        "start": [
+          58095,
+          25927
+        ],
+        "end": [
+          58096,
+          25927
+        ]
+      },
+      "chunk_count": 2,
+      "chunks": [
+        {
+          "name": "map_z16_x58095_y25927",
+          "png": "map_z16_x58095_y25927.png",
+          "start": [
+            58095,
+            25927
+          ],
+          "end": [
+            58095,
+            25927
+          ],
+          "tiles": 1,
+          "pixels": [
+            256,
+            256
+          ],
+          "bounds": {
+            "west": 139.1253662109375,
+            "east": 139.130859375,
+            "north": 35.142371137139904,
+            "south": 35.13787911963419
+          }
+        },
+        {
+          "name": "map_z16_x58096_y25927",
+          "png": "map_z16_x58096_y25927.png",
+          "start": [
+            58096,
+            25927
+          ],
+          "end": [
+            58096,
+            25927
+          ],
+          "tiles": 1,
+          "pixels": [
+            256,
+            256
+          ],
+          "bounds": {
+            "west": 139.130859375,
+            "east": 139.1363525390625,
+            "north": 35.142371137139904,
+            "south": 35.13787911963419
+          }
+        }
+      ],
+      "attribution": "国土地理院（地理院タイル）",
+      "base_source_url": "https://cyberjapandata.gsi.go.jp/xyz/std/{z}/{x}/{y}.png",
+      "base_source_information_url": "https://maps.gsi.go.jp/development/ichiran.html",
+      "overlay_source": null,
+      "overlay_source_url": null,
+      "overlay_attribution": null,
+      "overlay_source_information_url": null,
+      "build_generated_at_utc": "2026-01-01T00:00:00+00:00",
+      "complete": true,
+      "tile_summary": {
+        "requested": 2,
+        "direct_or_cached": 2,
+        "parent_fallback": 0,
+        "alternate_source": 0,
+        "optional_missing": 0,
+        "lowest_effective_zoom": null,
+        "reused_png_chunks": 0
+      }
+    },
+    "files": {
+      "map_overlays.kml": "caf8cb3f40a46759e60c3185cbf9a1280945c8f03241689b2bbd47cf2ad07c6c",
+      "map_z16_x58095_y25927.kml": "aafb85f536a237158be14c164aa710bac8c5184050a83567bbcf4a8d00c64dcc",
+      "map_z16_x58095_y25927.pgw": "629ef57a483918841478303961793cb1bb2c01d332ac75af995f53fc3f441157",
+      "map_z16_x58095_y25927.png": [
+        [
+          256,
+          256
+        ],
+        "RGB",
+        "5e7cc2b47dbaf7b6027b1b12691a0130b06d8d06d374ac486bc41ea0002111a7"
+      ],
+      "map_z16_x58096_y25927.kml": "cd0b275a0c7560ba5893f346b5ed5d4005b6d3fde9f32327bce3e8fb902134d5",
+      "map_z16_x58096_y25927.pgw": "b99b20848adcbbf851f4731ba9919011168dd0d372ab7848b35e3338cfe26bf3",
+      "map_z16_x58096_y25927.png": [
+        [
+          256,
+          256
+        ],
+        "RGB",
+        "c9a44f74d34bce1f0799dd9c69656b347862f650755e6ba8c3d65c0d5caacadd"
+      ]
+    },
+    "notice": "f536ea6a1ff5f38d735c8276d03485d2deda0b5b1bdbe45cfce9c7f6a5a33424",
+    "urls": [
+      "https://cyberjapandata.gsi.go.jp/xyz/std/16/58095/25927.png",
+      "https://cyberjapandata.gsi.go.jp/xyz/std/16/58096/25927.png"
+    ]
+  },
+  {
+    "metadata": {
+      "schema_version": 2,
+      "preset": "custom",
+      "base_map": "standard",
+      "lake_contours": true,
+      "zoom": 16,
+      "requested_bbox": [
+        35.14,
+        139.13,
+        35.142,
+        139.132
+      ],
+      "chunk_tiles": 1,
+      "tile_count": 2,
+      "tile_range": {
+        "start": [
+          58095,
+          25927
+        ],
+        "end": [
+          58096,
+          25927
+        ]
+      },
+      "chunk_count": 2,
+      "chunks": [
+        {
+          "name": "map_z16_x58095_y25927",
+          "png": "map_z16_x58095_y25927.png",
+          "start": [
+            58095,
+            25927
+          ],
+          "end": [
+            58095,
+            25927
+          ],
+          "tiles": 1,
+          "pixels": [
+            256,
+            256
+          ],
+          "bounds": {
+            "west": 139.1253662109375,
+            "east": 139.130859375,
+            "north": 35.142371137139904,
+            "south": 35.13787911963419
+          }
+        },
+        {
+          "name": "map_z16_x58096_y25927",
+          "png": "map_z16_x58096_y25927.png",
+          "start": [
+            58096,
+            25927
+          ],
+          "end": [
+            58096,
+            25927
+          ],
+          "tiles": 1,
+          "pixels": [
+            256,
+            256
+          ],
+          "bounds": {
+            "west": 139.130859375,
+            "east": 139.1363525390625,
+            "north": 35.142371137139904,
+            "south": 35.13787911963419
+          }
+        }
+      ],
+      "attribution": "国土地理院（地理院タイル）",
+      "base_source_url": "https://cyberjapandata.gsi.go.jp/xyz/std/{z}/{x}/{y}.png",
+      "base_source_information_url": "https://maps.gsi.go.jp/development/ichiran.html",
+      "overlay_source": "lake_contours",
+      "overlay_source_url": "https://cyberjapandata.gsi.go.jp/xyz/lake1/{z}/{x}/{y}.png",
+      "overlay_attribution": "国土地理院（地理院タイル：湖沼図）",
+      "overlay_source_information_url": "https://maps.gsi.go.jp/development/ichiran.html",
+      "build_generated_at_utc": "2026-01-01T00:00:00+00:00",
+      "complete": true,
+      "tile_summary": {
+        "requested": 2,
+        "direct_or_cached": 2,
+        "parent_fallback": 0,
+        "alternate_source": 0,
+        "optional_missing": 0,
+        "lowest_effective_zoom": null,
+        "reused_png_chunks": 0
+      }
+    },
+    "files": {
+      "map_overlays.kml": "caf8cb3f40a46759e60c3185cbf9a1280945c8f03241689b2bbd47cf2ad07c6c",
+      "map_z16_x58095_y25927.kml": "aafb85f536a237158be14c164aa710bac8c5184050a83567bbcf4a8d00c64dcc",
+      "map_z16_x58095_y25927.pgw": "629ef57a483918841478303961793cb1bb2c01d332ac75af995f53fc3f441157",
+      "map_z16_x58095_y25927.png": [
+        [
+          256,
+          256
+        ],
+        "RGB",
+        "59b6157a632c790f786bb0a1c12dd8490b9efecd2d75aa07422e396c88d659d0"
+      ],
+      "map_z16_x58096_y25927.kml": "cd0b275a0c7560ba5893f346b5ed5d4005b6d3fde9f32327bce3e8fb902134d5",
+      "map_z16_x58096_y25927.pgw": "b99b20848adcbbf851f4731ba9919011168dd0d372ab7848b35e3338cfe26bf3",
+      "map_z16_x58096_y25927.png": [
+        [
+          256,
+          256
+        ],
+        "RGB",
+        "d8a430db7d79bec0c2ecdbf1afa2695e8e861dd6c125d19ea41e28b5b6e0b165"
+      ]
+    },
+    "notice": "ae3f8019e94c1a1ded6a67fc83d53c05a0bc22e9057a01de7be9602b004c5408",
+    "urls": [
+      "https://cyberjapandata.gsi.go.jp/xyz/std/16/58095/25927.png",
+      "https://cyberjapandata.gsi.go.jp/xyz/lake1/16/58095/25927.png",
+      "https://cyberjapandata.gsi.go.jp/xyz/std/16/58096/25927.png",
+      "https://cyberjapandata.gsi.go.jp/xyz/lake1/16/58096/25927.png"
+    ]
+  },
+  {
+    "metadata": {
+      "schema_version": 2,
+      "preset": "custom",
+      "base_map": "aerial",
+      "lake_contours": false,
+      "zoom": 16,
+      "requested_bbox": [
+        35.14,
+        139.13,
+        35.142,
+        139.132
+      ],
+      "chunk_tiles": 1,
+      "tile_count": 2,
+      "tile_range": {
+        "start": [
+          58095,
+          25927
+        ],
+        "end": [
+          58096,
+          25927
+        ]
+      },
+      "chunk_count": 2,
+      "chunks": [
+        {
+          "name": "map_z16_x58095_y25927",
+          "png": "map_z16_x58095_y25927.png",
+          "start": [
+            58095,
+            25927
+          ],
+          "end": [
+            58095,
+            25927
+          ],
+          "tiles": 1,
+          "pixels": [
+            256,
+            256
+          ],
+          "bounds": {
+            "west": 139.1253662109375,
+            "east": 139.130859375,
+            "north": 35.142371137139904,
+            "south": 35.13787911963419
+          }
+        },
+        {
+          "name": "map_z16_x58096_y25927",
+          "png": "map_z16_x58096_y25927.png",
+          "start": [
+            58096,
+            25927
+          ],
+          "end": [
+            58096,
+            25927
+          ],
+          "tiles": 1,
+          "pixels": [
+            256,
+            256
+          ],
+          "bounds": {
+            "west": 139.130859375,
+            "east": 139.1363525390625,
+            "north": 35.142371137139904,
+            "south": 35.13787911963419
+          }
+        }
+      ],
+      "attribution": "地理院タイル（全国最新写真・シームレス） | 国土地理院",
+      "base_source_url": "https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/{z}/{x}/{y}.jpg",
+      "base_source_information_url": "https://maps.gsi.go.jp/development/ichiran.html",
+      "overlay_source": null,
+      "overlay_source_url": null,
+      "overlay_attribution": null,
+      "overlay_source_information_url": null,
+      "build_generated_at_utc": "2026-01-01T00:00:00+00:00",
+      "complete": true,
+      "tile_summary": {
+        "requested": 2,
+        "direct_or_cached": 2,
+        "parent_fallback": 0,
+        "alternate_source": 0,
+        "optional_missing": 0,
+        "lowest_effective_zoom": null,
+        "reused_png_chunks": 0
+      }
+    },
+    "files": {
+      "map_overlays.kml": "caf8cb3f40a46759e60c3185cbf9a1280945c8f03241689b2bbd47cf2ad07c6c",
+      "map_z16_x58095_y25927.kml": "aafb85f536a237158be14c164aa710bac8c5184050a83567bbcf4a8d00c64dcc",
+      "map_z16_x58095_y25927.pgw": "629ef57a483918841478303961793cb1bb2c01d332ac75af995f53fc3f441157",
+      "map_z16_x58095_y25927.png": [
+        [
+          256,
+          256
+        ],
+        "RGB",
+        "8d600648b06f07f73487fb6ad3630466e44b3133597f3a723c27b45229ede47f"
+      ],
+      "map_z16_x58096_y25927.kml": "cd0b275a0c7560ba5893f346b5ed5d4005b6d3fde9f32327bce3e8fb902134d5",
+      "map_z16_x58096_y25927.pgw": "b99b20848adcbbf851f4731ba9919011168dd0d372ab7848b35e3338cfe26bf3",
+      "map_z16_x58096_y25927.png": [
+        [
+          256,
+          256
+        ],
+        "RGB",
+        "a6d13cf60286915901540d75a0a8ce510f06e36690ca737ee88eccad958de93a"
+      ]
+    },
+    "notice": "40622ab61640905bf7ce82b04cc4275054cca2d4d7186a9bfbdde2d287f8b295",
+    "urls": [
+      "https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/16/58095/25927.jpg",
+      "https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/16/58096/25927.jpg"
+    ]
+  },
+  {
+    "metadata": {
+      "schema_version": 2,
+      "preset": "custom",
+      "base_map": "aerial",
+      "lake_contours": true,
+      "zoom": 17,
+      "requested_bbox": [
+        35.14,
+        139.13,
+        35.142,
+        139.132
+      ],
+      "chunk_tiles": 1,
+      "tile_count": 4,
+      "tile_range": {
+        "start": [
+          116191,
+          51854
+        ],
+        "end": [
+          116192,
+          51855
+        ]
+      },
+      "chunk_count": 4,
+      "chunks": [
+        {
+          "name": "map_z17_x116191_y51854",
+          "png": "map_z17_x116191_y51854.png",
+          "start": [
+            116191,
+            51854
+          ],
+          "end": [
+            116191,
+            51854
+          ],
+          "tiles": 1,
+          "pixels": [
+            256,
+            256
+          ],
+          "bounds": {
+            "west": 139.12811279296875,
+            "east": 139.130859375,
+            "north": 35.142371137139904,
+            "south": 35.14012515937233
+          }
+        },
+        {
+          "name": "map_z17_x116192_y51854",
+          "png": "map_z17_x116192_y51854.png",
+          "start": [
+            116192,
+            51854
+          ],
+          "end": [
+            116192,
+            51854
+          ],
+          "tiles": 1,
+          "pixels": [
+            256,
+            256
+          ],
+          "bounds": {
+            "west": 139.130859375,
+            "east": 139.13360595703125,
+            "north": 35.142371137139904,
+            "south": 35.14012515937233
+          }
+        },
+        {
+          "name": "map_z17_x116191_y51855",
+          "png": "map_z17_x116191_y51855.png",
+          "start": [
+            116191,
+            51855
+          ],
+          "end": [
+            116191,
+            51855
+          ],
+          "tiles": 1,
+          "pixels": [
+            256,
+            256
+          ],
+          "bounds": {
+            "west": 139.12811279296875,
+            "east": 139.130859375,
+            "north": 35.14012515937233,
+            "south": 35.13787911963419
+          }
+        },
+        {
+          "name": "map_z17_x116192_y51855",
+          "png": "map_z17_x116192_y51855.png",
+          "start": [
+            116192,
+            51855
+          ],
+          "end": [
+            116192,
+            51855
+          ],
+          "tiles": 1,
+          "pixels": [
+            256,
+            256
+          ],
+          "bounds": {
+            "west": 139.130859375,
+            "east": 139.13360595703125,
+            "north": 35.14012515937233,
+            "south": 35.13787911963419
+          }
+        }
+      ],
+      "attribution": "地理院タイル（全国最新写真・シームレス） | 国土地理院",
+      "base_source_url": "https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/{z}/{x}/{y}.jpg",
+      "base_source_information_url": "https://maps.gsi.go.jp/development/ichiran.html",
+      "overlay_source": "lake_contours",
+      "overlay_source_url": "https://cyberjapandata.gsi.go.jp/xyz/lake1/{z}/{x}/{y}.png",
+      "overlay_attribution": "国土地理院（地理院タイル：湖沼図）",
+      "overlay_source_information_url": "https://maps.gsi.go.jp/development/ichiran.html",
+      "build_generated_at_utc": "2026-01-01T00:00:00+00:00",
+      "complete": true,
+      "tile_summary": {
+        "requested": 4,
+        "direct_or_cached": 4,
+        "parent_fallback": 0,
+        "alternate_source": 0,
+        "optional_missing": 0,
+        "lowest_effective_zoom": null,
+        "reused_png_chunks": 0
+      }
+    },
+    "files": {
+      "map_overlays.kml": "f192b7b98689c98d0ddd5ef426269e107aee75cbcdabc9b6db2dbd154c4c79a4",
+      "map_z17_x116191_y51854.kml": "bd11856c3506c1929a5b6be5aaf72ea9b164d1d0eea9d223e6bda3fa87ee497b",
+      "map_z17_x116191_y51854.pgw": "8736d815aa3307e1fe0294e376dd52bda8d00f9a3f651ce2f2d20fc0b639cbac",
+      "map_z17_x116191_y51854.png": [
+        [
+          256,
+          256
+        ],
+        "RGB",
+        "dbf216489cede71cbb29f15aeb88ed2a07995685414e4c564612b2e86aac319d"
+      ],
+      "map_z17_x116191_y51855.kml": "fd0159a31994f4df95b237f358bb3295cc65911be361152d881086f8a644ff46",
+      "map_z17_x116191_y51855.pgw": "f5acb46a889a232fddb9da40d73c79ea9dddfc4112f606c4456891cadd46c6f4",
+      "map_z17_x116191_y51855.png": [
+        [
+          256,
+          256
+        ],
+        "RGB",
+        "bea3a83028fe40b67848035843d32e49f740922722a4a5249b4bb9d773b3df14"
+      ],
+      "map_z17_x116192_y51854.kml": "a8913a901120909bc4c9fdf36cfecf415ccb0b7ecce5128c3db2b43e941cf55b",
+      "map_z17_x116192_y51854.pgw": "8abf0de78599cc4db826b7930657e4f8df7a166892e0003fe209ee2f3f582be6",
+      "map_z17_x116192_y51854.png": [
+        [
+          256,
+          256
+        ],
+        "RGB",
+        "b9c7b70cd863930854016300f2c8f8187153efef3bef13a54e9faac2c4926f3c"
+      ],
+      "map_z17_x116192_y51855.kml": "3b290c6a853c975d6e892c2584a86a23690dbcc818a4883022e1a89c718d6e99",
+      "map_z17_x116192_y51855.pgw": "d9645b1ba799b2cc9d1bc1006624131b66e9f1632e603da475066a4665ab4f34",
+      "map_z17_x116192_y51855.png": [
+        [
+          256,
+          256
+        ],
+        "RGB",
+        "944763cd9b4bcbbc24e8e02cbfa0362c1038c0015af0afefde33f9e5712f629f"
+      ]
+    },
+    "notice": "b70502316638670b5ff530edc53c08b8495f397eec4cda8c4e4bcf808b2a4ea9",
+    "urls": [
+      "https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/17/116191/51854.jpg",
+      "https://cyberjapandata.gsi.go.jp/xyz/lake1/17/116191/51854.png",
+      "https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/17/116192/51854.jpg",
+      "https://cyberjapandata.gsi.go.jp/xyz/lake1/17/116192/51854.png",
+      "https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/17/116191/51855.jpg",
+      "https://cyberjapandata.gsi.go.jp/xyz/lake1/17/116191/51855.png",
+      "https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/17/116192/51855.jpg",
+      "https://cyberjapandata.gsi.go.jp/xyz/lake1/17/116192/51855.png"
+    ]
+  },
+  {
+    "metadata": {
+      "schema_version": 2,
+      "preset": "custom",
+      "base_map": "usgs_topo",
+      "lake_contours": false,
+      "zoom": 17,
+      "requested_bbox": [
+        24.88,
+        -80.73,
+        24.882,
+        -80.728
+      ],
+      "chunk_tiles": 1,
+      "tile_count": 2,
+      "tile_range": {
+        "start": [
+          36143,
+          56177
+        ],
+        "end": [
+          36143,
+          56178
+        ]
+      },
+      "chunk_count": 2,
+      "chunks": [
+        {
+          "name": "map_z17_x36143_y56177",
+          "png": "map_z17_x36143_y56177.png",
+          "start": [
+            36143,
+            56177
+          ],
+          "end": [
+            36143,
+            56177
+          ],
+          "tiles": 1,
+          "pixels": [
+            256,
+            256
+          ],
+          "bounds": {
+            "west": -80.73028564453125,
+            "east": -80.7275390625,
+            "north": 24.88394492118177,
+            "south": 24.88145330131797
+          }
+        },
+        {
+          "name": "map_z17_x36143_y56178",
+          "png": "map_z17_x36143_y56178.png",
+          "start": [
+            36143,
+            56178
+          ],
+          "end": [
+            36143,
+            56178
+          ],
+          "tiles": 1,
+          "pixels": [
+            256,
+            256
+          ],
+          "bounds": {
+            "west": -80.73028564453125,
+            "east": -80.7275390625,
+            "north": 24.88145330131797,
+            "south": 24.87896163119999
+          }
+        }
+      ],
+      "attribution": "USGS The National Map: National Boundaries Dataset, 3DEP Elevation Program, Geographic Names Information System, National Hydrography Dataset, National Land Cover Database, National Structures Dataset, and National Transportation Dataset; USGS Global Ecosystems; U.S. Census Bureau TIGER/Line data; USFS Road data; Natural Earth Data; U.S. Department of State HIU; NOAA National Centers for Environmental Information.",
+      "base_source_url": "https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}",
+      "base_source_information_url": "https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer",
+      "overlay_source": null,
+      "overlay_source_url": null,
+      "overlay_attribution": null,
+      "overlay_source_information_url": null,
+      "build_generated_at_utc": "2026-01-01T00:00:00+00:00",
+      "complete": true,
+      "tile_summary": {
+        "requested": 2,
+        "direct_or_cached": 2,
+        "parent_fallback": 0,
+        "alternate_source": 0,
+        "optional_missing": 0,
+        "lowest_effective_zoom": null,
+        "reused_png_chunks": 0
+      }
+    },
+    "files": {
+      "map_overlays.kml": "d1ff127298c2fe1ed67704d547c53533ce7dd088c3f39c610693d132a0973013",
+      "map_z17_x36143_y56177.kml": "c2d288dc117fe901731bba2b31dc5ab42e9f6537eb61c84728bfb752be1cc547",
+      "map_z17_x36143_y56177.pgw": "2668aad8b835f42e914c086112ce3dce8c71e812b5c22d7642a340950584360e",
+      "map_z17_x36143_y56177.png": [
+        [
+          256,
+          256
+        ],
+        "RGB",
+        "f4c860c6686b739375262f18fbc2dc6fc87dacb73eb01c1cdc530f2823e82877"
+      ],
+      "map_z17_x36143_y56178.kml": "b2cabcec5c03d4c36f859a6f5c9b7321839556ceef4b6f9937abd8b9a0588911",
+      "map_z17_x36143_y56178.pgw": "3271c837cf743f7b852c8b74bc1ec0ec8b603ed12a8352004f3f430d139878e0",
+      "map_z17_x36143_y56178.png": [
+        [
+          256,
+          256
+        ],
+        "RGB",
+        "739efd3fe764f0a331402d9e716cfb7000fa11cc49160ccd2ca90b02917e125e"
+      ]
+    },
+    "notice": "39ace48a6ef3d095cdde568ac8487a0152c6be5202992e286d859bbf700d0118",
+    "urls": [
+      "https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/17/56177/36143",
+      "https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/17/56178/36143"
+    ]
+  },
+  {
+    "metadata": {
+      "schema_version": 2,
+      "preset": "custom",
+      "base_map": "usgs_imagery",
+      "lake_contours": false,
+      "zoom": 16,
+      "requested_bbox": [
+        24.88,
+        -80.73,
+        24.882,
+        -80.728
+      ],
+      "chunk_tiles": 1,
+      "tile_count": 2,
+      "tile_range": {
+        "start": [
+          18071,
+          28088
+        ],
+        "end": [
+          18071,
+          28089
+        ]
+      },
+      "chunk_count": 2,
+      "chunks": [
+        {
+          "name": "map_z16_x18071_y28088",
+          "png": "map_z16_x18071_y28088.png",
+          "start": [
+            18071,
+            28088
+          ],
+          "end": [
+            18071,
+            28088
+          ],
+          "tiles": 1,
+          "pixels": [
+            256,
+            256
+          ],
+          "bounds": {
+            "west": -80.7330322265625,
+            "east": -80.7275390625,
+            "north": 24.886436490787702,
+            "south": 24.88145330131797
+          }
+        },
+        {
+          "name": "map_z16_x18071_y28089",
+          "png": "map_z16_x18071_y28089.png",
+          "start": [
+            18071,
+            28089
+          ],
+          "end": [
+            18071,
+            28089
+          ],
+          "tiles": 1,
+          "pixels": [
+            256,
+            256
+          ],
+          "bounds": {
+            "west": -80.7330322265625,
+            "east": -80.7275390625,
+            "north": 24.88145330131797,
+            "south": 24.876469910831524
+          }
+        }
+      ],
+      "attribution": "USDA, USGS The National Map: Orthoimagery",
+      "base_source_url": "https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}",
+      "base_source_information_url": "https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer",
+      "overlay_source": null,
+      "overlay_source_url": null,
+      "overlay_attribution": null,
+      "overlay_source_information_url": null,
+      "build_generated_at_utc": "2026-01-01T00:00:00+00:00",
+      "complete": true,
+      "tile_summary": {
+        "requested": 2,
+        "direct_or_cached": 2,
+        "parent_fallback": 0,
+        "alternate_source": 0,
+        "optional_missing": 0,
+        "lowest_effective_zoom": null,
+        "reused_png_chunks": 0
+      }
+    },
+    "files": {
+      "map_overlays.kml": "9a26b8959430645730bb04f752b66b3bb4953c1de8b75b0f424f78778fb26a0a",
+      "map_z16_x18071_y28088.kml": "ff32d800dac5c78022673bb174c027982643359769d6927060556138fecc12ce",
+      "map_z16_x18071_y28088.pgw": "293a06c5c7410a4c1d2207bda6a7048a05c9e379e790812f381fb223b29db5d9",
+      "map_z16_x18071_y28088.png": [
+        [
+          256,
+          256
+        ],
+        "RGB",
+        "6809a215c253e6fbebc438a820accb03d965e6fddd6d2c04ee1ada7cbb1705e1"
+      ],
+      "map_z16_x18071_y28089.kml": "ae3e4e4ed507de143b18b80fb2477ba51abff8069df237fb1b8e647a9e038532",
+      "map_z16_x18071_y28089.pgw": "e9db1129d353d5af8dc7b6322577115ec0e652eef3413829be8fa2c182751c63",
+      "map_z16_x18071_y28089.png": [
+        [
+          256,
+          256
+        ],
+        "RGB",
+        "d0423834eb0b20c97e09304ca8839ad3b6fd3cc5f11147cb27e7c46e20a1f46e"
+      ]
+    },
+    "notice": "064721dca9197d3a1938674ea989fbc3174e3d4ab6262251bf50f24b04afceaf",
+    "urls": [
+      "https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/16/28088/18071",
+      "https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/16/28089/18071"
+    ]
+  },
+  {
+    "metadata": {
+      "schema_version": 2,
+      "preset": "custom",
+      "base_map": "cbmt",
+      "lake_contours": false,
+      "zoom": 16,
+      "requested_bbox": [
+        50.214,
+        -96.158,
+        50.216,
+        -96.156
+      ],
+      "chunk_tiles": 1,
+      "tile_count": 4,
+      "tile_range": {
+        "start": [
+          15262,
+          22164
+        ],
+        "end": [
+          15263,
+          22165
+        ]
+      },
+      "chunk_count": 4,
+      "chunks": [
+        {
+          "name": "map_z16_x15262_y22164",
+          "png": "map_z16_x15262_y22164.png",
+          "start": [
+            15262,
+            22164
+          ],
+          "end": [
+            15262,
+            22164
+          ],
+          "tiles": 1,
+          "pixels": [
+            256,
+            256
+          ],
+          "bounds": {
+            "west": -96.163330078125,
+            "east": -96.1578369140625,
+            "north": 50.219094620447464,
+            "south": 50.215579670037265
+          }
+        },
+        {
+          "name": "map_z16_x15263_y22164",
+          "png": "map_z16_x15263_y22164.png",
+          "start": [
+            15263,
+            22164
+          ],
+          "end": [
+            15263,
+            22164
+          ],
+          "tiles": 1,
+          "pixels": [
+            256,
+            256
+          ],
+          "bounds": {
+            "west": -96.1578369140625,
+            "east": -96.15234375,
+            "north": 50.219094620447464,
+            "south": 50.215579670037265
+          }
+        },
+        {
+          "name": "map_z16_x15262_y22165",
+          "png": "map_z16_x15262_y22165.png",
+          "start": [
+            15262,
+            22165
+          ],
+          "end": [
+            15262,
+            22165
+          ],
+          "tiles": 1,
+          "pixels": [
+            256,
+            256
+          ],
+          "bounds": {
+            "west": -96.163330078125,
+            "east": -96.1578369140625,
+            "north": 50.215579670037265,
+            "south": 50.21206446065373
+          }
+        },
+        {
+          "name": "map_z16_x15263_y22165",
+          "png": "map_z16_x15263_y22165.png",
+          "start": [
+            15263,
+            22165
+          ],
+          "end": [
+            15263,
+            22165
+          ],
+          "tiles": 1,
+          "pixels": [
+            256,
+            256
+          ],
+          "bounds": {
+            "west": -96.1578369140625,
+            "east": -96.15234375,
+            "north": 50.215579670037265,
+            "south": 50.21206446065373
+          }
+        }
+      ],
+      "attribution": "Natural Resources Canada | Contains information licensed under the Open Government Licence – Canada.",
+      "base_source_url": "https://maps.geogratis.gc.ca/wms/CBMT",
+      "base_source_information_url": "https://open.canada.ca/data/en/dataset/296de17c-001c-4435-8f9a-f5acab632e85",
+      "overlay_source": null,
+      "overlay_source_url": null,
+      "overlay_attribution": null,
+      "overlay_source_information_url": null,
+      "build_generated_at_utc": "2026-01-01T00:00:00+00:00",
+      "complete": true,
+      "tile_summary": {
+        "requested": 4,
+        "direct_or_cached": 4,
+        "parent_fallback": 0,
+        "alternate_source": 0,
+        "optional_missing": 0,
+        "lowest_effective_zoom": null,
+        "reused_png_chunks": 0
+      }
+    },
+    "files": {
+      "map_overlays.kml": "c72b643dddaeb15664a65472ed198c13b4ffc7bc5604b85bd69f77bcd3fcea01",
+      "map_z16_x15262_y22164.kml": "3ed752ba19d6acccc1a9c17924feb21cfe21dc30f8857239b53605cdb04c1b83",
+      "map_z16_x15262_y22164.pgw": "e372804759e6228141a183a18e88941d5653dca4fa7b8adc4befc301580d91bb",
+      "map_z16_x15262_y22164.png": [
+        [
+          256,
+          256
+        ],
+        "RGB",
+        "9175acf8a7dfefd03a3bfb4553b08e3f0e0b53c0e7143257f37ce77aa2d0a042"
+      ],
+      "map_z16_x15262_y22165.kml": "1fe4014db133907a4af33353afee98b8047affe6be6de5fffbac0c28427f1ec5",
+      "map_z16_x15262_y22165.pgw": "0e0a4d66973078936dbbca0f01b43011e0e4289619c2fd20eb1d0d942e799248",
+      "map_z16_x15262_y22165.png": [
+        [
+          256,
+          256
+        ],
+        "RGB",
+        "5eb04bd7bafb21b6176b74060ab7068e4d834b0a054e5b78c561b83b34a0e1dd"
+      ],
+      "map_z16_x15263_y22164.kml": "16ed6bdeeb024435d132cb9cc57fe90eea6eea18ef710b4ac8274738c3f3f1d8",
+      "map_z16_x15263_y22164.pgw": "104cb5ebfc370d15a88496fbe864d6df2ad552852ca71d437d8cd95788a2e324",
+      "map_z16_x15263_y22164.png": [
+        [
+          256,
+          256
+        ],
+        "RGB",
+        "d898b438920fb39c7024a3a54d8110acc968d4147f24a704945a18b02cd7f0de"
+      ],
+      "map_z16_x15263_y22165.kml": "9e06ca05f662289d0c8ebc182af1d55278c7b296fe6e71037a96d855d511c2f7",
+      "map_z16_x15263_y22165.pgw": "563375a154154fbc3e56552339309aa25bb527418151c0ebd0560441a93f6cda",
+      "map_z16_x15263_y22165.png": [
+        [
+          256,
+          256
+        ],
+        "RGB",
+        "88a5da8233fb3b71bac8160aa4d6d8764195b7b641dc068b82037420d59a06c2"
+      ]
+    },
+    "notice": "700428702fd198d86a467959ebcb2f121a75f2bd232650eaa39b33cf7ade76c8",
+    "urls": [
+      "https://maps.geogratis.gc.ca/wms/CBMT?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&LAYERS=CBMT&STYLES=&SRS=EPSG%3A3857&BBOX=-10704852.937282365%2C6483694.487261791%2C-10704241.441056082%2C6484305.983488072&WIDTH=256&HEIGHT=256&FORMAT=image%2Fpng&TRANSPARENT=FALSE",
+      "https://maps.geogratis.gc.ca/wms/CBMT?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&LAYERS=CBMT&STYLES=&SRS=EPSG%3A3857&BBOX=-10704241.441056082%2C6483694.487261791%2C-10703629.944829801%2C6484305.983488072&WIDTH=256&HEIGHT=256&FORMAT=image%2Fpng&TRANSPARENT=FALSE",
+      "https://maps.geogratis.gc.ca/wms/CBMT?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&LAYERS=CBMT&STYLES=&SRS=EPSG%3A3857&BBOX=-10704852.937282365%2C6483082.991035510%2C-10704241.441056082%2C6483694.487261791&WIDTH=256&HEIGHT=256&FORMAT=image%2Fpng&TRANSPARENT=FALSE",
+      "https://maps.geogratis.gc.ca/wms/CBMT?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&LAYERS=CBMT&STYLES=&SRS=EPSG%3A3857&BBOX=-10704241.441056082%2C6483082.991035510%2C-10703629.944829801%2C6483694.487261791&WIDTH=256&HEIGHT=256&FORMAT=image%2Fpng&TRANSPARENT=FALSE"
+    ]
+  },
+  {
+    "metadata": {
+      "schema_version": 2,
+      "preset": "custom",
+      "base_map": "cbmt",
+      "lake_contours": true,
+      "zoom": 16,
+      "requested_bbox": [
+        50.214,
+        -96.158,
+        50.216,
+        -96.156
+      ],
+      "chunk_tiles": 1,
+      "tile_count": 4,
+      "tile_range": {
+        "start": [
+          15262,
+          22164
+        ],
+        "end": [
+          15263,
+          22165
+        ]
+      },
+      "chunk_count": 4,
+      "chunks": [
+        {
+          "name": "map_z16_x15262_y22164",
+          "png": "map_z16_x15262_y22164.png",
+          "start": [
+            15262,
+            22164
+          ],
+          "end": [
+            15262,
+            22164
+          ],
+          "tiles": 1,
+          "pixels": [
+            256,
+            256
+          ],
+          "bounds": {
+            "west": -96.163330078125,
+            "east": -96.1578369140625,
+            "north": 50.219094620447464,
+            "south": 50.215579670037265
+          }
+        },
+        {
+          "name": "map_z16_x15263_y22164",
+          "png": "map_z16_x15263_y22164.png",
+          "start": [
+            15263,
+            22164
+          ],
+          "end": [
+            15263,
+            22164
+          ],
+          "tiles": 1,
+          "pixels": [
+            256,
+            256
+          ],
+          "bounds": {
+            "west": -96.1578369140625,
+            "east": -96.15234375,
+            "north": 50.219094620447464,
+            "south": 50.215579670037265
+          }
+        },
+        {
+          "name": "map_z16_x15262_y22165",
+          "png": "map_z16_x15262_y22165.png",
+          "start": [
+            15262,
+            22165
+          ],
+          "end": [
+            15262,
+            22165
+          ],
+          "tiles": 1,
+          "pixels": [
+            256,
+            256
+          ],
+          "bounds": {
+            "west": -96.163330078125,
+            "east": -96.1578369140625,
+            "north": 50.215579670037265,
+            "south": 50.21206446065373
+          }
+        },
+        {
+          "name": "map_z16_x15263_y22165",
+          "png": "map_z16_x15263_y22165.png",
+          "start": [
+            15263,
+            22165
+          ],
+          "end": [
+            15263,
+            22165
+          ],
+          "tiles": 1,
+          "pixels": [
+            256,
+            256
+          ],
+          "bounds": {
+            "west": -96.1578369140625,
+            "east": -96.15234375,
+            "north": 50.215579670037265,
+            "south": 50.21206446065373
+          }
+        }
+      ],
+      "attribution": "Natural Resources Canada | Contains information licensed under the Open Government Licence – Canada.",
+      "base_source_url": "https://maps.geogratis.gc.ca/wms/CBMT",
+      "base_source_information_url": "https://open.canada.ca/data/en/dataset/296de17c-001c-4435-8f9a-f5acab632e85",
+      "overlay_source": "manitoba_contours",
+      "overlay_source_url": "https://tiles.arcgis.com/tiles/mMUesHYPkXjaFGfS/arcgis/rest/services/Manitoba_Waterbody_Contours_VectorTile/VectorTileServer/tile/{z}/{y}/{x}.pbf",
+      "overlay_attribution": "Contains information from the Government of Manitoba, licensed under the OpenMB Information and Data Use License (Manitoba.ca/OpenMB)",
+      "overlay_source_information_url": "https://open.canada.ca/data/en/dataset/2ad8ae90-3476-be20-0df0-ff2b540deeed",
+      "build_generated_at_utc": "2026-01-01T00:00:00+00:00",
+      "complete": true,
+      "tile_summary": {
+        "requested": 4,
+        "direct_or_cached": 4,
+        "parent_fallback": 0,
+        "alternate_source": 0,
+        "optional_missing": 0,
+        "lowest_effective_zoom": null,
+        "reused_png_chunks": 0
+      }
+    },
+    "files": {
+      "map_overlays.kml": "c72b643dddaeb15664a65472ed198c13b4ffc7bc5604b85bd69f77bcd3fcea01",
+      "map_z16_x15262_y22164.kml": "3ed752ba19d6acccc1a9c17924feb21cfe21dc30f8857239b53605cdb04c1b83",
+      "map_z16_x15262_y22164.pgw": "e372804759e6228141a183a18e88941d5653dca4fa7b8adc4befc301580d91bb",
+      "map_z16_x15262_y22164.png": [
+        [
+          256,
+          256
+        ],
+        "RGB",
+        "c7a8bad026c40ecfaa9c003861737e892c6f6ea8987e1fa1a4c6a674cbaa291a"
+      ],
+      "map_z16_x15262_y22165.kml": "1fe4014db133907a4af33353afee98b8047affe6be6de5fffbac0c28427f1ec5",
+      "map_z16_x15262_y22165.pgw": "0e0a4d66973078936dbbca0f01b43011e0e4289619c2fd20eb1d0d942e799248",
+      "map_z16_x15262_y22165.png": [
+        [
+          256,
+          256
+        ],
+        "RGB",
+        "c936920d3a2172549b81393367c473847c1c0e48f114e820099b4def660753a2"
+      ],
+      "map_z16_x15263_y22164.kml": "16ed6bdeeb024435d132cb9cc57fe90eea6eea18ef710b4ac8274738c3f3f1d8",
+      "map_z16_x15263_y22164.pgw": "104cb5ebfc370d15a88496fbe864d6df2ad552852ca71d437d8cd95788a2e324",
+      "map_z16_x15263_y22164.png": [
+        [
+          256,
+          256
+        ],
+        "RGB",
+        "dd735508197e55ece5ce59684bab47a997f2d2cc8c152961d5de81376624c656"
+      ],
+      "map_z16_x15263_y22165.kml": "9e06ca05f662289d0c8ebc182af1d55278c7b296fe6e71037a96d855d511c2f7",
+      "map_z16_x15263_y22165.pgw": "563375a154154fbc3e56552339309aa25bb527418151c0ebd0560441a93f6cda",
+      "map_z16_x15263_y22165.png": [
+        [
+          256,
+          256
+        ],
+        "RGB",
+        "e65b3a84d866aa3edf5641445290f746a88a6f186bfcffef8dc98fd698eb7c39"
+      ]
+    },
+    "notice": "85f5dc9aa83013224b35c12ed40b5cb113047e97cea3e104d087aef3331accef",
+    "urls": [
+      "https://maps.geogratis.gc.ca/wms/CBMT?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&LAYERS=CBMT&STYLES=&SRS=EPSG%3A3857&BBOX=-10704852.937282365%2C6483694.487261791%2C-10704241.441056082%2C6484305.983488072&WIDTH=256&HEIGHT=256&FORMAT=image%2Fpng&TRANSPARENT=FALSE",
+      "https://tiles.arcgis.com/tiles/mMUesHYPkXjaFGfS/arcgis/rest/services/Manitoba_Waterbody_Contours_VectorTile/VectorTileServer/tile/16/22164/15262.pbf",
+      "https://maps.geogratis.gc.ca/wms/CBMT?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&LAYERS=CBMT&STYLES=&SRS=EPSG%3A3857&BBOX=-10704241.441056082%2C6483694.487261791%2C-10703629.944829801%2C6484305.983488072&WIDTH=256&HEIGHT=256&FORMAT=image%2Fpng&TRANSPARENT=FALSE",
+      "https://tiles.arcgis.com/tiles/mMUesHYPkXjaFGfS/arcgis/rest/services/Manitoba_Waterbody_Contours_VectorTile/VectorTileServer/tile/16/22164/15263.pbf",
+      "https://maps.geogratis.gc.ca/wms/CBMT?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&LAYERS=CBMT&STYLES=&SRS=EPSG%3A3857&BBOX=-10704852.937282365%2C6483082.991035510%2C-10704241.441056082%2C6483694.487261791&WIDTH=256&HEIGHT=256&FORMAT=image%2Fpng&TRANSPARENT=FALSE",
+      "https://tiles.arcgis.com/tiles/mMUesHYPkXjaFGfS/arcgis/rest/services/Manitoba_Waterbody_Contours_VectorTile/VectorTileServer/tile/16/22165/15262.pbf",
+      "https://maps.geogratis.gc.ca/wms/CBMT?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&LAYERS=CBMT&STYLES=&SRS=EPSG%3A3857&BBOX=-10704241.441056082%2C6483082.991035510%2C-10703629.944829801%2C6483694.487261791&WIDTH=256&HEIGHT=256&FORMAT=image%2Fpng&TRANSPARENT=FALSE",
+      "https://tiles.arcgis.com/tiles/mMUesHYPkXjaFGfS/arcgis/rest/services/Manitoba_Waterbody_Contours_VectorTile/VectorTileServer/tile/16/22165/15263.pbf"
+    ]
+  },
+  {
+    "metadata": {
+      "schema_version": 2,
+      "preset": "custom",
+      "base_map": "ca_satellite",
+      "lake_contours": false,
+      "zoom": 17,
+      "requested_bbox": [
+        50.214,
+        -96.158,
+        50.216,
+        -96.156
+      ],
+      "chunk_tiles": 1,
+      "tile_count": 4,
+      "tile_range": {
+        "start": [
+          30525,
+          44329
+        ],
+        "end": [
+          30526,
+          44330
+        ]
+      },
+      "chunk_count": 4,
+      "chunks": [
+        {
+          "name": "map_z17_x30525_y44329",
+          "png": "map_z17_x30525_y44329.png",
+          "start": [
+            30525,
+            44329
+          ],
+          "end": [
+            30525,
+            44329
+          ],
+          "tiles": 1,
+          "pixels": [
+            256,
+            256
+          ],
+          "bounds": {
+            "west": -96.16058349609375,
+            "east": -96.1578369140625,
+            "north": 50.217337177613665,
+            "south": 50.215579670037265
+          }
+        },
+        {
+          "name": "map_z17_x30526_y44329",
+          "png": "map_z17_x30526_y44329.png",
+          "start": [
+            30526,
+            44329
+          ],
+          "end": [
+            30526,
+            44329
+          ],
+          "tiles": 1,
+          "pixels": [
+            256,
+            256
+          ],
+          "bounds": {
+            "west": -96.1578369140625,
+            "east": -96.15509033203125,
+            "north": 50.217337177613665,
+            "south": 50.215579670037265
+          }
+        },
+        {
+          "name": "map_z17_x30525_y44330",
+          "png": "map_z17_x30525_y44330.png",
+          "start": [
+            30525,
+            44330
+          ],
+          "end": [
+            30525,
+            44330
+          ],
+          "tiles": 1,
+          "pixels": [
+            256,
+            256
+          ],
+          "bounds": {
+            "west": -96.16058349609375,
+            "east": -96.1578369140625,
+            "north": 50.215579670037265,
+            "south": 50.213822097717525
+          }
+        },
+        {
+          "name": "map_z17_x30526_y44330",
+          "png": "map_z17_x30526_y44330.png",
+          "start": [
+            30526,
+            44330
+          ],
+          "end": [
+            30526,
+            44330
+          ],
+          "tiles": 1,
+          "pixels": [
+            256,
+            256
+          ],
+          "bounds": {
+            "west": -96.1578369140625,
+            "east": -96.15509033203125,
+            "north": 50.215579670037265,
+            "south": 50.213822097717525
+          }
+        }
+      ],
+      "attribution": "EOxCloudless https://cloudless.eox.at by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016)",
+      "base_source_url": "https://tiles.maps.eox.at/wms",
+      "base_source_information_url": "https://cloudless.eox.at/documentation/faq",
+      "overlay_source": null,
+      "overlay_source_url": null,
+      "overlay_attribution": null,
+      "overlay_source_information_url": null,
+      "build_generated_at_utc": "2026-01-01T00:00:00+00:00",
+      "complete": true,
+      "tile_summary": {
+        "requested": 4,
+        "direct_or_cached": 0,
+        "parent_fallback": 4,
+        "alternate_source": 0,
+        "optional_missing": 0,
+        "lowest_effective_zoom": 14,
+        "reused_png_chunks": 0
+      }
+    },
+    "files": {
+      "map_overlays.kml": "8a6ff6390b9bd607316797d8cac56f2829854630da91afb8aaaa3581442d951b",
+      "map_z17_x30525_y44329.kml": "c1a6cb2be7cef5e96924d240d609ebffb23548f707a23c1ccf69d672a8004c45",
+      "map_z17_x30525_y44329.pgw": "458ba2f506b9e5f98ae86ea782c2601c37af1d5061dc4115c28afeb6e4ccb8e5",
+      "map_z17_x30525_y44329.png": [
+        [
+          256,
+          256
+        ],
+        "RGB",
+        "be70b09032f2736a686fae16b0077d69a040d6b6ea4aebf65e6625e7f52f7371"
+      ],
+      "map_z17_x30525_y44330.kml": "02c041f9e005f9102c27e0f024125de91f1c3c45356fc05fdad8e7a683787223",
+      "map_z17_x30525_y44330.pgw": "2804767cfabfb69f0e0f055994573dcb25954df032e73ef20ef78c80f23e0a3e",
+      "map_z17_x30525_y44330.png": [
+        [
+          256,
+          256
+        ],
+        "RGB",
+        "0e599b92e289f40e6805d35148db681469caee0900dda832e2e3cc7c820aedaf"
+      ],
+      "map_z17_x30526_y44329.kml": "2e93acd742f728651e864fa6f7d99015e4888442adb98fdba25e7dd380aad9aa",
+      "map_z17_x30526_y44329.pgw": "f0b53cf1eba23876f39d24b0fa4bde7b7e95924b03ac8712fa3574e5a7ab4168",
+      "map_z17_x30526_y44329.png": [
+        [
+          256,
+          256
+        ],
+        "RGB",
+        "0d74b36b1d6af36a5aaa152198b456ab7ebfc73dd7362af4ada499a74a31546c"
+      ],
+      "map_z17_x30526_y44330.kml": "0b37ec6b83d31b93fb484f942d684a5c11469695ad89b2fa2610551911b65b57",
+      "map_z17_x30526_y44330.pgw": "3c3e28089be1b5fabdb96d24fd15f41507d211246f6bd406314c288807353a42",
+      "map_z17_x30526_y44330.png": [
+        [
+          256,
+          256
+        ],
+        "RGB",
+        "ababc3d12eab1b78db31f2b9f5c0b620aee528125333987a3be35ec83a7a97d2"
+      ]
+    },
+    "notice": "661f833f49f3b4b26f7f64a7ad00a216f958d5b85f2080d83286952b40080e6a",
+    "urls": [
+      "https://tiles.maps.eox.at/wms?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&LAYERS=s2cloudless_3857&STYLES=&SRS=EPSG%3A3857&BBOX=-10706075.929734927%2C6481859.998582946%2C-10703629.944829801%2C6484305.983488072&WIDTH=256&HEIGHT=256&FORMAT=image%2Fjpeg&TRANSPARENT=FALSE"
+    ]
+  },
+  {
+    "metadata": {
+      "schema_version": 2,
+      "preset": "custom",
+      "base_map": "ca_satellite",
+      "lake_contours": true,
+      "zoom": 17,
+      "requested_bbox": [
+        50.214,
+        -96.158,
+        50.216,
+        -96.156
+      ],
+      "chunk_tiles": 1,
+      "tile_count": 4,
+      "tile_range": {
+        "start": [
+          30525,
+          44329
+        ],
+        "end": [
+          30526,
+          44330
+        ]
+      },
+      "chunk_count": 4,
+      "chunks": [
+        {
+          "name": "map_z17_x30525_y44329",
+          "png": "map_z17_x30525_y44329.png",
+          "start": [
+            30525,
+            44329
+          ],
+          "end": [
+            30525,
+            44329
+          ],
+          "tiles": 1,
+          "pixels": [
+            256,
+            256
+          ],
+          "bounds": {
+            "west": -96.16058349609375,
+            "east": -96.1578369140625,
+            "north": 50.217337177613665,
+            "south": 50.215579670037265
+          }
+        },
+        {
+          "name": "map_z17_x30526_y44329",
+          "png": "map_z17_x30526_y44329.png",
+          "start": [
+            30526,
+            44329
+          ],
+          "end": [
+            30526,
+            44329
+          ],
+          "tiles": 1,
+          "pixels": [
+            256,
+            256
+          ],
+          "bounds": {
+            "west": -96.1578369140625,
+            "east": -96.15509033203125,
+            "north": 50.217337177613665,
+            "south": 50.215579670037265
+          }
+        },
+        {
+          "name": "map_z17_x30525_y44330",
+          "png": "map_z17_x30525_y44330.png",
+          "start": [
+            30525,
+            44330
+          ],
+          "end": [
+            30525,
+            44330
+          ],
+          "tiles": 1,
+          "pixels": [
+            256,
+            256
+          ],
+          "bounds": {
+            "west": -96.16058349609375,
+            "east": -96.1578369140625,
+            "north": 50.215579670037265,
+            "south": 50.213822097717525
+          }
+        },
+        {
+          "name": "map_z17_x30526_y44330",
+          "png": "map_z17_x30526_y44330.png",
+          "start": [
+            30526,
+            44330
+          ],
+          "end": [
+            30526,
+            44330
+          ],
+          "tiles": 1,
+          "pixels": [
+            256,
+            256
+          ],
+          "bounds": {
+            "west": -96.1578369140625,
+            "east": -96.15509033203125,
+            "north": 50.215579670037265,
+            "south": 50.213822097717525
+          }
+        }
+      ],
+      "attribution": "EOxCloudless https://cloudless.eox.at by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016)",
+      "base_source_url": "https://tiles.maps.eox.at/wms",
+      "base_source_information_url": "https://cloudless.eox.at/documentation/faq",
+      "overlay_source": "manitoba_contours",
+      "overlay_source_url": "https://tiles.arcgis.com/tiles/mMUesHYPkXjaFGfS/arcgis/rest/services/Manitoba_Waterbody_Contours_VectorTile/VectorTileServer/tile/{z}/{y}/{x}.pbf",
+      "overlay_attribution": "Contains information from the Government of Manitoba, licensed under the OpenMB Information and Data Use License (Manitoba.ca/OpenMB)",
+      "overlay_source_information_url": "https://open.canada.ca/data/en/dataset/2ad8ae90-3476-be20-0df0-ff2b540deeed",
+      "build_generated_at_utc": "2026-01-01T00:00:00+00:00",
+      "complete": true,
+      "tile_summary": {
+        "requested": 4,
+        "direct_or_cached": 0,
+        "parent_fallback": 4,
+        "alternate_source": 0,
+        "optional_missing": 0,
+        "lowest_effective_zoom": 14,
+        "reused_png_chunks": 0
+      }
+    },
+    "files": {
+      "map_overlays.kml": "8a6ff6390b9bd607316797d8cac56f2829854630da91afb8aaaa3581442d951b",
+      "map_z17_x30525_y44329.kml": "c1a6cb2be7cef5e96924d240d609ebffb23548f707a23c1ccf69d672a8004c45",
+      "map_z17_x30525_y44329.pgw": "458ba2f506b9e5f98ae86ea782c2601c37af1d5061dc4115c28afeb6e4ccb8e5",
+      "map_z17_x30525_y44329.png": [
+        [
+          256,
+          256
+        ],
+        "RGB",
+        "ddf6acc5f8404a9535e7303b9dbf9766aaff737f1a3164f99e5aa5f13dc15eb5"
+      ],
+      "map_z17_x30525_y44330.kml": "02c041f9e005f9102c27e0f024125de91f1c3c45356fc05fdad8e7a683787223",
+      "map_z17_x30525_y44330.pgw": "2804767cfabfb69f0e0f055994573dcb25954df032e73ef20ef78c80f23e0a3e",
+      "map_z17_x30525_y44330.png": [
+        [
+          256,
+          256
+        ],
+        "RGB",
+        "8ef5c240b9663e81bab990bf4972ec4ccb6ece4ad4a5beedb9a2be804902c5e7"
+      ],
+      "map_z17_x30526_y44329.kml": "2e93acd742f728651e864fa6f7d99015e4888442adb98fdba25e7dd380aad9aa",
+      "map_z17_x30526_y44329.pgw": "f0b53cf1eba23876f39d24b0fa4bde7b7e95924b03ac8712fa3574e5a7ab4168",
+      "map_z17_x30526_y44329.png": [
+        [
+          256,
+          256
+        ],
+        "RGB",
+        "b53c4db648bec937b380cda76edaac6b31dfd5d92747b0de30450ebc33b56773"
+      ],
+      "map_z17_x30526_y44330.kml": "0b37ec6b83d31b93fb484f942d684a5c11469695ad89b2fa2610551911b65b57",
+      "map_z17_x30526_y44330.pgw": "3c3e28089be1b5fabdb96d24fd15f41507d211246f6bd406314c288807353a42",
+      "map_z17_x30526_y44330.png": [
+        [
+          256,
+          256
+        ],
+        "RGB",
+        "5cc29ff11e77f9c4b83aa91cb77ae82bbff21a2b6361a52bde0a3b1454a904eb"
+      ]
+    },
+    "notice": "ca5c7613728ffbdabc0df2f4cf04cbb1f64410657c2b83bd82bac54422d3ebbc",
+    "urls": [
+      "https://tiles.maps.eox.at/wms?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&LAYERS=s2cloudless_3857&STYLES=&SRS=EPSG%3A3857&BBOX=-10706075.929734927%2C6481859.998582946%2C-10703629.944829801%2C6484305.983488072&WIDTH=256&HEIGHT=256&FORMAT=image%2Fjpeg&TRANSPARENT=FALSE",
+      "https://tiles.arcgis.com/tiles/mMUesHYPkXjaFGfS/arcgis/rest/services/Manitoba_Waterbody_Contours_VectorTile/VectorTileServer/tile/17/44329/30525.pbf",
+      "https://tiles.arcgis.com/tiles/mMUesHYPkXjaFGfS/arcgis/rest/services/Manitoba_Waterbody_Contours_VectorTile/VectorTileServer/tile/17/44329/30526.pbf",
+      "https://tiles.arcgis.com/tiles/mMUesHYPkXjaFGfS/arcgis/rest/services/Manitoba_Waterbody_Contours_VectorTile/VectorTileServer/tile/17/44330/30525.pbf",
+      "https://tiles.arcgis.com/tiles/mMUesHYPkXjaFGfS/arcgis/rest/services/Manitoba_Waterbody_Contours_VectorTile/VectorTileServer/tile/17/44330/30526.pbf"
+    ]
+  }
+]
