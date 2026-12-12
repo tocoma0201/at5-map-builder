@@ -87,6 +87,27 @@ function bbox(value){
         assert.equal(banner.hidden,false);
         press('F8');
         assert.equal(banner.hidden,true);
+        // 非表示中は通常画面同様に同じ地域の手入力を維持し、別地域では通常の初期範囲を使う。
+        bbox('35.200,139.010,35.210,139.020');
+        element('mapName').value='Capture';element('mapName').oninput();
+        element('mapZoom').value='15';element('mapZoom').onchange();
+        element('lakeContours').checked=false;element('lakeContours').onchange();
+        select('aerial');
+        assert.equal(element('bbox').value,'35.200000, 139.010000, 35.210000, 139.020000');
+        assert.equal(element('mapName').value,'Capture');
+        assert.equal(element('mapZoom').value,'15');
+        assert.equal(element('lakeContours').checked,false);
+        select('cbmt');
+        assert.match(element('bbox').value,/50\.214233/);
+        assert.equal(element('mapName').value,'Capture');
+        assert.equal(element('mapZoom').value,'15');
+        assert.equal(element('lakeContours').checked,false);
+        assert.match(element('command').value,/map-test-ui-/);
+        const capturedCommand=element('command').value;
+        press('F8');
+        assert.equal(banner.hidden,false);
+        assert.equal(element('command').value,capturedCommand);
+        assert.equal(element('mapName').value,'Capture');
         function checkPreset(source){
             const p=presets[source];
             assert.equal(element('bbox').value,p.bbox.map(n=>n.toFixed(6)).join(', '));
@@ -96,11 +117,11 @@ function bbox(value){
             assert.match(element('command').value,/map-test-ui-/);
             assert.match(element('command').value,new RegExp(p.at5Prefix));
         }
-        checkPreset('standard');
+        select('standard');checkPreset('standard');
         assert.equal(element('copyTo').value,'F:/ShadedRelief');
         for(const source of ['aerial','cbmt','ca_satellite','usgs_topo','usgs_imagery','standard']){
             select(source);checkPreset(source);
-            assert.equal(banner.hidden,true);
+            assert.equal(banner.hidden,false);
         }
         bbox('35.200,139.010,35.210,139.020');
         element('mapName').value='TestEdited'; element('mapName').oninput();
@@ -122,8 +143,6 @@ function bbox(value){
         assert.equal(builds.length,2);assert.match(builds[1].command,/--confirm-imagery-rights/);
         select('standard');checkPreset('standard');
         assert.equal(element('copyTo').value,'G:/ShadedRelief');
-        press('F8');
-        assert.equal(banner.hidden,false);
         console.log('Device test mode UI passed (all 6 presets, edits, build, rights, reset, F8 screenshot mode).');
         return;
     }
