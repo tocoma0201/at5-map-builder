@@ -35,6 +35,6 @@ SOURCES = {'cbmt': {'name': 'Canada Basemap Transportation (CBMT)',
 
 # 実機テスト用初期値（通常起動時には使用しない）。
 SOURCES['cbmt']["test_preset"] = {
-    "bbox": [50.409, -96.5138, 50.4102, -96.5125], "at5Prefix": 'TestCBMT16Lake',
+    "bbox": [50.403, -96.523, 50.416, -96.502], "at5Prefix": 'TestCBMT16Lake',
     "zoom": 16, "lakeContours": True,
 }

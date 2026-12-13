@@ -259,8 +259,10 @@ function refreshMapLayers(){
  mapZoomBox.title=t('zoomTip')+localized(info.ui_zoom_tip);
  for(const spec of info.preview)addPreview(spec);
  if(lakeContoursBox.checked){
-  for(const spec of providers.overlays[info.overlay])addPreview(spec);
-  if(map.getZoom()>17)map.setZoom(17);
+  const specs=providers.overlays[info.overlay];
+  for(const spec of specs)addPreview(spec);
+  const previewMax=Math.min(...specs.map(spec=>spec.options.maxZoom??18));
+  if(map.getZoom()>previewMax)map.setZoom(previewMax,{animate:false});
  }
 }
 let rect=null, dragStart=null, dragEnd=null, bbox=null, running=false, selectMode=false;
@@ -301,13 +303,13 @@ function updateCoordinateReadout(){
  document.getElementById('northeastCoordinate').textContent=point(bbox[2],bbox[3]);
 }
 // 座標欄、赤い矩形、概算値、コマンドを同じ範囲に揃える。
-function setBox(a,save=true,fitMap=false){
+function setBox(a,save=true,fitMap=false,fitMaxZoom=undefined){
  if(!valid(a)){status(t('rangeInvalid'));return}
  bbox=a.map(Number); box.value=bbox.map(x=>x.toFixed(6)).join(', ');
  status(t('rangeUpdated'));
  const bounds=[[bbox[0],bbox[1]],[bbox[2],bbox[3]]];
  if(rect)rect.setBounds(bounds);else rect=L.rectangle(bounds,{color:'#d23636',weight:2,fillOpacity:.10}).addTo(map);
- if(fitMap)map.fitBounds(bounds,{padding:[12,12]}); updateCoordinateReadout(); updateCommand(); updateEstimate();
+ if(fitMap)map.fitBounds(bounds,{padding:[12,12],animate:false,...(fitMaxZoom===undefined?{}:{maxZoom:fitMaxZoom})}); updateCoordinateReadout(); updateCommand(); updateEstimate();
  if(save) persist();
 }
 function parseBox(s){const parts=s.trim().split(/[\s,，]+/).filter(Boolean);if(parts.length!==4)return [];return parts.map(Number)}
@@ -382,7 +384,7 @@ baseMapBox.onchange=()=>{
   mapZoomBox.value=String(preset.zoom);
   lakeContoursBox.checked=preset.lakeContours;
   refreshMapLayers();
-  setBox(preset.bbox,true,true);
+  setBox(preset.bbox,true,true,preset.zoom);
   return;
  }
  if(!supportsContours(baseMapBox.value))lakeContoursBox.checked=false;

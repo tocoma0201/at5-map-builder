@@ -23,9 +23,11 @@ for (const id of ['baseMap','mapZoom']) {
     element(id).options = Array.from(options.matchAll(/<option value="([^"]+)"/g), m=>({value:m[1]}));
 }
 const layers = [];
+let lastFit = null, currentZoom = 12;
+const zoomChanges = [];
 const map = {
-    on(){}, setView(){}, fitBounds(){}, invalidateSize(){}, getZoom(){return 12;},
-    setZoom(){}, removeLayer(layer){const i=layers.indexOf(layer);if(i>=0)layers.splice(i,1);}
+    on(){}, setView(){}, fitBounds(bounds, options){lastFit={bounds,options}}, invalidateSize(){}, getZoom(){return currentZoom;},
+    setZoom(z, options){currentZoom=z;zoomChanges.push({z,options})}, removeLayer(layer){const i=layers.indexOf(layer);if(i>=0)layers.splice(i,1);}
 };
 function layer(url, options, kind) {
     return {url,options,kind,addTo(){layers.push(this);return this;}};
@@ -122,6 +124,17 @@ function bbox(value){
         for(const source of ['aerial','cbmt','ca_satellite','usgs_topo','usgs_imagery','standard']){
             select(source);checkPreset(source);
             assert.equal(banner.hidden,false);
+            assert.equal(lastFit.options.animate,false);
+            assert.equal(lastFit.options.maxZoom,presets[source].zoom);
+            assert.equal(JSON.stringify(lastFit.bounds),JSON.stringify([[presets[source].bbox[0],presets[source].bbox[1]],[presets[source].bbox[2],presets[source].bbox[3]]]));
+            if(source==='cbmt'){
+                assert.equal(layers.at(-1).options.maxNativeZoom,17);
+                assert.equal(layers.at(-1).options.maxZoom,18);
+                currentZoom=18;
+                const before=zoomChanges.length;
+                element('lakeContours').onchange();
+                assert.equal(zoomChanges.length,before);
+            }
         }
         bbox('35.200,139.010,35.210,139.020');
         element('mapName').value='TestEdited'; element('mapName').oninput();
@@ -156,6 +169,8 @@ function bbox(value){
     assert.equal(layers[0].kind,'wms');
     assert.match(element('bbox').value,/50\.214233/);
     assert.match(layers.at(-1).url,/manitoba-contours/);
+    assert.equal(layers.at(-1).options.maxNativeZoom,17);
+    assert.equal(layers.at(-1).options.maxZoom,18);
     select('ca_satellite'); assert.match(layers[0].url,/eox\.at/);
     assert.equal(layers[0].options.maxNativeZoom,14);
     assert.match(element('command').value, /--lake-contours/);

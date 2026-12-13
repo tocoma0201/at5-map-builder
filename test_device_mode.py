@@ -31,6 +31,16 @@ class DeviceTestModeTests(unittest.TestCase):
                 preset["bbox"][0] = 0
                 self.assertNotEqual(test_preset(source)["bbox"][0], 0)
 
+    def test_canadian_contour_preset_has_room_for_device_check(self):
+        preset = test_preset("cbmt")
+        south, west, north, east = preset["bbox"]
+        self.assertLess(south, 50.409)
+        self.assertLess(west, -96.5138)
+        self.assertGreater(north, 50.4102)
+        self.assertGreater(east, -96.5125)
+        plan = plan_data(preset["bbox"], preset["zoom"], 8, "cbmt", True)
+        self.assertGreater(plan["tile_count"], 1)
+
     def test_test_presets_only_sent_in_test_mode(self):
         self.assertNotIn("test_preset", ui_configuration()["maps"]["standard"])
         self.assertNotIn('data-i18n="testModeNotice"', ui.render_html())
