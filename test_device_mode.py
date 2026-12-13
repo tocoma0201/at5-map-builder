@@ -41,6 +41,14 @@ class DeviceTestModeTests(unittest.TestCase):
         plan = plan_data(preset["bbox"], preset["zoom"], 8, "cbmt", True)
         self.assertGreater(plan["tile_count"], 1)
 
+    def test_canadian_test_maps_share_area_but_not_output_name(self):
+        standard = test_preset("cbmt")
+        satellite = test_preset("ca_satellite")
+        for key in ("bbox", "zoom", "lakeContours"):
+            self.assertEqual(standard[key], satellite[key])
+        self.assertNotEqual(standard["at5Prefix"], satellite["at5Prefix"])
+        self.assertEqual(satellite["at5Prefix"], "TestCAIMG16Lake")
+
     def test_test_presets_only_sent_in_test_mode(self):
         self.assertNotIn("test_preset", ui_configuration()["maps"]["standard"])
         self.assertNotIn('data-i18n="testModeNotice"', ui.render_html())

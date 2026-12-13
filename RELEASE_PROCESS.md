@@ -117,7 +117,7 @@ GitHub Actions「地図生成の回帰テスト」は、develop向けのコー�
 | USGS 地形図 | TestUSGS16 | 16 | OFF | フロリダキーズ |
 | USGS 航空写真 | TestUSGS16IMG | 16 | OFF | フロリダキーズ |
 | NRCan CBMT | TestCBMT16Lake | 16 | ON | マニトバ州 Gull Lake |
-| EOX 衛星画像 | TestCAIMG15 | 15 | OFF | マニトバ州 リクエスト範囲内 |
+| EOX 衛星画像 | TestCAIMG16Lake | 16 | ON | マニトバ州 Gull Lake |
 
 プリセットは小範囲に限定し、タイル取得・変換時間を抑えます。実際のタイル提供状況、等深線、実機表示は別途確認してください。Lac du Bonnet / Lee River の全リクエスト範囲や背景地図別の別ZL、等深線の有無を検証する場合は手動で変更し、別の先頭文字を指定できます。
 

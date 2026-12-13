@@ -41,6 +41,6 @@ SOURCES = {'ca_satellite': {'name': 'EOxCloudless Sentinel-2 (2016)',
 
 # 実機テスト用初期値（通常起動時には使用しない）。
 SOURCES['ca_satellite']["test_preset"] = {
-    "bbox": [50.3, -95.96, 50.32, -95.93], "at5Prefix": 'TestCAIMG15',
-    "zoom": 15, "lakeContours": False,
+    "bbox": [50.403, -96.523, 50.416, -96.502], "at5Prefix": 'TestCAIMG16Lake',
+    "zoom": 16, "lakeContours": True,
 }

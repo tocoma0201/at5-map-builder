@@ -117,7 +117,7 @@ At startup and whenever the basemap changes, the provider module's `test_preset`
 | USGS Topo | TestUSGS16 | 16 | OFF | Florida Keys |
 | USGS Aerial | TestUSGS16IMG | 16 | OFF | Florida Keys |
 | NRCan CBMT | TestCBMT16Lake | 16 | ON | Gull Lake, Manitoba |
-| EOX Satellite | TestCAIMG15 | 15 | OFF | Requested area, Manitoba |
+| EOX Satellite | TestCAIMG16Lake | 16 | ON | Gull Lake, Manitoba |
 
 Presets use small areas to reduce download and processing time. Verify live coverage, contours and device display separately. To test the full Lac du Bonnet / Lee River requested extent, alternative zoom levels or contour combinations, edit the inputs and use a different prefix.
 
