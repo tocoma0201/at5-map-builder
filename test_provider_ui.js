@@ -89,22 +89,36 @@ function bbox(value){
         assert.equal(banner.hidden,false);
         press('F8');
         assert.equal(banner.hidden,true);
-        // 非表示中は通常画面同様に同じ地域の手入力を維持し、別地域では通常の初期範囲を使う。
+        // 非表示中も地図名は提供元別に変更する。その他は通常画面同様の動作。
         bbox('35.200,139.010,35.210,139.020');
         element('mapName').value='Capture';element('mapName').oninput();
         element('mapZoom').value='15';element('mapZoom').onchange();
         element('lakeContours').checked=false;element('lakeContours').onchange();
         select('aerial');
         assert.equal(element('bbox').value,'35.200000, 139.010000, 35.210000, 139.020000');
-        assert.equal(element('mapName').value,'Capture');
+        assert.equal(element('mapName').value,presets.aerial.at5Prefix);
         assert.equal(element('mapZoom').value,'15');
         assert.equal(element('lakeContours').checked,false);
         select('cbmt');
         assert.match(element('bbox').value,/50\.214233/);
-        assert.equal(element('mapName').value,'Capture');
+        assert.equal(element('mapName').value,presets.cbmt.at5Prefix);
         assert.equal(element('mapZoom').value,'15');
         assert.equal(element('lakeContours').checked,false);
         assert.match(element('command').value,/map-test-ui-/);
+        // 撮影用表示でも全6提供元の出力名が固有で、コマンドに反映されること。
+        const hiddenNames=new Set();
+        for(const source of ['standard','aerial','cbmt','ca_satellite','usgs_topo','usgs_imagery']){
+            select(source);
+            const name=element('mapName').value;
+            assert.equal(name,presets[source].at5Prefix);
+            assert.match(element('command').value,new RegExp("'"+name+"'"));
+            assert(!hiddenNames.has(name));
+            hiddenNames.add(name);
+            assert.equal(element('mapZoom').value,'15');
+            assert.equal(element('lakeContours').checked,false);
+        }
+        element('mapName').value='Capture';element('mapName').oninput();
+        assert.match(element('command').value,/'Capture'/);
         const capturedCommand=element('command').value;
         press('F8');
         assert.equal(banner.hidden,false);
@@ -164,7 +178,9 @@ function bbox(value){
     assert.doesNotMatch(element('command').value,/map-test-ui-/);
     element('lakeContours').checked=true; element('lakeContours').onchange();
     assert.match(layers.at(-1).url,/lake1/);
+    element('mapName').value='Production';element('mapName').oninput();
     select('aerial'); assert(layers.some(l=>l.url.includes('seamlessphoto')));
+    assert.equal(element('mapName').value,'Production');
     select('cbmt'); assert.match(layers[0].url,/CBMT/);
     assert.equal(layers[0].kind,'wms');
     assert.match(element('bbox').value,/50\.214233/);

@@ -189,8 +189,8 @@ Object.assign(messages.ja,{folderPickerError:'フォルダー選択画面を開�
 Object.assign(messages.en,{folderPickerError:'Could not open the folder picker.',filePickerError:'Could not open the file picker.',outputSaved:'Output folder set.',imcSetError:'Could not configure IMC.',powershellError:'Could not start PowerShell.',mapNamePlaceholder:'Example: Map01',outputPlaceholder:'Example: F:\\ShadedRelief',imcPathPlaceholder:'Example: C:\\Users\\Name\\Documents\\AT5MapBuilder\\IMC\\InsightMapCreator.exe'});
 Object.assign(messages.ja,{centerCoordinateLabel:'魚探で確認する中心座標',coordinateFormatTip:'座標形式：DDM（度・小数分）／DMS（度・分・秒）',cornerCoordinatesLabel:'四隅の座標を表示',southwestLabel:'南西',southeastLabel:'南東',northwestLabel:'北西',northeastLabel:'北東'});
 Object.assign(messages.en,{centerCoordinateLabel:'Center coordinates to check on the fish finder',coordinateFormatTip:'Coordinate format: DDM (degrees and decimal minutes) / DMS (degrees, minutes and seconds)',cornerCoordinatesLabel:'Show corner coordinates',southwestLabel:'Southwest',southeastLabel:'Southeast',northwestLabel:'Northwest',northeastLabel:'Northeast'});
-Object.assign(messages.ja,{testModeNotice:"実機テストモード：背景地図の切替でテスト初期値を設定します。各項目は編集可能です。通常設定には保存しません。F8キーで案内を隠すとテスト初期値の自動入力も停止します。もう一度F8で再開します。"});
-Object.assign(messages.en,{testModeNotice:"Device test mode: switching maps loads test defaults. All fields remain editable. Normal settings are not changed. Press F8 to hide this notice and suspend test presets. Press F8 again to resume."});
+Object.assign(messages.ja,{testModeNotice:"実機テストモード：背景地図の切替でテスト初期値を設定します。各項目は編集可能です。通常設定には保存しません。F8キーで案内を隠すと、地図名以外のテスト初期値の自動入力を停止します。もう一度F8で再開します。"});
+Object.assign(messages.en,{testModeNotice:"Device test mode: switching maps loads test defaults. All fields remain editable. Normal settings are not changed. Press F8 to hide this notice and suspend test presets except map names. Press F8 again to resume."});
 let language=__DEFAULT_LANGUAGE_JSON__;
 let newerVersion=null;
 function renderVersionNotice(){
@@ -378,9 +378,10 @@ document.getElementById('browseOutput').onclick=async()=>{
 mapName.oninput=()=>{updateCommand();const name=mapName.value.trim();if(name&&!/^[A-Za-z0-9-]{1,32}$/.test(name))status(t('nameError'),true,true);else if(document.getElementById('status').classList.contains('error')&&document.getElementById('status').textContent===t('nameError'))status(t('rangeUpdated'),true)};
 mapName.onchange=()=>{persist()};
 baseMapBox.onchange=()=>{
- if(testMode&&!testModeBanner.hidden){
-  const preset=selectedSource().test_preset;
-  mapName.value=preset.at5Prefix;
+ // 撮影用に案内を隠しても、異なる背景地図によるAT5の上書きを防ぐ。
+ const preset=testMode?selectedSource().test_preset:null;
+ if(preset)mapName.value=preset.at5Prefix;
+ if(preset&&!testModeBanner.hidden){
   mapZoomBox.value=String(preset.zoom);
   lakeContoursBox.checked=preset.lakeContours;
   refreshMapLayers();
