@@ -80,7 +80,19 @@ Ti2のChart source一覧から「KanagawaNanbu」を選んで表示した例で�
 - 「CA: EOX / 衛星画像（2016年）」はSentinel-2の衛星画像（約10m解像度）です。高解像度の航空写真ではありません。ZL15～17ではZL14の画像を拡大して出力します。ネイティブタイル1000枚以内に範囲を限定します。
 - カナダの背景地図で「湖沼図（湖の等深線）を重ねる」をオンにすると、マニトバ州のWaterbody Contoursを合成します。調査済み湖沼のみで、等深線がない水域の水深は不明です。数値は提供元のラベルをそのまま描画します。
 - Lac du Bonnetは州の台帳に等深線データなしと記載されています。等深線の確認にはGull Lake周辺（50.403, -96.523, 50.416, -96.502）を利用できます。
-- 州政府の高精細航空写真サービスは指定範囲で画像を取得できず、利用条件も確認中のため未対応としています。衛星画像・等深線は小範囲でラスター生成確認済み、Windows／実機は未確認です。
+- 州政府の高精細航空写真サービスは指定範囲で画像を取得できず、利用条件も確認中のため未対応としています。衛星画像・等深線は小範囲でラスター生成およびWindowsのWeb UI表示を確認済みです。WindowsでのAT5生成と実機表示は未確認です。
+
+### Gull Lakeの表示例（Web UI）
+
+マニトバ州Gull Lakeの同じ範囲を、ZL16で標準地図と衛星画像に等深線を重ねて比較した例です。
+
+![NRCan標準地図とマニトバ州の湖沼等深線](docs/images/ca-cbmt-contours-builder-preview.webp)
+
+出典：Natural Resources Canada（Open Government Licence – Canada）、Government of Manitoba（OpenMB Information and Data Use License）。
+
+![EOX衛星画像とマニトバ州の湖沼等深線](docs/images/ca-satellite-contours-builder-preview.webp)
+
+出典：EOxCloudless https://cloudless.eox.at by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016)、[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。衛星画像を拡大表示し、Government of Manitoba（OpenMB）の等深線を重ねています。
 
 ## USGS地図への対応
 

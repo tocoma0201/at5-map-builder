@@ -95,9 +95,21 @@ Select “CA: NRCan / Standard map” to use Natural Resources Canada's Canada B
 - “CA: EOX / Satellite imagery (2016)” uses approximately 10 m Sentinel-2 imagery, not high-resolution aerial photography. ZL15–17 upscale ZL14 imagery. The native tile count is limited to 1,000 per build to limit service load.
 - Enable “Overlay lake depth contours” on a Canadian base map to rasterize Manitoba Waterbody Contours. Only surveyed lakes are covered. Missing contours mean unknown depth; labels are displayed as supplied by the source.
 - The provincial inventory reports no contours for Lac du Bonnet. To test the overlay, use a small area around Gull Lake: `50.403, -96.523, 50.416, -96.502`.
-- The provincial high-resolution aerial imagery service returned no image data for the requested area, and its rights remain unverified. It is not supported. Small-area satellite/contour raster generation has been verified; Windows AT5 generation and fish-finder display remain untested.
+- The provincial high-resolution aerial imagery service returned no image data for the requested area, and its rights remain unverified. It is not supported. Small-area satellite/contour raster generation and the Windows web UI display have been verified; Windows AT5 generation and fish-finder display remain untested.
 
 See the [data and safety notice](./DATA_AND_SAFETY.en.md) for terms and attribution.
+
+### Gull Lake preview examples (web UI)
+
+The same area of Gull Lake, Manitoba, at output ZL16 with lake depth contours overlaid on both base maps.
+
+![NRCan standard map with Manitoba lake depth contours](docs/images/ca-cbmt-contours-builder-preview.webp)
+
+Credits: Natural Resources Canada (Open Government Licence – Canada); Government of Manitoba (OpenMB Information and Data Use License).
+
+![EOX satellite imagery with Manitoba lake depth contours](docs/images/ca-satellite-contours-builder-preview.webp)
+
+Credits: EOxCloudless https://cloudless.eox.at by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Imagery is upscaled and overlaid with Government of Manitoba (OpenMB) depth contours.
 
 ## USGS map support
 
