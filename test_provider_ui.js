@@ -1,0 +1,216 @@
+// 画面の提供元切替・入力検証をオフラインで確認する。実際のJSを実行し、DOM/Leaflet/通信だけ代替。
+const assert = require('node:assert/strict');
+const vm = require('node:vm');
+const {execFileSync} = require('node:child_process');
+const testMode=process.argv.includes('--test');
+const html = execFileSync(process.env.PYTHON || 'python', ['-c',
+    'from at5_map_builder_ui import render_html; print(render_html('+ (testMode?'True':'False') +'))'], {encoding:'utf8'});
+const presets=testMode?JSON.parse(execFileSync(process.env.PYTHON || 'python',['-c',
+    'import json; from map_providers import BASE_MAPS,test_preset; print(json.dumps({s:test_preset(s) for s in BASE_MAPS}))'],{encoding:'utf8'})):null;
+const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
+assert.equal(scripts.length, 1);
+const elements = {};
+function element(id) {
+    return elements[id] ||= {
+        value:'', textContent:'', dataset:{}, listeners:{},
+        options:[], classList:{toggle(){}, contains(){return false;}},
+        addEventListener(name, fn){this.listeners[name]=fn;},
+        setAttribute(){}, showModal(){}, close(){}
+    };
+}
+for (const id of ['baseMap','mapZoom']) {
+    const options = html.match(new RegExp('<select[^>]*id="'+id+'"[^>]*>([\\s\\S]*?)</select>'))[1];
+    element(id).options = Array.from(options.matchAll(/<option value="([^"]+)"/g), m=>({value:m[1]}));
+}
+const layers = [];
+let lastFit = null, currentZoom = 12;
+const zoomChanges = [];
+const map = {
+    on(){}, setView(){}, fitBounds(bounds, options){lastFit={bounds,options}}, invalidateSize(){}, getZoom(){return currentZoom;},
+    setZoom(z, options){currentZoom=z;zoomChanges.push({z,options})}, removeLayer(layer){const i=layers.indexOf(layer);if(i>=0)layers.splice(i,1);}
+};
+function layer(url, options, kind) {
+    return {url,options,kind,addTo(){layers.push(this);return this;}};
+}
+const tileLayer=(u,o)=>layer(u,o,'xyz');
+tileLayer.wms=(u,o)=>layer(u,o,'wms');
+let confirms=0, builds=[], approve=true;
+const documentListeners={};
+const context = vm.createContext({
+    document:{getElementById:element,querySelectorAll(){return [];},documentElement:{},addEventListener(name,fn){documentListeners[name]=fn}},
+    L:{map:()=>map,tileLayer,rectangle:()=>({addTo(){return this;},setBounds(){}})},
+    confirm(){confirms++;return approve;}, setTimeout(){},
+    fetch:async (url, opts={})=>{
+        if(url==='/version-check')throw Error('offline');
+        if(url==='/powershell')builds.push(JSON.parse(opts.body));
+        return {ok:true,json:async()=>url==='/state'&&!opts.method?{
+            baseMap:'standard',bbox:[35.14,139.13,35.33,139.59],
+            zoom:17, language:'en',imcValid:true, imcExe:'C:/imc.exe',
+            templateSap:'C:/sample.sap', copyTo:'F:/ShadedRelief',
+            ...(testMode?presets.standard:{})
+        }:url==='/log'?{running:false}:{}};
+    }
+});
+const flush=()=>new Promise(resolve=>setImmediate(resolve));
+function select(source){
+    element('baseMap').value=source;
+    element('baseMap').onchange();
+}
+function bbox(value){
+    element('bbox').value=value;
+    element('bbox').listeners.keydown({key:'Enter',preventDefault(){}});
+}
+(async()=>{
+    vm.runInContext(scripts[0][1],context);
+    await flush();
+    assert.equal(element('baseMap').options.length,6);
+    assert.match(layers[0].url,/gsi\.go\.jp/);
+    assert.match(element('command').value, /'standard'/);
+    assert.equal(element('versionNotice').hidden,true);
+    if(testMode){
+        assert.match(html, /id="testModeBanner"/);
+        assert.doesNotMatch(html, /id="testModeBanner"[^>]*hidden/);
+        const banner=element('testModeBanner');
+        banner.hidden=false; // HTML has no hidden attribute at startup
+        let prevented=0;
+        const press=(key,extra={})=>documentListeners.keydown({key,preventDefault(){prevented++},...extra});
+        const originalCommand=element('command').value;
+        press('F8');
+        assert.equal(banner.hidden,true);
+        assert.equal(element('command').value,originalCommand);
+        press('F8',{repeat:true});
+        assert.equal(banner.hidden,true);
+        press('F8',{isComposing:true});
+        press('F8',{ctrlKey:true});
+        press('F7');
+        assert.equal(banner.hidden,true);
+        assert.equal(prevented,2);
+        press('F8');
+        assert.equal(banner.hidden,false);
+        press('F8');
+        assert.equal(banner.hidden,true);
+        // 非表示中も地図名は提供元別に変更する。その他は通常画面同様の動作。
+        bbox('35.200,139.010,35.210,139.020');
+        element('mapName').value='Capture';element('mapName').oninput();
+        element('mapZoom').value='15';element('mapZoom').onchange();
+        element('lakeContours').checked=false;element('lakeContours').onchange();
+        select('aerial');
+        assert.equal(element('bbox').value,'35.200000, 139.010000, 35.210000, 139.020000');
+        assert.equal(element('mapName').value,presets.aerial.at5Prefix);
+        assert.equal(element('mapZoom').value,'15');
+        assert.equal(element('lakeContours').checked,false);
+        select('cbmt');
+        assert.match(element('bbox').value,/50\.214233/);
+        assert.equal(element('mapName').value,presets.cbmt.at5Prefix);
+        assert.equal(element('mapZoom').value,'15');
+        assert.equal(element('lakeContours').checked,false);
+        assert.match(element('command').value,/map-test-ui-/);
+        // 撮影用表示でも全6提供元の出力名が固有で、コマンドに反映されること。
+        const hiddenNames=new Set();
+        for(const source of ['standard','aerial','cbmt','ca_satellite','usgs_topo','usgs_imagery']){
+            select(source);
+            const name=element('mapName').value;
+            assert.equal(name,presets[source].at5Prefix);
+            assert.match(element('command').value,new RegExp("'"+name+"'"));
+            assert(!hiddenNames.has(name));
+            hiddenNames.add(name);
+            assert.equal(element('mapZoom').value,'15');
+            assert.equal(element('lakeContours').checked,false);
+        }
+        element('mapName').value='Capture';element('mapName').oninput();
+        assert.match(element('command').value,/'Capture'/);
+        const capturedCommand=element('command').value;
+        press('F8');
+        assert.equal(banner.hidden,false);
+        assert.equal(element('command').value,capturedCommand);
+        assert.equal(element('mapName').value,'Capture');
+        function checkPreset(source){
+            const p=presets[source];
+            assert.equal(element('bbox').value,p.bbox.map(n=>n.toFixed(6)).join(', '));
+            assert.equal(element('mapName').value,p.at5Prefix);
+            assert.equal(element('mapZoom').value,String(p.zoom));
+            assert.equal(element('lakeContours').checked,p.lakeContours);
+            assert.match(element('command').value,/map-test-ui-/);
+            assert.match(element('command').value,new RegExp(p.at5Prefix));
+        }
+        select('standard');checkPreset('standard');
+        assert.equal(element('copyTo').value,'F:/ShadedRelief');
+        for(const source of ['aerial','cbmt','ca_satellite','usgs_topo','usgs_imagery','standard']){
+            select(source);checkPreset(source);
+            assert.equal(banner.hidden,false);
+            assert.equal(lastFit.options.animate,false);
+            assert.equal(lastFit.options.maxZoom,presets[source].zoom);
+            assert.equal(JSON.stringify(lastFit.bounds),JSON.stringify([[presets[source].bbox[0],presets[source].bbox[1]],[presets[source].bbox[2],presets[source].bbox[3]]]));
+            if(source==='cbmt'){
+                assert.equal(layers.at(-1).options.maxNativeZoom,17);
+                assert.equal(layers.at(-1).options.maxZoom,18);
+                currentZoom=18;
+                const before=zoomChanges.length;
+                element('lakeContours').onchange();
+                assert.equal(zoomChanges.length,before);
+            }
+        }
+        bbox('35.200,139.010,35.210,139.020');
+        element('mapName').value='TestEdited'; element('mapName').oninput();
+        element('mapZoom').value='15';element('mapZoom').onchange();
+        element('lakeContours').checked=false;element('lakeContours').onchange();
+        element('copyTo').value='G:/ShadedRelief';element('copyTo').onchange();
+        element('command').value+='; Write-Host TestEdited';
+        await element('runPowerShell').onclick();await flush();
+        assert.equal(builds.length,1);
+        assert.equal(builds[0].at5Prefix,'TestEdited');
+        assert.equal(builds[0].zoom,15);
+        assert.equal(builds[0].lakeContours,false);
+        assert.deepEqual(builds[0].bbox,[35.2,139.01,35.21,139.02]);
+        assert.equal(builds[0].copyTo,'G:/ShadedRelief');
+        assert.match(builds[0].command,/Write-Host TestEdited/);
+        select('usgs_imagery');checkPreset('usgs_imagery');
+        approve=false;await element('runPowerShell').onclick();assert.equal(builds.length,1);
+        approve=true;await element('runPowerShell').onclick();await flush();
+        assert.equal(builds.length,2);assert.match(builds[1].command,/--confirm-imagery-rights/);
+        select('standard');checkPreset('standard');
+        assert.equal(element('copyTo').value,'G:/ShadedRelief');
+        console.log('Device test mode UI passed (all 6 presets, edits, build, rights, reset, F8 screenshot mode).');
+        return;
+    }
+    assert.doesNotMatch(html,/id="testModeBanner"/);
+    assert.equal(documentListeners.keydown,undefined);
+    assert.doesNotMatch(element('command').value,/map-test-ui-/);
+    element('lakeContours').checked=true; element('lakeContours').onchange();
+    assert.match(layers.at(-1).url,/lake1/);
+    element('mapName').value='Production';element('mapName').oninput();
+    select('aerial'); assert(layers.some(l=>l.url.includes('seamlessphoto')));
+    assert.equal(element('mapName').value,'Production');
+    select('cbmt'); assert.match(layers[0].url,/CBMT/);
+    assert.equal(layers[0].kind,'wms');
+    assert.match(element('bbox').value,/50\.214233/);
+    assert.match(layers.at(-1).url,/manitoba-contours/);
+    assert.equal(layers.at(-1).options.maxNativeZoom,17);
+    assert.equal(layers.at(-1).options.maxZoom,18);
+    select('ca_satellite'); assert.match(layers[0].url,/eox\.at/);
+    assert.equal(layers[0].options.maxNativeZoom,14);
+    assert.match(element('command').value, /--lake-contours/);
+    select('usgs_topo'); assert.match(layers[0].url,/USGSTopo/);
+    assert.equal(element('lakeContours').checked,false);
+    assert.equal(element('lakeContours').disabled,true);
+    assert.match(element('centerCoordinate').textContent,/W /);
+    select('usgs_imagery'); assert.match(layers[0].url,/USGSImageryOnly/);
+    assert.equal(element('mapZoom').value,'16');
+    assert.equal(element('mapZoom').options.find(o=>o.value==='17').disabled,true);
+    bbox('61.18,-149.95,61.23,-149.85');
+    await element('runPowerShell').onclick();
+    assert.match(element('status').textContent,/restricted/);
+    assert.equal(confirms,0); assert.equal(builds.length,0);
+    bbox('24.88,-80.73,24.97,-80.60');
+    approve=false; await element('runPowerShell').onclick();
+    assert.equal(builds.length,0);
+    approve=true; await element('runPowerShell').onclick(); await flush();
+    assert.equal(confirms,2); assert.equal(builds.length,1);
+    assert.match(builds[0].command,/--confirm-imagery-rights/);
+    select('standard'); assert.match(element('bbox').value,/35\.140000/);
+    assert.equal(element('lakeContours').disabled,false);
+    assert.equal(element('mapZoom').options.find(o=>o.value==='17').disabled,false);
+    element('language').value='ja'; await element('language').onchange();
+    assert.match(element('baseMap').options[0].textContent,/国土地理院/);
+    console.log('Provider UI regression passed (6 maps, both overlays, rights and locale).');
+})().catch(error=>{console.error(error);process.exitCode=1;});

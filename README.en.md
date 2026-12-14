@@ -10,26 +10,26 @@ This Windows tool downloads map tiles and uses Insight Map Creator (IMC) to buil
 
 > **Operating system:** Windows 10/11 only. IMC is a Windows application, so this workflow does not run on macOS or Linux.
 
+## Getting started
+
+The following steps are the same for Japan, the United States and Canada. Start with setup.
+
+1. [Requirements and setup](#requirements)
+2. [Launch and build a map](#launch-and-build-a-map)
+3. [Copy to and display on the fish finder](#copy-to-and-display-on-the-fish-finder)
+
+For source-specific details and examples, see [Japan](#japanese-map-support), [United States](#usgs-map-support) or [Canada](#canadian-map-support-version-040). Please also review the [data rights and safe-use notes](#data-rights-and-safe-use).
+
 ## Community & Support
 
 Join the [AT5 Map Builder for Lowrance Fish Finders Facebook group](https://www.facebook.com/groups/4632475730403699/) to ask questions, request features, report bugs, and share device compatibility reports and examples. Both English and Japanese posts are welcome. [GitHub Discussions](https://github.com/tocoma0201/at5-map-builder/discussions) remains available as an alternative.
-
-## Screenshots
-
-USGS Topo preview of the Florida Keys at ZL16, showing the area selection and output settings:
-
-![USGS Topo selected in the map builder](docs/images/usgs-topo-builder-preview.webp)
-
-Generated AT5 map displayed on a Lowrance Elite Ti2 (chart source: `TestUSGS16`):
-
-![USGS Topo displayed on a Lowrance Elite Ti2](docs/images/usgs-topo-fishfinder.webp)
 
 ## Features
 
 - Pan the map by dragging and select a rectangular build area.
 - Enter the south, west, north and east coordinates directly.
-- Choose GSI standard maps or aerial imagery, or USGS topographic maps or aerial imagery.
-- Overlay GSI lake bathymetry contours on the background map.
+- Choose GSI standard maps or aerial imagery, USGS topographic maps or aerial imagery, or Canadian CBMT standard maps or EOX satellite imagery.
+- Overlay GSI lake contours in Japan or surveyed Manitoba lake contours in Canada.
 - Select an output zoom level from ZL15–17 (USGS aerial imagery: ZL15–16).
 - See the area, tile count and estimated AT5 size.
 - Name each map set so it can be selected in the fish finder's Chart source menu.
@@ -39,75 +39,9 @@ Generated AT5 map displayed on a Lowrance Elite Ti2 (chart source: `TestUSGS16`)
 - Choose Japanese or English; additional languages may be supported in future updates.
 - Switch the fish-finder reference coordinates between DDM (degrees and decimal minutes) and DMS (degrees, minutes and seconds). The center and all four corners use the selected format, which is saved for the next launch.
 
-On first launch, the Windows country or region setting determines the default map source: GSI standard map for Japan, USGS aerial imagery elsewhere. The initial USGS area is in the United States. The initial interface language follows the Windows display language (English is used for languages other than Japanese or English). You can change the source and language, and the settings are restored next time. The language menu is always labeled **Language**. Build output in the terminal remains in Japanese.
+On first launch, the Windows country or region setting determines the default map source: GSI standard map for Japan, CBMT standard map for Canada, and USGS aerial imagery elsewhere. The initial USGS area is in the United States. The initial interface language follows the Windows display language (English is used for languages other than Japanese or English). You can change the source and language, and the settings are restored next time. The language menu is always labeled **Language**. Build output in the terminal remains in Japanese.
 
-## Map features added in version 0.2.0
-
-### Background maps and lake bathymetry
-
-The background map menu includes:
-
-| Menu item | Source |
-| --- | --- |
-| `US: USGS / Topographic map` | USGS The National Map USGS Topo |
-| `US: USGS / Aerial imagery` | USGS Imagery Only |
-| `JP: GSI / Standard map` | Geospatial Information Authority of Japan (GSI) standard map tiles |
-| `JP: GSI / Aerial imagery` | GSI seamless aerial-photo tiles |
-
-GSI aerial-photo tiles are available from ZL14. When previewing a wide area, the browser uses the standard map as the background and overlays aerial imagery at zoom levels where it is available. This affects only the preview, not the selected build source.
-
-If **Overlay lake depth contours** is enabled, GSI lake contours are merged into the generated background image. They cannot be toggled separately on the fish finder. To use maps with and without contours, build each separately with different map names. The overlay covers only surveyed lakes published by GSI, not sea depths or unsurveyed lakes, and is unavailable with USGS sources.
-
-GSI seamless aerial imagery combines photographs from different dates and providers. Image quality and acquisition dates vary by location; gaps or seams may appear in areas without photographs or over water. When a GSI aerial tile returns HTTP 404 during a build, a standard-map tile is used instead.
-
-### Output zoom levels (ZL15, ZL16 and ZL17)
-
-Choose one source tile zoom for each build. Changing this setting does not change the browser preview zoom, and it is not a setting to switch on the fish finder.
-
-| Zoom level | Characteristics |
-| --- | --- |
-| ZL15 | Lightest option; suitable for relatively wide areas. |
-| ZL16 | Intermediate balance of detail and data size. |
-| ZL17 | Highest detail and largest tile count for the same area. |
-
-Increasing ZL by one approximately doubles linear pixel detail (halves the ground distance represented by a pixel) and requires about four times as many tiles for the same area. ZL17 may require roughly 16 times as many tiles as ZL15. Processing time and data size increase accordingly; actual output size depends on content and compression. A higher zoom cannot add detail missing from the original source.
-
-### USGS aerial imagery example on Elite Ti2
-
-USGS aerial imagery maps were successfully generated at ZL16 in the Florida Keys and displayed on a Lowrance Elite Ti2.
-
-![USGS aerial imagery in the map builder](docs/images/usgs-aerial-builder-preview.webp)
-
-![USGS aerial imagery displayed on Elite Ti2](docs/images/usgs-aerial-fishfinder.webp)
-
-Imagery credit: USDA, USGS The National Map: Orthoimagery.
-
-On December 11, 2026, The National Map Help Desk confirmed that most Imagery Only imagery is public domain and welcomed reuse and republication. Commercial imagery used in Alaska is a primary exception. These Florida Keys examples have therefore been restored; the experimental status and existing geographic restrictions remain unchanged.
-
-## USGS map support
-
-USGS Topo is officially supported. USGS Imagery Only remains experimental: builds are limited to the rectangle 24–50° N, 125–66° W, including any margin. This rectangle is not an exact national border or NAIP coverage boundary. Alaska and other areas outside it are excluded from builds. Before downloading or converting imagery, verify rights for the selected area, including fallback imagery. The UI requests confirmation at build time; for CLI builds, specify `--confirm-imagery-rights` only after verification. Use Topo if rights cannot be verified. Confirmation is not proof of permission.
-
-**USGS Topo** combines boundaries, place names, transportation, elevation, rivers, lakes and land cover, including elevation contours. Detail and content vary by location and zoom.
-
-**USGS Imagery Only** uses aerial imagery. High-resolution coverage is primarily in the contiguous United States; image resolution and acquisition dates vary. Alaska may have lower resolution, and detailed imagery may be unavailable outside the US. The tool limits aerial imagery to ZL16; ZL17 is disabled when that source is selected. USGS Topo supports ZL15–17.
-
-When USGS tiles are unavailable at the selected zoom (HTTP 404), the builder attempts to fill the missing area using a lower-zoom tile from the same source. This can reduce detail in that area. The build fails if no fallback tile is available. Start with a small area and inspect the results on your device. Check attribution and usage terms for the particular area before publishing or distributing maps.
-
-The preview and source-notice file include the USGS Topo service attribution, including its data providers. See [USGS Topo service and attribution](https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer). Aerial imagery attribution is “USDA, USGS The National Map: Orthoimagery”. See the [National Map terms](https://www.usgs.gov/faqs/what-are-terms-uselicensing-map-services-and-data-national-map) and [Data rights and safe-use notes](./DATA_AND_SAFETY.en.md).
-
-## Missing tiles
-
-Some providers or locations may not have imagery at ZL17. Fallback imagery may be enlarged to the requested display size, but the detail remains that of the lower zoom.
-
-- **USGS Topo, USGS aerial imagery and GSI standard maps:** only HTTP 404 triggers a fallback to the parent zoom of the same source. The corresponding area is cropped and enlarged. The build stops with an error if no fallback is available down to ZL10.
-- **GSI seamless aerial imagery:** HTTP 404 is handled by substituting the GSI standard map; some portions may therefore not be photographic.
-- **GSI lake maps:** unavailable lake tiles are treated as transparent, preserving the background.
-- **Other errors, including HTTP 403, 429 and 500:** these are not treated as missing coverage; the build reports the error and stops.
-
-After the build, counts for direct downloads/cache hits, parent-zoom fallbacks, alternate-source substitutions and missing lake-map tiles are displayed and recorded under `tile_summary` in `source-metadata.json`. The lowest fallback zoom and a warning when all tiles required fallback are also displayed. The log summarizes these results instead of printing a message for every fallback tile.
-
-**Note:** Older versions cached fallback images as original tiles. Use `--refresh` when rebuilding to investigate older output. Reused PNGs are not included in the new tile statistics. Synthesized fallback tiles are no longer cached as original tiles.
+On startup, the tool checks the published version (GitHub's `main/VERSION`) in the background. It shows a small version label in the header only when a newer version is available. Successful checks are cached for 24 hours and failed checks for 6 hours. If the check fails, it remains silent and does not delay startup or map creation. No automatic updates are performed.
 
 ## Requirements
 
@@ -175,6 +109,144 @@ The selected output folder receives the generated AT5 files and a `<map-name>_SO
 To save directly to an SD card, choose the `ShadedRelief` folder at the root of the card used by the fish finder as the output folder. Existing AT5 files with the same names will be replaced. Use different map names for different regions on the same card and keep the source-notice file with the AT5 files.
 
 On the fish finder, select the map name specified during the build from **Chart source**. Menu names and operations vary by model. See the [English Elite Ti2 display guide](./TI2_DISPLAY_GUIDE.en.md) for display settings and troubleshooting.
+
+## Screenshots
+
+USGS Topo preview of the Florida Keys at ZL16, showing the area selection and output settings:
+
+![USGS Topo selected in the map builder](docs/images/usgs-topo-builder-preview.webp)
+
+Generated AT5 map displayed on a Lowrance Elite Ti2 (chart source: `TestUSGS16`):
+
+![USGS Topo displayed on a Lowrance Elite Ti2](docs/images/usgs-topo-fishfinder.webp)
+
+## Output zoom levels (ZL15, ZL16 and ZL17)
+
+Choose one source tile zoom for each build. Changing this setting does not change the browser preview zoom, and it is not a setting to switch on the fish finder.
+
+| Zoom level | Characteristics |
+| --- | --- |
+| ZL15 | Lightest option; suitable for relatively wide areas. |
+| ZL16 | Intermediate balance of detail and data size. |
+| ZL17 | Highest detail and largest tile count for the same area. |
+
+Increasing ZL by one approximately doubles linear pixel detail (halves the ground distance represented by a pixel) and requires about four times as many tiles for the same area. ZL17 may require roughly 16 times as many tiles as ZL15. Processing time and data size increase accordingly; actual output size depends on content and compression. A higher zoom cannot add detail missing from the original source.
+
+## Japanese map support
+
+### Background maps and lake bathymetry
+
+The Japanese background map options are:
+
+| Menu item | Source |
+| --- | --- |
+| `JP: GSI / Standard map` | Geospatial Information Authority of Japan (GSI) standard map tiles |
+| `JP: GSI / Aerial imagery` | GSI seamless aerial-photo tiles |
+
+GSI aerial-photo tiles are available from ZL14. When previewing a wide area, the browser uses the standard map as the background and overlays aerial imagery at zoom levels where it is available. This affects only the preview, not the selected build source.
+
+If **Overlay lake depth contours** is enabled, GSI lake contours are merged into the generated background image. They cannot be toggled separately on the fish finder. To use maps with and without contours, build each separately with different map names. The overlay covers only surveyed lakes published by GSI, not sea depths or unsurveyed lakes, and is unavailable with USGS sources.
+
+GSI seamless aerial imagery combines photographs from different dates and providers. Image quality and acquisition dates vary by location; gaps or seams may appear in areas without photographs or over water. When a GSI aerial tile returns HTTP 404 during a build, a standard-map tile is used instead.
+
+## USGS map support
+
+USGS Topo is officially supported. USGS Imagery Only remains experimental: builds are limited to the rectangle 24–50° N, 125–66° W, including any margin. This rectangle is not an exact national border or NAIP coverage boundary. Alaska and other areas outside it are excluded from builds. Before downloading or converting imagery, verify rights for the selected area, including fallback imagery. The UI requests confirmation at build time; for CLI builds, specify `--confirm-imagery-rights` only after verification. Use Topo if rights cannot be verified. Confirmation is not proof of permission.
+
+**USGS Topo** combines boundaries, place names, transportation, elevation, rivers, lakes and land cover, including elevation contours. Detail and content vary by location and zoom.
+
+**USGS Imagery Only** uses aerial imagery. High-resolution coverage is primarily in the contiguous United States; image resolution and acquisition dates vary. Alaska may have lower resolution, and detailed imagery may be unavailable outside the US. The tool limits aerial imagery to ZL16; ZL17 is disabled when that source is selected. USGS Topo supports ZL15–17.
+
+When USGS tiles are unavailable at the selected zoom (HTTP 404), the builder attempts to fill the missing area using a lower-zoom tile from the same source. This can reduce detail in that area. The build fails if no fallback tile is available. Start with a small area and inspect the results on your device. Check attribution and usage terms for the particular area before publishing or distributing maps.
+
+The preview and source-notice file include the USGS Topo service attribution, including its data providers. See [USGS Topo service and attribution](https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer). Aerial imagery attribution is “USDA, USGS The National Map: Orthoimagery”. See the [National Map terms](https://www.usgs.gov/faqs/what-are-terms-uselicensing-map-services-and-data-national-map) and [Data rights and safe-use notes](./DATA_AND_SAFETY.en.md).
+
+### USGS aerial imagery example on Elite Ti2
+
+USGS aerial imagery maps were successfully generated at ZL16 in the Florida Keys and displayed on a Lowrance Elite Ti2.
+
+![USGS aerial imagery in the map builder](docs/images/usgs-aerial-builder-preview.webp)
+
+![USGS aerial imagery displayed on Elite Ti2](docs/images/usgs-aerial-fishfinder.webp)
+
+Imagery credit: USDA, USGS The National Map: Orthoimagery.
+
+On December 11, 2026, The National Map Help Desk confirmed that most Imagery Only imagery is public domain and welcomed reuse and republication. Commercial imagery used in Alaska is a primary exception. These Florida Keys examples have therefore been restored; the experimental status and existing geographic restrictions remain unchanged.
+
+## Canadian map support (version 0.4.0)
+
+Select “CA: NRCan / Standard map” to use Natural Resources Canada's Canada Basemap Transportation (CBMT). The default area is near Lac du Bonnet, Manitoba. ZL15–17 are available, but source detail varies by location.
+
+### Coverage
+
+| Map data | Provider | Coverage |
+| --- | --- | --- |
+| Standard map | NRCan (CBMT) | Canada-wide |
+| Satellite imagery (2016) | EOX | Canada-wide |
+| Lake depth contours | Government of Manitoba (Waterbody Contours) | Surveyed lakes in Manitoba only |
+| High-resolution aerial imagery | — | Not yet supported |
+
+Base maps and lake depth contours are retrieved from separate providers and combined in the generated AT5 map.
+
+- “CA: EOX / Satellite imagery (2016)” uses approximately 10 m Sentinel-2 imagery, not high-resolution aerial photography. ZL15–17 upscale ZL14 imagery. The native tile count is limited to 1,000 per build to limit service load.
+- Enable “Overlay lake depth contours” on a Canadian base map to rasterize Manitoba Waterbody Contours. Only surveyed lakes are covered. Missing contours mean unknown depth; labels are displayed as supplied by the source.
+- The provincial inventory reports no contours for Lac du Bonnet. To test the overlay, use a small area around Gull Lake: `50.403, -96.523, 50.416, -96.502`.
+- AT5 maps with lake depth contours overlaid on both base maps were generated at ZL16 for the Gull Lake area and successfully displayed on a Lowrance Elite Ti2. Existing Japanese and US maps were also checked on the same device after this update.
+
+See the [data and safety notice](./DATA_AND_SAFETY.en.md) for terms and attribution.
+
+### Future support for high-resolution aerial imagery and lake depth contours
+
+EOX satellite imagery appears less detailed when zoomed in than the high-resolution aerial imagery available for Japan and the United States. Increasing the output zoom level cannot add detail missing from the source imagery.
+
+Supporting higher-resolution aerial imagery or lake depth contours in other provinces and regions requires additional data sources for those areas. Future support will be considered based on user requests, data coverage, licensing conditions and technical feasibility.
+
+If you would like high-resolution aerial imagery or lake depth contours for a specific area, please contact our [Facebook user community](https://www.facebook.com/groups/4632475730403699/) or [GitHub Discussions](https://github.com/tocoma0201/at5-map-builder/discussions) with the type of data requested and the location name or geographic coordinates. Suggestions for available map data providers are also welcome.
+
+### Gull Lake preview examples (web UI)
+
+<details>
+<summary>View the two web UI examples</summary>
+
+The same area of Gull Lake, Manitoba, at output ZL16 with lake depth contours overlaid on both base maps.
+
+![NRCan standard map with Manitoba lake depth contours](docs/images/ca-cbmt-contours-builder-preview.webp)
+
+Credits: Natural Resources Canada (Open Government Licence – Canada); Government of Manitoba (OpenMB Information and Data Use License).
+
+![EOX satellite imagery with Manitoba lake depth contours](docs/images/ca-satellite-contours-builder-preview.webp)
+
+Credits: EOxCloudless https://cloudless.eox.at by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Imagery is upscaled and overlaid with Government of Manitoba (OpenMB) depth contours.
+
+</details>
+
+### Gull Lake examples on Elite Ti2
+
+<details>
+<summary>View the two Elite Ti2 photographs</summary>
+
+Both AT5 maps were built at ZL16 and displayed at the same location on the fish finder. The original satellite imagery limits the visible detail; the lake depth contours are overlaid on both maps.
+
+| NRCan standard map + depth contours | EOX satellite imagery + depth contours |
+| --- | --- |
+| ![CBMT map with lake contours on Elite Ti2](docs/images/ca-cbmt-contours-fishfinder.webp) | ![EOX satellite imagery with lake contours on Elite Ti2](docs/images/ca-satellite-contours-fishfinder.webp) |
+| Chart source: `TestCBMT16Lake` | Chart source: `TestCAIMG16Lake` |
+| Natural Resources Canada (Open Government Licence – Canada); Government of Manitoba (OpenMB Information and Data Use License). | EOxCloudless https://cloudless.eox.at by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); Government of Manitoba (OpenMB Information and Data Use License). Imagery upscaled, overlaid with depth contours and converted to AT5. |
+
+</details>
+
+## Missing tiles
+
+Some providers or locations may not have imagery at ZL17. Fallback imagery may be enlarged to the requested display size, but the detail remains that of the lower zoom.
+
+- **USGS Topo, USGS aerial imagery and GSI standard maps:** only HTTP 404 triggers a fallback to the parent zoom of the same source. The corresponding area is cropped and enlarged. The build stops with an error if no fallback is available down to ZL10.
+- **GSI seamless aerial imagery:** HTTP 404 is handled by substituting the GSI standard map; some portions may therefore not be photographic.
+- **GSI lake maps:** unavailable lake tiles are treated as transparent, preserving the background.
+- **Other errors, including HTTP 403, 429 and 500:** these are not treated as missing coverage; the build reports the error and stops.
+
+After the build, counts for direct downloads/cache hits, parent-zoom fallbacks, alternate-source substitutions and missing lake-map tiles are displayed and recorded under `tile_summary` in `source-metadata.json`. The lowest fallback zoom and a warning when all tiles required fallback are also displayed. The log summarizes these results instead of printing a message for every fallback tile.
+
+**Note:** Older versions cached fallback images as original tiles. Use `--refresh` when rebuilding to investigate older output. Reused PNGs are not included in the new tile statistics. Synthesized fallback tiles are no longer cached as original tiles.
 
 ## Data rights and safe use
 
