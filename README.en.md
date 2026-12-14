@@ -177,7 +177,16 @@ On December 11, 2026, The National Map Help Desk confirmed that most Imagery Onl
 
 Select “CA: NRCan / Standard map” to use Natural Resources Canada's Canada Basemap Transportation (CBMT). The default area is near Lac du Bonnet, Manitoba. ZL15–17 are available, but source detail varies by location.
 
-### Satellite imagery and lake depth contours
+### Coverage
+
+| Map data | Provider | Coverage |
+| --- | --- | --- |
+| Standard map | NRCan (CBMT) | Canada-wide |
+| Satellite imagery (2016) | EOX | Canada-wide |
+| Lake depth contours | Government of Manitoba (Waterbody Contours) | Surveyed lakes in Manitoba only |
+| High-resolution aerial imagery | — | Not yet supported |
+
+Base maps and lake depth contours are retrieved from separate providers and combined in the generated AT5 map.
 
 - “CA: EOX / Satellite imagery (2016)” uses approximately 10 m Sentinel-2 imagery, not high-resolution aerial photography. ZL15–17 upscale ZL14 imagery. The native tile count is limited to 1,000 per build to limit service load.
 - Enable “Overlay lake depth contours” on a Canadian base map to rasterize Manitoba Waterbody Contours. Only surveyed lakes are covered. Missing contours mean unknown depth; labels are displayed as supplied by the source.
@@ -186,13 +195,13 @@ Select “CA: NRCan / Standard map” to use Natural Resources Canada's Canada B
 
 See the [data and safety notice](./DATA_AND_SAFETY.en.md) for terms and attribution.
 
-### Future support for high-resolution aerial imagery
+### Future support for high-resolution aerial imagery and lake depth contours
 
 EOX satellite imagery appears less detailed when zoomed in than the high-resolution aerial imagery available for Japan and the United States. Increasing the output zoom level cannot add detail missing from the source imagery.
 
-Supporting higher-resolution aerial imagery requires additional data sources available for individual provinces or regions. These are not currently supported. Future support will be considered based on user requests, data coverage, licensing conditions and technical feasibility.
+Supporting higher-resolution aerial imagery or lake depth contours in other provinces and regions requires additional data sources for those areas. Future support will be considered based on user requests, data coverage, licensing conditions and technical feasibility.
 
-If you would like support for a specific area, please contact our [Facebook user community](https://www.facebook.com/groups/4632475730403699/) or [GitHub Discussions](https://github.com/tocoma0201/at5-map-builder/discussions) with the location name or geographic coordinates. Suggestions for available imagery providers are also welcome.
+If you would like high-resolution aerial imagery or lake depth contours for a specific area, please contact our [Facebook user community](https://www.facebook.com/groups/4632475730403699/) or [GitHub Discussions](https://github.com/tocoma0201/at5-map-builder/discussions) with the type of data requested and the location name or geographic coordinates. Suggestions for available map data providers are also welcome.
 
 ### Gull Lake preview examples (web UI)
 
