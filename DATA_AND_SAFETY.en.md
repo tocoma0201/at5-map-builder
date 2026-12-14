@@ -6,14 +6,14 @@ This notice does not grant permission or establish that no legal procedure is re
 
 ## Sources and terms
 
-### Canada: CBMT standard map (experimental)
+### Canada: CBMT standard map
 
 The tool retrieves Natural Resources Canada's Canada Basemap Transportation (CBMT) through WMS. The official catalog lists the Open Government Licence – Canada. Retain attribution and check exclusions, including third-party rights. This is not a nautical chart or a depth-contour map.
 
 - [Official CBMT catalog](https://open.canada.ca/data/en/dataset/296de17c-001c-4435-8f9a-f5acab632e85)
 - [Open Government Licence – Canada](https://open.canada.ca/en/open-government-licence-canada/)
 
-### Canada: satellite imagery and Manitoba depth contours (experimental)
+### Canada: satellite imagery and Manitoba depth contours
 
 - The EOxCloudless 2016 Sentinel-2 layer (approximately 10 m) is published under CC BY 4.0. Preserve attribution and identify resampling and AT5 conversion. Embed attribution visibly in published screenshots and other static media. Avoid redistribution of raw tiles and bulk downloading; follow the provider's fair-use policy. Later vintages with different licences are not used.
 - Manitoba Waterbody Contours is published under the OpenMB Information and Data Use License. Retain the provincial attribution and check exclusions, including third-party rights. It covers surveyed lakes only; missing contours mean unknown depth. Do not use for navigation.

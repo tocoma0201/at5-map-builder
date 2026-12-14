@@ -6,14 +6,14 @@ English: [DATA_AND_SAFETY.en.md](./DATA_AND_SAFETY.en.md)
 
 ## 出典と利用条件
 
-### カナダ：CBMT標準地図（試験対応）
+### カナダ：CBMT標準地図
 
 Natural Resources CanadaのCanada Basemap Transportation（CBMT）をWMSで取得します。公式カタログのライセンスはOpen Government Licence – Canadaです。出典表示を保持し、第三者の権利などライセンス対象外の情報にも注意してください。航海用海図や水深図ではありません。
 
 - [CBMT公式カタログ](https://open.canada.ca/data/en/dataset/296de17c-001c-4435-8f9a-f5acab632e85)
 - [Open Government Licence – Canada](https://open.canada.ca/en/open-government-licence-canada/)
 
-### カナダ：衛星画像・マニトバ州の水深等深線（試験対応）
+### カナダ：衛星画像・マニトバ州の水深等深線
 
 - EOxCloudlessの2016年版（Sentinel-2、約10m）を使用します。この版はCC BY 4.0です。出典を保持し、AT5への拡大・変換を明示してください。スクリーンショット等を公開する際は画像に出典を表示してください。元タイルの生データ再配布・大量取得は避け、提供元のFair Use方針を守ってください。2018年以降の別ライセンスの画像は使用しません。
 - マニトバ州のWaterbody ContoursはOpenMB Information and Data Use Licenseで公開されています。州政府の出典表記を保持し、第三者の権利など除外事項を確認してください。調査済み湖沼のみで、等深線のない水域は水深不明です。航行には使用しないでください。
