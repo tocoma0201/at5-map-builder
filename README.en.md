@@ -12,13 +12,13 @@ This Windows tool downloads map tiles and uses Insight Map Creator (IMC) to buil
 
 ## Getting started
 
-The following steps are the same for Japan, the United States and Canada. Start with setup.
+The following steps are the same for Japan, the United States, Canada and Australia. Start with setup.
 
 1. [Requirements and setup](#requirements)
 2. [Launch and build a map](#launch-and-build-a-map)
 3. [Copy to and display on the fish finder](#copy-to-and-display-on-the-fish-finder)
 
-For source-specific details and examples, see [Japan](#japanese-map-support), [United States](#usgs-map-support) or [Canada](#canadian-map-support-version-040). Please also review the [data rights and safe-use notes](#data-rights-and-safe-use).
+For source-specific details and examples, see [Japan](#japanese-map-support), [United States](#usgs-map-support), [Canada](#canadian-map-support-version-040) or [Australia](#australian-map-support-experimental). Please also review the [data rights and safe-use notes](#data-rights-and-safe-use).
 
 ## Community & Support
 
@@ -28,7 +28,7 @@ Join the [AT5 Map Builder for Lowrance Fish Finders Facebook group](https://www.
 
 - Pan the map by dragging and select a rectangular build area.
 - Enter the south, west, north and east coordinates directly.
-- Choose GSI standard maps or aerial imagery, USGS topographic maps or aerial imagery, or Canadian CBMT standard maps or EOX satellite imagery.
+- Choose GSI standard maps or aerial imagery, USGS topographic maps or aerial imagery, Canadian CBMT standard maps or EOX satellite imagery, or experimental Australian GA topographic maps or EOX satellite imagery.
 - Overlay GSI lake contours in Japan or surveyed Manitoba lake contours in Canada.
 - Select an output zoom level from ZL15–17 (USGS aerial imagery: ZL15–16).
 - See the area, tile count and estimated AT5 size.
@@ -39,7 +39,7 @@ Join the [AT5 Map Builder for Lowrance Fish Finders Facebook group](https://www.
 - Choose Japanese or English; additional languages may be supported in future updates.
 - Switch the fish-finder reference coordinates between DDM (degrees and decimal minutes) and DMS (degrees, minutes and seconds). The center and all four corners use the selected format, which is saved for the next launch.
 
-On first launch, the Windows country or region setting determines the default map source: GSI standard map for Japan, CBMT standard map for Canada, and USGS aerial imagery elsewhere. The initial USGS area is in the United States. The initial interface language follows the Windows display language (English is used for languages other than Japanese or English). You can change the source and language, and the settings are restored next time. The language menu is always labeled **Language**. Build output in the terminal remains in Japanese.
+On first launch, the Windows country or region setting determines the default map source: GSI standard map for Japan, CBMT standard map for Canada, GA topographic map for Australia, and USGS aerial imagery elsewhere. The initial USGS area is in the United States. The initial interface language follows the Windows display language (English is used for languages other than Japanese or English). You can change the source and language, and the settings are restored next time. The language menu is always labeled **Language**. Build output in the terminal remains in Japanese.
 
 On startup, the tool checks the published version (GitHub's `main/VERSION`) in the background. It shows a small version label in the header only when a newer version is available. Successful checks are cached for 24 hours and failed checks for 6 hours. If the check fails, it remains silent and does not delay startup or map creation. No automatic updates are performed.
 
@@ -235,11 +235,18 @@ Both AT5 maps were built at ZL16 and displayed at the same location on the fish 
 
 </details>
 
+## Australian map support (experimental)
+
+- **AU: GA / Topographic map** uses Geoscience Australia's National Base Map (CC BY 4.0). Native tiles reach ZL16; ZL17 is upscaled.
+- **AU: EOX / Satellite imagery (2016)** uses the same approximately 10 m imagery as Canada. ZL15+ is upscaled. Higher-resolution regional aerial imagery may be added in response to requests.
+- The supported rectangle covers mainland Australia and Tasmania (9–45° S, 112–154.5° E). The default area is near Sydney. Depth contours are not yet supported.
+- Live tile acquisition and Elite Ti2 display have not yet been verified for these sources. See [Data rights and safe-use notes](./DATA_AND_SAFETY.en.md). Requests for higher-resolution imagery or depth data are welcome in the user community.
+
 ## Missing tiles
 
 Some providers or locations may not have imagery at ZL17. Fallback imagery may be enlarged to the requested display size, but the detail remains that of the lower zoom.
 
-- **USGS Topo, USGS aerial imagery and GSI standard maps:** only HTTP 404 triggers a fallback to the parent zoom of the same source. The corresponding area is cropped and enlarged. The build stops with an error if no fallback is available down to ZL10.
+- **USGS Topo, USGS aerial imagery, GSI standard maps and GA topographic maps:** only HTTP 404 triggers a fallback to the parent zoom of the same source. The corresponding area is cropped and enlarged. The build stops with an error if no fallback is available down to ZL10.
 - **GSI seamless aerial imagery:** HTTP 404 is handled by substituting the GSI standard map; some portions may therefore not be photographic.
 - **GSI lake maps:** unavailable lake tiles are treated as transparent, preserving the background.
 - **Other errors, including HTTP 403, 429 and 500:** these are not treated as missing coverage; the build reports the error and stops.

@@ -1566,5 +1566,368 @@
       "https://tiles.arcgis.com/tiles/mMUesHYPkXjaFGfS/arcgis/rest/services/Manitoba_Waterbody_Contours_VectorTile/VectorTileServer/tile/17/44330/30525.pbf",
       "https://tiles.arcgis.com/tiles/mMUesHYPkXjaFGfS/arcgis/rest/services/Manitoba_Waterbody_Contours_VectorTile/VectorTileServer/tile/17/44330/30526.pbf"
     ]
+  },
+  {
+    "metadata": {
+      "schema_version": 2,
+      "preset": "custom",
+      "base_map": "au_topo",
+      "lake_contours": false,
+      "zoom": 16,
+      "requested_bbox": [
+        -33.846,
+        151.245,
+        -33.844,
+        151.247
+      ],
+      "chunk_tiles": 1,
+      "tile_count": 1,
+      "tile_range": {
+        "start": [
+          60301,
+          39322
+        ],
+        "end": [
+          60301,
+          39322
+        ]
+      },
+      "chunk_count": 1,
+      "chunks": [
+        {
+          "name": "map_z16_x60301_y39322",
+          "png": "map_z16_x60301_y39322.png",
+          "start": [
+            60301,
+            39322
+          ],
+          "end": [
+            60301,
+            39322
+          ],
+          "tiles": 1,
+          "pixels": [
+            256,
+            256
+          ],
+          "bounds": {
+            "west": 151.2432861328125,
+            "east": 151.248779296875,
+            "north": -33.843045314744685,
+            "south": -33.847607629887406
+          }
+        }
+      ],
+      "attribution": "© Commonwealth of Australia (Geoscience Australia) 2025; © OpenStreetMap contributors; CC BY 4.0; other data providers: https://services.ga.gov.au/gis/rest/services/NationalBaseMap/MapServer",
+      "base_source_url": "https://services.ga.gov.au/gis/rest/services/NationalBaseMap/MapServer/export",
+      "base_source_information_url": "https://services.ga.gov.au/gis/rest/services/NationalBaseMap/MapServer",
+      "overlay_source": null,
+      "overlay_source_url": null,
+      "overlay_attribution": null,
+      "overlay_source_information_url": null,
+      "build_generated_at_utc": "2026-01-01T00:00:00+00:00",
+      "complete": true,
+      "tile_summary": {
+        "requested": 1,
+        "direct_or_cached": 1,
+        "parent_fallback": 0,
+        "alternate_source": 0,
+        "optional_missing": 0,
+        "lowest_effective_zoom": null,
+        "reused_png_chunks": 0
+      }
+    },
+    "files": {
+      "map_overlays.kml": "d8094b32dd017f804df205b0bd3a0250aa286209145405e9792aff1e23619710",
+      "map_z16_x60301_y39322.kml": "d8094b32dd017f804df205b0bd3a0250aa286209145405e9792aff1e23619710",
+      "map_z16_x60301_y39322.pgw": "298e96b5a4956e0073d1d3b1f276b49603b25c72c50e5d2e73436fcb474d4453",
+      "map_z16_x60301_y39322.png": [
+        [
+          256,
+          256
+        ],
+        "RGB",
+        "f06edeb528272ead3270b349251e90dc4ae8d7d146e9bbf1937d92ec144b1f1a"
+      ]
+    },
+    "notice": "a4795264bd356d73d6107d21e6884527c5e59e9c309e39da7278c6885906f4d6",
+    "urls": [
+      "https://services.ga.gov.au/gis/rest/services/NationalBaseMap/MapServer/export?bbox=16836325.598206062%2C-4008357.763274644%2C16836937.094432343%2C-4007746.267048363&bboxSR=3857&imageSR=3857&size=256%2C256&format=png32&transparent=false&f=image"
+    ]
+  },
+  {
+    "metadata": {
+      "schema_version": 2,
+      "preset": "custom",
+      "base_map": "au_topo",
+      "lake_contours": false,
+      "zoom": 17,
+      "requested_bbox": [
+        -33.846,
+        151.245,
+        -33.844,
+        151.247
+      ],
+      "chunk_tiles": 1,
+      "tile_count": 4,
+      "tile_range": {
+        "start": [
+          120602,
+          78644
+        ],
+        "end": [
+          120603,
+          78645
+        ]
+      },
+      "chunk_count": 4,
+      "chunks": [
+        {
+          "name": "map_z17_x120602_y78644",
+          "png": "map_z17_x120602_y78644.png",
+          "start": [
+            120602,
+            78644
+          ],
+          "end": [
+            120602,
+            78644
+          ],
+          "tiles": 1,
+          "pixels": [
+            256,
+            256
+          ],
+          "bounds": {
+            "west": 151.2432861328125,
+            "east": 151.24603271484375,
+            "north": -33.843045314744685,
+            "south": -33.8453265027679
+          }
+        },
+        {
+          "name": "map_z17_x120603_y78644",
+          "png": "map_z17_x120603_y78644.png",
+          "start": [
+            120603,
+            78644
+          ],
+          "end": [
+            120603,
+            78644
+          ],
+          "tiles": 1,
+          "pixels": [
+            256,
+            256
+          ],
+          "bounds": {
+            "west": 151.24603271484375,
+            "east": 151.248779296875,
+            "north": -33.843045314744685,
+            "south": -33.8453265027679
+          }
+        },
+        {
+          "name": "map_z17_x120602_y78645",
+          "png": "map_z17_x120602_y78645.png",
+          "start": [
+            120602,
+            78645
+          ],
+          "end": [
+            120602,
+            78645
+          ],
+          "tiles": 1,
+          "pixels": [
+            256,
+            256
+          ],
+          "bounds": {
+            "west": 151.2432861328125,
+            "east": 151.24603271484375,
+            "north": -33.8453265027679,
+            "south": -33.847607629887406
+          }
+        },
+        {
+          "name": "map_z17_x120603_y78645",
+          "png": "map_z17_x120603_y78645.png",
+          "start": [
+            120603,
+            78645
+          ],
+          "end": [
+            120603,
+            78645
+          ],
+          "tiles": 1,
+          "pixels": [
+            256,
+            256
+          ],
+          "bounds": {
+            "west": 151.24603271484375,
+            "east": 151.248779296875,
+            "north": -33.8453265027679,
+            "south": -33.847607629887406
+          }
+        }
+      ],
+      "attribution": "© Commonwealth of Australia (Geoscience Australia) 2025; © OpenStreetMap contributors; CC BY 4.0; other data providers: https://services.ga.gov.au/gis/rest/services/NationalBaseMap/MapServer",
+      "base_source_url": "https://services.ga.gov.au/gis/rest/services/NationalBaseMap/MapServer/export",
+      "base_source_information_url": "https://services.ga.gov.au/gis/rest/services/NationalBaseMap/MapServer",
+      "overlay_source": null,
+      "overlay_source_url": null,
+      "overlay_attribution": null,
+      "overlay_source_information_url": null,
+      "build_generated_at_utc": "2026-01-01T00:00:00+00:00",
+      "complete": true,
+      "tile_summary": {
+        "requested": 4,
+        "direct_or_cached": 0,
+        "parent_fallback": 4,
+        "alternate_source": 0,
+        "optional_missing": 0,
+        "lowest_effective_zoom": 16,
+        "reused_png_chunks": 0
+      }
+    },
+    "files": {
+      "map_overlays.kml": "8d0a6cb9f74ace8a80c37bfab9e5b7d582393414e46df05669361be74b696289",
+      "map_z17_x120602_y78644.kml": "1e261cec2c57ad72d53e722cbcf5ea35c6a3e2f4b8c71509e493568ce682deee",
+      "map_z17_x120602_y78644.pgw": "2651f24d7b5eb600286aff78610ab2947bc2e460ae6b6ee7ced85c4bd1559f70",
+      "map_z17_x120602_y78644.png": [
+        [
+          256,
+          256
+        ],
+        "RGB",
+        "543553fea267694ca426c4402c632b457f700f292d0eca9c69752c35005c9114"
+      ],
+      "map_z17_x120602_y78645.kml": "39f532490269afff519a9bb13e0a8f3e39607159c154e46adad06184c0d5d93d",
+      "map_z17_x120602_y78645.pgw": "0895f2bbdaa40b46991a498c655a5e1e239df1128016a97dfc5e655dde111e17",
+      "map_z17_x120602_y78645.png": [
+        [
+          256,
+          256
+        ],
+        "RGB",
+        "10acc2bffef6c65492aaeac46ceab847b622dcc8f2bb06c665bef1ade4f039b3"
+      ],
+      "map_z17_x120603_y78644.kml": "98b5aec549bc372aa51ab18e1bc51f8e07b9aae80a7cfab96c910f4f47b0eba9",
+      "map_z17_x120603_y78644.pgw": "652901f5cd1798bf62ac5928c6a67130f0a06b3c089a92aeeda6ce74740bc075",
+      "map_z17_x120603_y78644.png": [
+        [
+          256,
+          256
+        ],
+        "RGB",
+        "f13ffe5b24df55fa7f22af05c92a5ee360b3eccc7a4dd32ada3abeb9658f9a86"
+      ],
+      "map_z17_x120603_y78645.kml": "815ec5e31faadd2a0f7f146b5384c39cbf1e4be5d0da9f22ab0fae88ca7dd1ea",
+      "map_z17_x120603_y78645.pgw": "61acb26f87aca7fbce7d2c645a3e85fc31e6e0c44d02f645143601c160d15cbd",
+      "map_z17_x120603_y78645.png": [
+        [
+          256,
+          256
+        ],
+        "RGB",
+        "182b33a13e97239934fc5e02c1cefbec2dc3491814648e5947ebbd6dc05d5d75"
+      ]
+    },
+    "notice": "a0621418c00fd6f54e783fec1d8f7bec7fb17bbef2a3281d8412719be9d5eeb7",
+    "urls": [
+      "https://services.ga.gov.au/gis/rest/services/NationalBaseMap/MapServer/export?bbox=16836325.598206062%2C-4008357.763274644%2C16836937.094432343%2C-4007746.267048363&bboxSR=3857&imageSR=3857&size=256%2C256&format=png32&transparent=false&f=image"
+    ]
+  },
+  {
+    "metadata": {
+      "schema_version": 2,
+      "preset": "custom",
+      "base_map": "au_satellite",
+      "lake_contours": false,
+      "zoom": 16,
+      "requested_bbox": [
+        -33.846,
+        151.245,
+        -33.844,
+        151.247
+      ],
+      "chunk_tiles": 1,
+      "tile_count": 1,
+      "tile_range": {
+        "start": [
+          60301,
+          39322
+        ],
+        "end": [
+          60301,
+          39322
+        ]
+      },
+      "chunk_count": 1,
+      "chunks": [
+        {
+          "name": "map_z16_x60301_y39322",
+          "png": "map_z16_x60301_y39322.png",
+          "start": [
+            60301,
+            39322
+          ],
+          "end": [
+            60301,
+            39322
+          ],
+          "tiles": 1,
+          "pixels": [
+            256,
+            256
+          ],
+          "bounds": {
+            "west": 151.2432861328125,
+            "east": 151.248779296875,
+            "north": -33.843045314744685,
+            "south": -33.847607629887406
+          }
+        }
+      ],
+      "attribution": "EOxCloudless https://cloudless.eox.at by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016 & 2017)",
+      "base_source_url": "https://tiles.maps.eox.at/wms",
+      "base_source_information_url": "https://cloudless.eox.at/documentation/faq",
+      "overlay_source": null,
+      "overlay_source_url": null,
+      "overlay_attribution": null,
+      "overlay_source_information_url": null,
+      "build_generated_at_utc": "2026-01-01T00:00:00+00:00",
+      "complete": true,
+      "tile_summary": {
+        "requested": 1,
+        "direct_or_cached": 0,
+        "parent_fallback": 1,
+        "alternate_source": 0,
+        "optional_missing": 0,
+        "lowest_effective_zoom": 14,
+        "reused_png_chunks": 0
+      }
+    },
+    "files": {
+      "map_overlays.kml": "d8094b32dd017f804df205b0bd3a0250aa286209145405e9792aff1e23619710",
+      "map_z16_x60301_y39322.kml": "d8094b32dd017f804df205b0bd3a0250aa286209145405e9792aff1e23619710",
+      "map_z16_x60301_y39322.pgw": "298e96b5a4956e0073d1d3b1f276b49603b25c72c50e5d2e73436fcb474d4453",
+      "map_z16_x60301_y39322.png": [
+        [
+          256,
+          256
+        ],
+        "RGB",
+        "7dd224e24a8633b438cd778820fd03e16ab022b5fb1c97107336ca7d7d324610"
+      ]
+    },
+    "notice": "cbfb8c181419e390c2276652dfc2808835b0afd53dfedecc1677cfe311a927cf",
+    "urls": [
+      "https://tiles.maps.eox.at/wms?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&LAYERS=s2cloudless_3857&STYLES=&SRS=EPSG%3A3857&BBOX=16835714.101979781%2C-4008969.259500924%2C16838160.086884905%2C-4006523.274595797&WIDTH=256&HEIGHT=256&FORMAT=image%2Fjpeg&TRANSPARENT=FALSE"
+    ]
   }
 ]

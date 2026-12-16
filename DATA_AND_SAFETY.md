@@ -6,6 +6,19 @@ English: [DATA_AND_SAFETY.en.md](./DATA_AND_SAFETY.en.md)
 
 ## 出典と利用条件
 
+### オーストラリア：地形図・衛星画像（試験中）
+
+- Geoscience AustraliaのNational Base Map（2025年版）はサービス情報でCC BY 4.0と明記されています。OpenStreetMapなど第三者のデータも含みます。サービスに記載された全出典と個別の権利・除外条件を確認し、出典記録と改変・AT5変換の記録を保持してください。
+- EOXはカナダと同じ2016年版（CC BY 4.0）のみを使います。約10mの元画像を拡大しても詳細は増えません。元タイルの再配布・大量取得を避け、公開画像には出典を表示してください。
+- 現時点では水深等深線は提供しません。AusSeabedの水深データは調査範囲・解像度・ライセンスが製品ごとに異なるため、別途検証します。
+
+- [National Base Map（公式サービス・全出典）](https://services.ga.gov.au/gis/rest/services/NationalBaseMap/MapServer)
+- [Geoscience Australiaの著作権・除外事項](https://www.ga.gov.au/copyright)
+- [OpenStreetMapの出典・ライセンス](https://www.openstreetmap.org/copyright)
+- [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+- [EOXの利用条件](https://cloudless.eox.at/documentation/faq)
+- [AusSeabedデータポータル](https://www.ausseabed.gov.au/data)
+
 ### カナダ：CBMT標準地図
 
 Natural Resources CanadaのCanada Basemap Transportation（CBMT）をWMSで取得します。公式カタログのライセンスはOpen Government Licence – Canadaです。出典表示を保持し、第三者の権利などライセンス対象外の情報にも注意してください。航海用海図や水深図ではありません。

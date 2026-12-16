@@ -23,6 +23,9 @@ CASES = [
     ("cbmt", [50.214,-96.158,50.216,-96.156], 16, True),
     ("ca_satellite", [50.214,-96.158,50.216,-96.156], 17, False),
     ("ca_satellite", [50.214,-96.158,50.216,-96.156], 17, True),
+    ("au_topo", [-33.846,151.245,-33.844,151.247], 16, False),
+    ("au_topo", [-33.846,151.245,-33.844,151.247], 17, False),
+    ("au_satellite", [-33.846,151.245,-33.844,151.247], 16, False),
 ]
 FIXTURE = Path(__file__).with_name("test_fixtures") / "provider_baseline.json"
 
