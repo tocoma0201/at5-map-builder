@@ -18,7 +18,7 @@ The following steps are the same for Japan, the United States, Canada and Austra
 2. [Launch and build a map](#launch-and-build-a-map)
 3. [Copy to and display on the fish finder](#copy-to-and-display-on-the-fish-finder)
 
-For source-specific details and examples, see [Japan](#japanese-map-support), [United States](#usgs-map-support), [Canada](#canadian-map-support-version-040) or [Australia](#australian-map-support-experimental). Please also review the [data rights and safe-use notes](#data-rights-and-safe-use).
+For source-specific details and examples, see [Japan](#japanese-map-support), [United States](#usgs-map-support), [Canada](#canadian-map-support-version-040) or [Australia](#australian-map-support). Please also review the [data rights and safe-use notes](#data-rights-and-safe-use).
 
 ## Community & Support
 
@@ -28,7 +28,7 @@ Join the [AT5 Map Builder for Lowrance Fish Finders Facebook group](https://www.
 
 - Pan the map by dragging and select a rectangular build area.
 - Enter the south, west, north and east coordinates directly.
-- Choose GSI standard maps or aerial imagery, USGS topographic maps or aerial imagery, Canadian CBMT standard maps or EOX satellite imagery, or experimental Australian GA topographic maps or EOX satellite imagery.
+- Choose GSI standard maps or aerial imagery, USGS topographic maps or aerial imagery, Canadian CBMT standard maps or EOX satellite imagery, or Australian GA topographic maps or EOX satellite imagery.
 - Overlay GSI lake contours in Japan or surveyed Manitoba lake contours in Canada.
 - Select an output zoom level from ZL15–17 (USGS aerial imagery: ZL15–16).
 - See the area, tile count and estimated AT5 size.
@@ -39,7 +39,7 @@ Join the [AT5 Map Builder for Lowrance Fish Finders Facebook group](https://www.
 - Choose Japanese or English; additional languages may be supported in future updates.
 - Switch the fish-finder reference coordinates between DDM (degrees and decimal minutes) and DMS (degrees, minutes and seconds). The center and all four corners use the selected format, which is saved for the next launch.
 
-On first launch, the Windows country or region setting determines the default map source: GSI standard map for Japan, CBMT standard map for Canada, GA topographic map for Australia, and USGS aerial imagery elsewhere. The initial USGS area is in the United States. The initial interface language follows the Windows display language (English is used for languages other than Japanese or English). You can change the source and language, and the settings are restored next time. The language menu is always labeled **Language**. Build output in the terminal remains in Japanese.
+On first launch, the Windows country or region setting determines the default map source: GSI standard map for Japan, CBMT standard map for Canada, GA topographic map for Australia, and USGS aerial imagery elsewhere. The initial USGS area is in the United States. The initial interface language follows the Windows display language (English is used for languages other than Japanese or English). You can change the source and language, and the settings are restored next time. The language menu is always labeled **Language**. IMC setup error messages also follow the selected interface language. Build output in the terminal remains in Japanese.
 
 On startup, the tool checks the published version (GitHub's `main/VERSION`) in the background. It shows a small version label in the header only when a newer version is available. Successful checks are cached for 24 hours and failed checks for 6 hours. If the check fails, it remains silent and does not delay startup or map creation. No automatic updates are performed.
 
@@ -81,7 +81,7 @@ The script detects Python on Windows and installs Pillow, which is needed for ma
 
 ### 4. Prepare Insight Map Creator
 
-IMC is not included in this repository. Obtain it from the distribution source, extract the application ZIP, and keep the Sample ZIP or an extracted IMC_Sample folder nearby. The tool reads the Raster Mode configuration automatically. If IMC_Sample has already been extracted to a detectable location, the Sample ZIP can be removed.
+IMC is not included in this repository. Obtain it from the distribution source, extract the application ZIP, and **keep the Sample ZIP unextracted near the IMC application (recommended).** The tool reads the Raster Mode configuration automatically. If the Sample ZIP has already been extracted, keep the IMC_Sample folder in a detectable location.
 
 See the [English IMC installation guide](./IMC_INSTALL.en.md) for download links, extraction and configuration instructions.
 
@@ -235,12 +235,25 @@ Both AT5 maps were built at ZL16 and displayed at the same location on the fish 
 
 </details>
 
-## Australian map support (experimental)
+## Australian map support
 
 - **AU: GA / Topographic map** uses Geoscience Australia's National Base Map (CC BY 4.0). Native tiles reach ZL16; ZL17 is upscaled.
-- **AU: EOX / Satellite imagery (2016)** uses the same approximately 10 m imagery as Canada. ZL15+ is upscaled. Higher-resolution regional aerial imagery may be added in response to requests.
+- **AU: EOX / Satellite imagery (2016)** uses the same approximately 10 m imagery as Canada. Output ZL15–17 is upscaled from ZL14. This is not high-resolution aerial photography.
 - The supported rectangle covers mainland Australia and Tasmania (9–45° S, 112–154.5° E). The default area is near Sydney. Depth contours are not yet supported.
-- Live tile acquisition and Elite Ti2 display have not yet been verified for these sources. See [Data rights and safe-use notes](./DATA_AND_SAFETY.en.md). Requests for higher-resolution imagery or depth data are welcome in the user community.
+- Both sources were converted to ZL16 AT5 maps around Sydney Harbour and successfully displayed on a Lowrance Elite Ti2.
+
+Compared with high-resolution aerial imagery available in Japan and the United States, EOX satellite imagery is too coarse for identifying fine shoreline features and small structures. Increasing the output zoom cannot add detail missing from the source. The GA topographic map is recommended when more detailed map features are needed.
+
+Higher-resolution aerial imagery and depth contours may be added in response to user requests, subject to regional data coverage, licensing conditions and technical feasibility. Please share the requested region, coordinates or potential data sources in our [Facebook user community](https://www.facebook.com/groups/4632475730403699/) or [GitHub Discussions](https://github.com/tocoma0201/at5-map-builder/discussions). See [Data rights and safe-use notes](./DATA_AND_SAFETY.en.md) for attribution and terms.
+
+<details>
+<summary>View the Elite Ti2 example at Sydney Harbour (GA topographic map, ZL16)</summary>
+
+![GA topographic map of Sydney Harbour on Elite Ti2](docs/images/au-topo-fishfinder.webp)
+
+Chart source: `TestAUGA16`. Credits: © Commonwealth of Australia (Geoscience Australia) 2025; © OpenStreetMap contributors; [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); other data providers: [National Base Map full credits](https://services.ga.gov.au/gis/rest/services/NationalBaseMap/MapServer). Map converted to AT5 for display.
+
+</details>
 
 ## Missing tiles
 

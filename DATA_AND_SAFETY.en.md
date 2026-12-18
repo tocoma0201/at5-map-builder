@@ -6,7 +6,7 @@ This notice does not grant permission or establish that no legal procedure is re
 
 ## Sources and terms
 
-### Australia: topographic map and satellite imagery (experimental)
+### Australia: topographic map and satellite imagery
 
 - Geoscience Australia's National Base Map (2025) identifies CC BY 4.0 in its service metadata. It also includes third-party datasets, including OpenStreetMap. Review all service credits, dataset-specific rights and exclusions; retain attribution and identify modifications and AT5 conversion.
 - Only the EOX 2016 layer (CC BY 4.0), also used for Canada, is included. Upscaling its approximately 10 m imagery does not add detail. Avoid raw tile redistribution and bulk downloading; show the attribution in published imagery.
