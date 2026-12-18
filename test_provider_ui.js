@@ -35,6 +35,7 @@ function layer(url, options, kind) {
 const tileLayer=(u,o)=>layer(u,o,'xyz');
 tileLayer.wms=(u,o)=>layer(u,o,'wms');
 let confirms=0, builds=[], approve=true;
+let imcResponse=null, pickerResponse=null;
 const documentListeners={};
 const context = vm.createContext({
     document:{getElementById:element,querySelectorAll(){return [];},documentElement:{},addEventListener(name,fn){documentListeners[name]=fn}},
@@ -43,6 +44,11 @@ const context = vm.createContext({
     confirm(){confirms++;return approve;}, setTimeout(){},
     fetch:async (url, opts={})=>{
         if(url==='/version-check')throw Error('offline');
+        if(url==='/imc-settings'&&imcResponse){
+            if(imcResponse=== 'offline')throw Error('offline');
+            return {ok:!imcResponse.error,json:async()=>imcResponse};
+        }
+        if(url==='/select-imc-exe'&&pickerResponse)return {ok:false,json:async()=>pickerResponse};
         if(url==='/powershell')builds.push(JSON.parse(opts.body));
         return {ok:true,json:async()=>url==='/state'&&!opts.method?{
             baseMap:'standard',bbox:[35.14,139.13,35.33,139.59],
@@ -68,6 +74,38 @@ function bbox(value){
     assert.match(layers[0].url,/gsi\.go\.jp/);
     assert.match(element('command').value, /'standard'/);
     assert.equal(element('versionNotice').hidden,true);
+    // IMC設定の失敗は、Pythonの日本語ログではなくUIの選択言語で表示する。
+    element('imcSettings').onclick();
+    element('imcPath').value='';
+    await element('saveImc').onclick();
+    assert.match(element('imcPathError').textContent,/Enter the path/);
+    element('imcPath').value='F:/Cade/InsightMapCreator.exe';
+    imcResponse={error:'Sample ZIPも見つかりません',errorKey:'imcSampleMissing',paths:['F:/Cade','F:/Cade/IMC']};
+    await element('saveImc').onclick();
+    assert.match(element('imcPathError').textContent,/Neither the Sample ZIP/);
+    assert.match(element('imcPathError').textContent,/Searched locations:/);
+    assert.match(element('imcPathError').textContent,/F:\/Cade\/IMC/);
+    assert.doesNotMatch(element('imcPathError').textContent,/見つかりません/);
+    element('language').value='ja';await element('language').onchange();
+    assert.match(element('imcPathError').textContent,/確認した場所:/);
+    element('language').value='en';await element('language').onchange();
+    assert.match(element('imcPathError').textContent,/Searched locations:/);
+    for(const [key,pattern] of [['imcExecutableMissing',/InsightMapCreator.exe was not found/],['imcSampleInvalid',/no usable Raster Mode/],['unknown',/Could not configure IMC/]]){
+        imcResponse={error:'日本語の詳細',errorKey:key,paths:['F:/Cade']};
+        await element('saveImc').onclick();
+        assert.match(element('imcPathError').textContent,pattern);
+        assert.doesNotMatch(element('imcPathError').textContent,/日本語/);
+        assert.equal(element('saveImc').disabled,false);
+    }
+    imcResponse='offline';await element('saveImc').onclick();
+    assert.match(element('imcPathError').textContent,/communicate with the local server/);
+    pickerResponse={error:'日本語の詳細'};await element('browseImc').onclick();
+    assert.match(element('imcPathError').textContent,/Could not open the file picker/);
+    imcResponse={imcExe:'C:/imc.exe',templateSap:'C:/sample.sap'};
+    await element('saveImc').onclick();
+    assert.equal(element('imcPathError').textContent,'');
+    assert.equal(element('imcStatus').textContent,'IMC configured');
+    imcResponse=null;pickerResponse=null;
     if(testMode){
         assert.match(html, /id="testModeBanner"/);
         assert.doesNotMatch(html, /id="testModeBanner"[^>]*hidden/);
