@@ -6,6 +6,18 @@ English: [DATA_AND_SAFETY.en.md](./DATA_AND_SAFETY.en.md)
 
 ## 出典と利用条件
 
+### アルゼンチン：IGN標準地図・EOX衛星画像
+
+- IGN ArgenmapはWeb表示用の地図サービスです。オフライン取得・AT5化・再配布の許諾は未確認です。IGN（argenmap@ign.gob.ar）に確認し、許諾を得てから変換してください。ツールは変換前に確認を求めます。
+- [IGN Argenmap](https://www.ign.gob.ar/AreaServicios/Argenmap/Introduccion)・[OpenStreetMap出典・利用条件](https://www.openstreetmap.org/copyright)を参照し、出典を保持してください。
+- EOX衛星画像は既存の2016年レイヤー（CC BY 4.0）と同じです。約10m解像度であり、拡大しても細部は増えません。
+
+### ウルグアイ：IDE標準地図・航空写真
+
+- [IDE Uruguayの地理サービス](https://www.gub.uy/infraestructura-datos-espaciales/geoservicios-ide-uruguay)のCapa base IDEuyおよびORTOFOTOS_2019（2017–2018年撮影）を使用します。
+- [ウルグアイのオープンデータライセンス](https://www.gub.uy/agencia-reguladora-compras-estatales/datos-y-estadisticas/datos/licencia-datos-abiertos)を参照し、個別データの条件・第三者権利・サービスの取得制限を確認してください。出典と加工内容を明示し、大量取得を避けてください。
+- 両国とも等深線は未実装です。ラプラタ川のFREPLATA等の水深データは、利用条件・測量範囲・精度を確認してから別途検討します。
+
 ### オーストラリア：地形図・衛星画像
 
 - Geoscience AustraliaのNational Base Map（2025年版）はサービス情報でCC BY 4.0と明記されています。OpenStreetMapなど第三者のデータも含みます。サービスに記載された全出典と個別の権利・除外条件を確認し、出典記録と改変・AT5変換の記録を保持してください。

@@ -1929,5 +1929,493 @@
     "urls": [
       "https://tiles.maps.eox.at/wms?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&LAYERS=s2cloudless_3857&STYLES=&SRS=EPSG%3A3857&BBOX=16835714.101979781%2C-4008969.259500924%2C16838160.086884905%2C-4006523.274595797&WIDTH=256&HEIGHT=256&FORMAT=image%2Fjpeg&TRANSPARENT=FALSE"
     ]
+  },
+  {
+    "metadata": {
+      "schema_version": 2,
+      "preset": "custom",
+      "base_map": "ar_standard",
+      "lake_contours": false,
+      "zoom": 17,
+      "requested_bbox": [
+        -34.606,
+        -58.378,
+        -34.604,
+        -58.376
+      ],
+      "chunk_tiles": 1,
+      "tile_count": 1,
+      "tile_range": {
+        "start": [
+          44281,
+          78979
+        ],
+        "end": [
+          44281,
+          78979
+        ]
+      },
+      "chunk_count": 1,
+      "chunks": [
+        {
+          "name": "map_z17_x44281_y78979",
+          "png": "map_z17_x44281_y78979.png",
+          "start": [
+            44281,
+            78979
+          ],
+          "end": [
+            44281,
+            78979
+          ],
+          "tiles": 1,
+          "pixels": [
+            256,
+            256
+          ],
+          "bounds": {
+            "west": -58.37860107421875,
+            "east": -58.3758544921875,
+            "north": -34.60382391547706,
+            "south": -34.6060845921693
+          }
+        }
+      ],
+      "attribution": "Instituto Geográfico Nacional (Argentina) / Argenmap; © OpenStreetMap contributors",
+      "base_source_url": "https://wms.ign.gob.ar/geoserver/gwc/service/tms/1.0.0/capabaseargenmap@EPSG%3A3857@png/{z}/{x}/{-y}.png",
+      "base_source_information_url": "https://www.ign.gob.ar/AreaServicios/Argenmap/Introduccion",
+      "overlay_source": null,
+      "overlay_source_url": null,
+      "overlay_attribution": null,
+      "overlay_source_information_url": null,
+      "build_generated_at_utc": "2026-01-01T00:00:00+00:00",
+      "complete": true,
+      "tile_summary": {
+        "requested": 1,
+        "direct_or_cached": 0,
+        "parent_fallback": 1,
+        "alternate_source": 0,
+        "optional_missing": 0,
+        "lowest_effective_zoom": 16,
+        "reused_png_chunks": 0
+      }
+    },
+    "files": {
+      "map_overlays.kml": "ffbe651e4eceeaa19b2d802067727d7ac344fde29c5cdfe9d9f6adbf9b8c8543",
+      "map_z17_x44281_y78979.kml": "ffbe651e4eceeaa19b2d802067727d7ac344fde29c5cdfe9d9f6adbf9b8c8543",
+      "map_z17_x44281_y78979.pgw": "1ba00c75b0c8b8cc642ba4a302c93a7327c9de7e6090cc65b186661068359bbd",
+      "map_z17_x44281_y78979.png": [
+        [
+          256,
+          256
+        ],
+        "RGB",
+        "6fa54fa1c5e1b25165bd52a97ee66039027208f8d56350d142c021b75bae807b"
+      ]
+    },
+    "notice": "5d92a9d564dd602a1c323a1bbd518c610e2bad186d4608db288741ef4e7aeb25",
+    "urls": [
+      "https://wms.ign.gob.ar/geoserver/gwc/service/tms/1.0.0/capabaseargenmap@EPSG%3A3857@png/16/22140/26046.png"
+    ]
+  },
+  {
+    "metadata": {
+      "schema_version": 2,
+      "preset": "custom",
+      "base_map": "ar_satellite",
+      "lake_contours": false,
+      "zoom": 16,
+      "requested_bbox": [
+        -34.606,
+        -58.378,
+        -34.604,
+        -58.376
+      ],
+      "chunk_tiles": 1,
+      "tile_count": 1,
+      "tile_range": {
+        "start": [
+          22140,
+          39489
+        ],
+        "end": [
+          22140,
+          39489
+        ]
+      },
+      "chunk_count": 1,
+      "chunks": [
+        {
+          "name": "map_z16_x22140_y39489",
+          "png": "map_z16_x22140_y39489.png",
+          "start": [
+            22140,
+            39489
+          ],
+          "end": [
+            22140,
+            39489
+          ],
+          "tiles": 1,
+          "pixels": [
+            256,
+            256
+          ],
+          "bounds": {
+            "west": -58.38134765625,
+            "east": -58.3758544921875,
+            "north": -34.601563177240884,
+            "south": -34.6060845921693
+          }
+        }
+      ],
+      "attribution": "EOxCloudless https://cloudless.eox.at by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016 & 2017)",
+      "base_source_url": "https://tiles.maps.eox.at/wms",
+      "base_source_information_url": "https://cloudless.eox.at/documentation/faq",
+      "overlay_source": null,
+      "overlay_source_url": null,
+      "overlay_attribution": null,
+      "overlay_source_information_url": null,
+      "build_generated_at_utc": "2026-01-01T00:00:00+00:00",
+      "complete": true,
+      "tile_summary": {
+        "requested": 1,
+        "direct_or_cached": 0,
+        "parent_fallback": 1,
+        "alternate_source": 0,
+        "optional_missing": 0,
+        "lowest_effective_zoom": 14,
+        "reused_png_chunks": 0
+      }
+    },
+    "files": {
+      "map_overlays.kml": "235d291daf32d273700ddf2cc6bf3213fdf40b57e36642866c8699b97137399f",
+      "map_z16_x22140_y39489.kml": "235d291daf32d273700ddf2cc6bf3213fdf40b57e36642866c8699b97137399f",
+      "map_z16_x22140_y39489.pgw": "c867c2c677414577d64dfce15bb8d282f317755de6d0b4c7d58b31720a203549",
+      "map_z16_x22140_y39489.png": [
+        [
+          256,
+          256
+        ],
+        "RGB",
+        "fb8fe90cf10b25a83087c2e0212bf2ba7bb39bc5883be99dafc9d11df6118e5b"
+      ]
+    },
+    "notice": "1385465134897def7b1b453e26ace793a6e8ca267cc5749792b75c7e5f081f08",
+    "urls": [
+      "https://tiles.maps.eox.at/wms?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&LAYERS=s2cloudless_3857&STYLES=&SRS=EPSG%3A3857&BBOX=-6498981.892918825%2C-4111700.625516202%2C-6496535.908013700%2C-4109254.640611075&WIDTH=256&HEIGHT=256&FORMAT=image%2Fjpeg&TRANSPARENT=FALSE"
+    ]
+  },
+  {
+    "metadata": {
+      "schema_version": 2,
+      "preset": "custom",
+      "base_map": "uy_standard",
+      "lake_contours": false,
+      "zoom": 16,
+      "requested_bbox": [
+        -34.925,
+        -56.19,
+        -34.923,
+        -56.188
+      ],
+      "chunk_tiles": 1,
+      "tile_count": 2,
+      "tile_range": {
+        "start": [
+          22538,
+          39560
+        ],
+        "end": [
+          22539,
+          39560
+        ]
+      },
+      "chunk_count": 2,
+      "chunks": [
+        {
+          "name": "map_z16_x22538_y39560",
+          "png": "map_z16_x22538_y39560.png",
+          "start": [
+            22538,
+            39560
+          ],
+          "end": [
+            22538,
+            39560
+          ],
+          "tiles": 1,
+          "pixels": [
+            256,
+            256
+          ],
+          "bounds": {
+            "west": -56.195068359375,
+            "east": -56.1895751953125,
+            "north": -34.92197103616376,
+            "south": -34.92647493584644
+          }
+        },
+        {
+          "name": "map_z16_x22539_y39560",
+          "png": "map_z16_x22539_y39560.png",
+          "start": [
+            22539,
+            39560
+          ],
+          "end": [
+            22539,
+            39560
+          ],
+          "tiles": 1,
+          "pixels": [
+            256,
+            256
+          ],
+          "bounds": {
+            "west": -56.1895751953125,
+            "east": -56.18408203125,
+            "north": -34.92197103616376,
+            "south": -34.92647493584644
+          }
+        }
+      ],
+      "attribution": "IDE Uruguay / Capa base IDEuy — Licencia de Datos Abiertos – Uruguay",
+      "base_source_url": "https://mapas.ide.uy/geoserver-vectorial/gwc/service/wmts/rest/capa_base_ideuy_ideuy/default/EPSG:3857/EPSG:3857:{z}/{y}/{x}?format=image/png",
+      "base_source_information_url": "https://www.gub.uy/infraestructura-datos-espaciales/geoservicios-ide-uruguay",
+      "overlay_source": null,
+      "overlay_source_url": null,
+      "overlay_attribution": null,
+      "overlay_source_information_url": null,
+      "build_generated_at_utc": "2026-01-01T00:00:00+00:00",
+      "complete": true,
+      "tile_summary": {
+        "requested": 2,
+        "direct_or_cached": 2,
+        "parent_fallback": 0,
+        "alternate_source": 0,
+        "optional_missing": 0,
+        "lowest_effective_zoom": null,
+        "reused_png_chunks": 0
+      }
+    },
+    "files": {
+      "map_overlays.kml": "6f21f8998bdbb2f6e1d4ce4e45a2bea4bbc8dfaf702b7e5695b8233086e60e2e",
+      "map_z16_x22538_y39560.kml": "fb22ab272a1815696700a369f0706bca21242e1922062bf6e4d58bc575b2b21f",
+      "map_z16_x22538_y39560.pgw": "99359640f549f0c2fa29ae33cd32d80afdd08d7f3a04383376549bee81812abe",
+      "map_z16_x22538_y39560.png": [
+        [
+          256,
+          256
+        ],
+        "RGB",
+        "a92f96071a83782f45426c99e8ca91e5d183db241a3ca16fd06f8e721f23ee30"
+      ],
+      "map_z16_x22539_y39560.kml": "e3fa34641ab517b3e33c4dd86e5af56ac2eaed2f3d1bb4173d7214da06bcfe7e",
+      "map_z16_x22539_y39560.pgw": "fbf5574de71de08f004fd1f9af67c4b5090f33c261b68e8934a8c280c94aa820",
+      "map_z16_x22539_y39560.png": [
+        [
+          256,
+          256
+        ],
+        "RGB",
+        "3f9fc8faa7cd4d25a9056a3d9b0042cbf187ac9941db2df5f11682359fbcc9ca"
+      ]
+    },
+    "notice": "9fe2e9b56fb0276f66f0f785d969a65512cb498192d3d517a31e1fe52d592762",
+    "urls": [
+      "https://mapas.ide.uy/geoserver-vectorial/gwc/service/wmts/rest/capa_base_ideuy_ideuy/default/EPSG:3857/EPSG:3857:16/39560/22538?format=image/png",
+      "https://mapas.ide.uy/geoserver-vectorial/gwc/service/wmts/rest/capa_base_ideuy_ideuy/default/EPSG:3857/EPSG:3857:16/39560/22539?format=image/png"
+    ]
+  },
+  {
+    "metadata": {
+      "schema_version": 2,
+      "preset": "custom",
+      "base_map": "uy_imagery",
+      "lake_contours": false,
+      "zoom": 17,
+      "requested_bbox": [
+        -34.925,
+        -56.19,
+        -34.923,
+        -56.188
+      ],
+      "chunk_tiles": 1,
+      "tile_count": 4,
+      "tile_range": {
+        "start": [
+          45077,
+          79120
+        ],
+        "end": [
+          45078,
+          79121
+        ]
+      },
+      "chunk_count": 4,
+      "chunks": [
+        {
+          "name": "map_z17_x45077_y79120",
+          "png": "map_z17_x45077_y79120.png",
+          "start": [
+            45077,
+            79120
+          ],
+          "end": [
+            45077,
+            79120
+          ],
+          "tiles": 1,
+          "pixels": [
+            256,
+            256
+          ],
+          "bounds": {
+            "west": -56.19232177734375,
+            "east": -56.1895751953125,
+            "north": -34.92197103616376,
+            "south": -34.92422301690581
+          }
+        },
+        {
+          "name": "map_z17_x45078_y79120",
+          "png": "map_z17_x45078_y79120.png",
+          "start": [
+            45078,
+            79120
+          ],
+          "end": [
+            45078,
+            79120
+          ],
+          "tiles": 1,
+          "pixels": [
+            256,
+            256
+          ],
+          "bounds": {
+            "west": -56.1895751953125,
+            "east": -56.18682861328125,
+            "north": -34.92197103616376,
+            "south": -34.92422301690581
+          }
+        },
+        {
+          "name": "map_z17_x45077_y79121",
+          "png": "map_z17_x45077_y79121.png",
+          "start": [
+            45077,
+            79121
+          ],
+          "end": [
+            45077,
+            79121
+          ],
+          "tiles": 1,
+          "pixels": [
+            256,
+            256
+          ],
+          "bounds": {
+            "west": -56.19232177734375,
+            "east": -56.1895751953125,
+            "north": -34.92422301690581,
+            "south": -34.92647493584644
+          }
+        },
+        {
+          "name": "map_z17_x45078_y79121",
+          "png": "map_z17_x45078_y79121.png",
+          "start": [
+            45078,
+            79121
+          ],
+          "end": [
+            45078,
+            79121
+          ],
+          "tiles": 1,
+          "pixels": [
+            256,
+            256
+          ],
+          "bounds": {
+            "west": -56.1895751953125,
+            "east": -56.18682861328125,
+            "north": -34.92422301690581,
+            "south": -34.92647493584644
+          }
+        }
+      ],
+      "attribution": "IDE Uruguay / Mosaico Nacional-Urbano 2017-2018 — Licencia de Datos Abiertos – Uruguay",
+      "base_source_url": "https://mapas.ide.uy/geoserver-raster/gwc/service/wmts/rest/ortofotos:ORTOFOTOS_2019/raster/EPSG:3857/EPSG:3857:{z}/{y}/{x}?format=image/jpeg",
+      "base_source_information_url": "https://www.gub.uy/infraestructura-datos-espaciales/geoservicios-ide-uruguay",
+      "overlay_source": null,
+      "overlay_source_url": null,
+      "overlay_attribution": null,
+      "overlay_source_information_url": null,
+      "build_generated_at_utc": "2026-01-01T00:00:00+00:00",
+      "complete": true,
+      "tile_summary": {
+        "requested": 4,
+        "direct_or_cached": 4,
+        "parent_fallback": 0,
+        "alternate_source": 0,
+        "optional_missing": 0,
+        "lowest_effective_zoom": null,
+        "reused_png_chunks": 0
+      }
+    },
+    "files": {
+      "map_overlays.kml": "260e15da95fdc62bf21173096d87b0be190434700c41fa3dd9cb842fda66c9ed",
+      "map_z17_x45077_y79120.kml": "a1120a880805f15bd0251a426d0039203ad32c0959be5487e7cbcdddbe9b05ca",
+      "map_z17_x45077_y79120.pgw": "2ebca2b4de2b26e4cc806aa27179806a6e61bf32de9a5f2a2adbfc6c4435fa2b",
+      "map_z17_x45077_y79120.png": [
+        [
+          256,
+          256
+        ],
+        "RGB",
+        "8a5cc7efc63941611d1810dabae392aa7567c03e1f65edba8317e09d88024a4b"
+      ],
+      "map_z17_x45077_y79121.kml": "d63f2655c1c420b517ce5c1a92977deaa0ad6763c1c386defdb04ddccb3fa949",
+      "map_z17_x45077_y79121.pgw": "694d097c1f1e36ec118124406e53ae150ad5606373d21cbed57551e251ab92ab",
+      "map_z17_x45077_y79121.png": [
+        [
+          256,
+          256
+        ],
+        "RGB",
+        "bd35fbd0770e1497976f97737b12cefb4a5292efab58666f8a80fd88ef1a9b12"
+      ],
+      "map_z17_x45078_y79120.kml": "0f2b4c96fcd791772e86997e208fe6043fdb75f057baf0f49c316744a242ca04",
+      "map_z17_x45078_y79120.pgw": "7410b5dae8a92d9d1b44f01da106a1d900df24a7ab322bea7a1cfd9bf66cccc3",
+      "map_z17_x45078_y79120.png": [
+        [
+          256,
+          256
+        ],
+        "RGB",
+        "a7b53e333cfd003350f3a7e3c4e0ce34f00709f9571e32169f525ecd5e6a48c9"
+      ],
+      "map_z17_x45078_y79121.kml": "ca9fbc6879741bb4ba94c2b4e11f1e009fe3a1c3bbcddff937128d38fb54cd14",
+      "map_z17_x45078_y79121.pgw": "b372aaea2e32ef878d0c513dc6aa978a73da08acf7c16d32a52101611e79cfc9",
+      "map_z17_x45078_y79121.png": [
+        [
+          256,
+          256
+        ],
+        "RGB",
+        "927fa39d89536efe798b90e3834f06f4f338a3dffe23113c10d85f1f9762fa24"
+      ]
+    },
+    "notice": "c6a41df5a366ae786e69cf5c6782d297162544ca02a7f63eb0d18240e09bdf94",
+    "urls": [
+      "https://mapas.ide.uy/geoserver-raster/gwc/service/wmts/rest/ortofotos:ORTOFOTOS_2019/raster/EPSG:3857/EPSG:3857:17/79120/45077?format=image/jpeg",
+      "https://mapas.ide.uy/geoserver-raster/gwc/service/wmts/rest/ortofotos:ORTOFOTOS_2019/raster/EPSG:3857/EPSG:3857:17/79120/45078?format=image/jpeg",
+      "https://mapas.ide.uy/geoserver-raster/gwc/service/wmts/rest/ortofotos:ORTOFOTOS_2019/raster/EPSG:3857/EPSG:3857:17/79121/45077?format=image/jpeg",
+      "https://mapas.ide.uy/geoserver-raster/gwc/service/wmts/rest/ortofotos:ORTOFOTOS_2019/raster/EPSG:3857/EPSG:3857:17/79121/45078?format=image/jpeg"
+    ]
   }
 ]

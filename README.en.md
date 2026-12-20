@@ -12,13 +12,13 @@ This Windows tool downloads map tiles and uses Insight Map Creator (IMC) to buil
 
 ## Getting started
 
-The following steps are the same for Japan, the United States, Canada and Australia. Start with setup.
+The following steps are the same for Japan, the United States, Canada, Australia, Argentina and Uruguay. Start with setup.
 
 1. [Requirements and setup](#requirements)
 2. [Launch and build a map](#launch-and-build-a-map)
 3. [Copy to and display on the fish finder](#copy-to-and-display-on-the-fish-finder)
 
-For source-specific details and examples, see [Japan](#japanese-map-support), [United States](#usgs-map-support), [Canada](#canadian-map-support-version-040) or [Australia](#australian-map-support). Please also review the [data rights and safe-use notes](#data-rights-and-safe-use).
+For source-specific details and examples, see [Japan](#japanese-map-support), [United States](#usgs-map-support), [Canada](#canadian-map-support-version-040), [Australia](#australian-map-support), or [Argentina and Uruguay](#argentina-and-uruguay-map-support). Please also review the [data rights and safe-use notes](#data-rights-and-safe-use).
 
 ## Community & Support
 
@@ -28,7 +28,7 @@ Join the [AT5 Map Builder for Lowrance Fish Finders Facebook group](https://www.
 
 - Pan the map by dragging and select a rectangular build area.
 - Enter the south, west, north and east coordinates directly.
-- Choose GSI standard maps or aerial imagery, USGS topographic maps or aerial imagery, Canadian CBMT standard maps or EOX satellite imagery, or Australian GA topographic maps or EOX satellite imagery.
+- Choose GSI standard maps or aerial imagery, USGS topographic maps or aerial imagery, Canadian CBMT standard maps or EOX satellite imagery, Australian GA topographic maps or EOX satellite imagery, Argentine IGN standard maps or EOX satellite imagery, or Uruguayan IDE standard maps or aerial imagery.
 - Overlay GSI lake contours in Japan or surveyed Manitoba lake contours in Canada.
 - Select an output zoom level from ZL15–17 (USGS aerial imagery: ZL15–16).
 - See the area, tile count and estimated AT5 size.
@@ -39,7 +39,7 @@ Join the [AT5 Map Builder for Lowrance Fish Finders Facebook group](https://www.
 - Choose Japanese or English; additional languages may be supported in future updates.
 - Switch the fish-finder reference coordinates between DDM (degrees and decimal minutes) and DMS (degrees, minutes and seconds). The center and all four corners use the selected format, which is saved for the next launch.
 
-On first launch, the Windows country or region setting determines the default map source: GSI standard map for Japan, CBMT standard map for Canada, GA topographic map for Australia, and USGS aerial imagery elsewhere. The initial USGS area is in the United States. The initial interface language follows the Windows display language (English is used for languages other than Japanese or English). You can change the source and language, and the settings are restored next time. The language menu is always labeled **Language**. IMC setup error messages also follow the selected interface language. Build output in the terminal remains in Japanese.
+On first launch, the Windows country or region setting determines the default map source: GSI standard map for Japan, CBMT standard map for Canada, GA topographic map for Australia, IGN standard map for Argentina, IDE standard map for Uruguay, and USGS aerial imagery elsewhere. The initial USGS area is in the United States. The initial interface language follows the Windows display language (English is used for languages other than Japanese or English). You can change the source and language, and the settings are restored next time. The language menu is always labeled **Language**. IMC setup error messages also follow the selected interface language. Build output in the terminal remains in Japanese.
 
 On startup, the tool checks the published version (GitHub's `main/VERSION`) in the background. It shows a small version label in the header only when a newer version is available. Successful checks are cached for 24 hours and failed checks for 6 hours. If the check fails, it remains silent and does not delay startup or map creation. No automatic updates are performed.
 
@@ -254,6 +254,19 @@ Higher-resolution aerial imagery and depth contours may be added in response to 
 Chart source: `TestAUGA16`. Credits: © Commonwealth of Australia (Geoscience Australia) 2025; © OpenStreetMap contributors; [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); other data providers: [National Base Map full credits](https://services.ga.gov.au/gis/rest/services/NationalBaseMap/MapServer). Map converted to AT5 for display.
 
 </details>
+
+## Argentina and Uruguay map support
+
+Support is under development in response to a request for the Río de la Plata region. Default and device-test areas are near Buenos Aires and Montevideo.
+
+| Region / map | Details |
+| --- | --- |
+| AR: IGN / Standard map (experimental) | Argenmap. Native ZL16; ZL17 is upscaled. Offline AT5 conversion permission is not yet verified; convert only after confirming permission. |
+| AR: EOX / Satellite imagery (2016) | Approximately 10 m resolution; ZL15 and higher are upscaled. |
+| UY: IDE / Standard map (experimental) | Capa base IDEuy. Native limit ZL16; ZL17 is upscaled. |
+| UY: IDE / Aerial imagery (2017–2018) | National 32 cm / urban 10 cm source imagery; output up to ZL17. |
+
+Geographic limits are rectangular and do not guarantee data coverage. Images may be missing over water or near borders. Depth contours are not supported yet. Sample IGN and IDE tiles were retrieved, but AT5 display on a fish finder has not yet been verified. See [Data rights and safe-use notes](./DATA_AND_SAFETY.en.md).
 
 ## Missing tiles
 

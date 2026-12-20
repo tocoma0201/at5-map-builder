@@ -6,6 +6,18 @@ This notice does not grant permission or establish that no legal procedure is re
 
 ## Sources and terms
 
+### Argentina: IGN standard map and EOX satellite imagery
+
+- IGN Argenmap is a web mapping service. Offline download, AT5 conversion and redistribution permission has not yet been verified. Confirm permission with IGN (argenmap@ign.gob.ar) before conversion. The tool requires explicit confirmation before building.
+- See [IGN Argenmap](https://www.ign.gob.ar/AreaServicios/Argenmap/Introduccion) and [OpenStreetMap attribution and terms](https://www.openstreetmap.org/copyright); retain the source credits.
+- The EOX satellite imagery uses the existing 2016 layer (CC BY 4.0), with approximately 10 m resolution. Upscaling does not add detail.
+
+### Uruguay: IDE standard map and aerial imagery
+
+- Uses Capa base IDEuy and ORTOFOTOS_2019 (captured in 2017–2018) from [IDE Uruguay geoservices](https://www.gub.uy/infraestructura-datos-espaciales/geoservicios-ide-uruguay).
+- Review the [Uruguay Open Data Licence](https://www.gub.uy/agencia-reguladora-compras-estatales/datos-y-estadisticas/datos/licencia-datos-abiertos), dataset-specific conditions, third-party rights and service limits. Retain credits, identify modifications and avoid bulk downloads.
+- No depth contour overlay is implemented in either country. Río de la Plata bathymetry (including FREPLATA) requires separate verification of terms, survey coverage and accuracy.
+
 ### Australia: topographic map and satellite imagery
 
 - Geoscience Australia's National Base Map (2025) identifies CC BY 4.0 in its service metadata. It also includes third-party datasets, including OpenStreetMap. Review all service credits, dataset-specific rights and exclusions; retain attribution and identify modifications and AT5 conversion.

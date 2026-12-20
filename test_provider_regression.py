@@ -26,6 +26,10 @@ CASES = [
     ("au_topo", [-33.846,151.245,-33.844,151.247], 16, False),
     ("au_topo", [-33.846,151.245,-33.844,151.247], 17, False),
     ("au_satellite", [-33.846,151.245,-33.844,151.247], 16, False),
+    ("ar_standard", [-34.606,-58.378,-34.604,-58.376], 17, False),
+    ("ar_satellite", [-34.606,-58.378,-34.604,-58.376], 16, False),
+    ("uy_standard", [-34.925,-56.19,-34.923,-56.188], 16, False),
+    ("uy_imagery", [-34.925,-56.19,-34.923,-56.188], 17, False),
 ]
 FIXTURE = Path(__file__).with_name("test_fixtures") / "provider_baseline.json"
 

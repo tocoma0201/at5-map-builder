@@ -70,7 +70,7 @@ function bbox(value){
 (async()=>{
     vm.runInContext(scripts[0][1],context);
     await flush();
-    assert.equal(element('baseMap').options.length,8);
+    assert.equal(element('baseMap').options.length,12);
     assert.match(layers[0].url,/gsi\.go\.jp/);
     assert.match(element('command').value, /'standard'/);
     assert.equal(element('versionNotice').hidden,true);
@@ -144,9 +144,9 @@ function bbox(value){
         assert.equal(element('mapZoom').value,'15');
         assert.equal(element('lakeContours').checked,false);
         assert.match(element('command').value,/map-test-ui-/);
-        // 撮影用表示でも全8提供元の出力名が固有で、コマンドに反映されること。
+        // 撮影用表示でも全12提供元の出力名が固有で、コマンドに反映されること。
         const hiddenNames=new Set();
-        for(const source of ['standard','aerial','cbmt','ca_satellite','usgs_topo','usgs_imagery','au_topo','au_satellite']){
+        for(const source of ['standard','aerial','cbmt','ca_satellite','usgs_topo','usgs_imagery','au_topo','au_satellite','ar_standard','ar_satellite','uy_standard','uy_imagery']){
             select(source);
             const name=element('mapName').value;
             assert.equal(name,presets[source].at5Prefix);
@@ -174,7 +174,7 @@ function bbox(value){
         }
         select('standard');checkPreset('standard');
         assert.equal(element('copyTo').value,'F:/ShadedRelief');
-        for(const source of ['aerial','cbmt','ca_satellite','usgs_topo','usgs_imagery','au_topo','au_satellite','standard']){
+        for(const source of ['aerial','cbmt','ca_satellite','usgs_topo','usgs_imagery','au_topo','au_satellite','ar_standard','ar_satellite','uy_standard','uy_imagery','standard']){
             select(source);checkPreset(source);
             assert.equal(banner.hidden,false);
             assert.equal(lastFit.options.animate,false);
@@ -209,7 +209,7 @@ function bbox(value){
         assert.equal(builds.length,2);assert.match(builds[1].command,/--confirm-imagery-rights/);
         select('standard');checkPreset('standard');
         assert.equal(element('copyTo').value,'G:/ShadedRelief');
-        console.log('Device test mode UI passed (all 8 presets, edits, build, rights, reset, F8 screenshot mode).');
+        console.log('Device test mode UI passed (all 12 presets, edits, build, rights, reset, F8 screenshot mode).');
         return;
     }
     assert.doesNotMatch(html,/id="testModeBanner"/);
@@ -267,10 +267,24 @@ function bbox(value){
     assert.equal(element('bbox').value,auBox);
     assert.equal(element('lakeContours').disabled,true);
     assert.match(element('command').value,/'au_satellite'/);
+    select('ar_standard'); assert.match(layers[0].url,/capabaseargenmap.*\{-y\}/);
+    assert.equal(layers[0].options.maxNativeZoom,16);
+    assert.match(element('centerCoordinate').textContent,/S /);
+    assert.match(element('centerCoordinate').textContent,/W /);
+    assert.equal(element('lakeContours').disabled,true);
+    approve=false; await element('runPowerShell').onclick(); assert.equal(builds.length,1);
+    approve=true; await element('runPowerShell').onclick(); await flush();
+    assert.equal(builds.length,2); assert.match(builds[1].command,/--confirm-imagery-rights/);
+    select('ar_satellite'); assert.equal(layers[0].options.maxNativeZoom,14);
+    select('uy_standard'); assert.match(layers[0].url,/capa_base_ideuy_ideuy/);
+    select('uy_imagery'); assert.match(layers[0].url,/ORTOFOTOS_2019.*\{z\}\/\{y\}\/\{x\}/);
+    assert.equal(layers[0].options.maxNativeZoom,17);
+    assert.equal(element('lakeContours').disabled,true);
+    assert.match(element('command').value,/'uy_imagery'/);
     select('standard'); assert.match(element('bbox').value,/35\.140000/);
     assert.equal(element('lakeContours').disabled,false);
     assert.equal(element('mapZoom').options.find(o=>o.value==='17').disabled,false);
     element('language').value='ja'; await element('language').onchange();
     assert.match(element('baseMap').options[0].textContent,/国土地理院/);
-    console.log('Provider UI regression passed (8 maps, both overlays, rights and locale).');
+    console.log('Provider UI regression passed (12 maps, both overlays, rights and locale).');
 })().catch(error=>{console.error(error);process.exitCode=1;});

@@ -73,3 +73,35 @@ class ProviderRegistryTests(unittest.TestCase):
         with patch.object(ui, "windows_country_code", return_value="AU"):
             self.assertEqual(ui.initial_region_defaults(),
                              (REGIONS["AU"]["default_bbox"], "au_topo"))
+
+    def test_south_america_sources(self):
+        import contextlib
+        import io
+        from unittest.mock import patch
+        import at5_map_builder_ui as ui
+        from build_map_raster import main
+        from map_providers import native_tile, test_preset
+        from map_raster_source import tile_url
+        for source, native in (("ar_standard", 16), ("ar_satellite", 14),
+                               ("uy_standard", 16), ("uy_imagery", 17)):
+            with self.subTest(source=source):
+                bbox = test_preset(source)["bbox"]
+                self.assertGreater(plan_data(bbox, 17, 8, source)["tile_count"], 0)
+                with self.assertRaisesRegex(ValueError, "等深線"):
+                    plan_data(bbox, 16, 8, source, True)
+                with self.assertRaises(ValueError):
+                    plan_data([35.14, 139.13, 35.142, 139.132], 16, 8, source)
+                self.assertEqual(native_tile(source, 17, 45080, 79118),
+                                 (native, 45080 >> (17-native), 79118 >> (17-native)))
+        self.assertTrue(tile_url("ar_standard", 16, 22142, 39488).endswith("/16/22142/26047.png"))
+        self.assertIn("/EPSG:3857:16/39559/22540?format=image/png",
+                      tile_url("uy_standard", 16, 22540, 39559))
+        self.assertIn("/EPSG:3857:17/79118/45080?format=image/jpeg",
+                      tile_url("uy_imagery", 17, 45080, 79118))
+        with contextlib.redirect_stderr(io.StringIO()) as err, self.assertRaises(SystemExit):
+            main(["--base-map", "ar_standard", "--dry-run"])
+        self.assertIn("--confirm-imagery-rights", err.getvalue())
+        for country in ("AR", "UY"):
+            with patch.object(ui, "windows_country_code", return_value=country):
+                self.assertEqual(ui.initial_region_defaults(),
+                                 (REGIONS[country]["default_bbox"], REGIONS[country]["default_source"]))
