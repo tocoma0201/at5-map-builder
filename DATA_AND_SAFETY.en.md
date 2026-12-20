@@ -6,6 +6,19 @@ This notice does not grant permission or establish that no legal procedure is re
 
 ## Sources and terms
 
+### Australia: topographic map and satellite imagery
+
+- Geoscience Australia's National Base Map (2025) identifies CC BY 4.0 in its service metadata. It also includes third-party datasets, including OpenStreetMap. Review all service credits, dataset-specific rights and exclusions; retain attribution and identify modifications and AT5 conversion.
+- Only the EOX 2016 layer (CC BY 4.0), also used for Canada, is included. Upscaling its approximately 10 m imagery does not add detail. Avoid raw tile redistribution and bulk downloading; show the attribution in published imagery.
+- No depth contour overlay is available yet. AusSeabed bathymetry needs separate verification of survey coverage, resolution and product-specific terms.
+
+- [National Base Map service and full credits](https://services.ga.gov.au/gis/rest/services/NationalBaseMap/MapServer)
+- [Geoscience Australia copyright and exclusions](https://www.ga.gov.au/copyright)
+- [OpenStreetMap attribution and licensing](https://www.openstreetmap.org/copyright)
+- [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+- [EOX usage terms](https://cloudless.eox.at/documentation/faq)
+- [AusSeabed data portal](https://www.ausseabed.gov.au/data)
+
 ### Canada: CBMT standard map
 
 The tool retrieves Natural Resources Canada's Canada Basemap Transportation (CBMT) through WMS. The official catalog lists the Open Government Licence – Canada. Retain attribution and check exclusions, including third-party rights. This is not a nautical chart or a depth-contour map.

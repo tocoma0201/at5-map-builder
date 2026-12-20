@@ -65,13 +65,20 @@ def make_plan(bbox, zoom, source="standard"):
 # CBMT WMS: XYZの256px範囲をEPSG:3857のGetMapに変換する。
 def tile_url(source, z, x, y):
     info = TILE_SOURCES[source]
-    if "wms_layer" not in info:
+    if "wms_layer" not in info and not info.get("arcgis_export"):
         return info["url"].format(z=z, x=x, y=y)
     from urllib.parse import urlencode
     half = math.pi * 6378137
     step = 2 * half / (2 ** z)
     bbox = (-half + x * step, half - (y + 1) * step,
             -half + (x + 1) * step, half - y * step)
+    if info.get("arcgis_export"):
+        # サービス固有のキャッシュ座標に依存させず、正確なEPSG:3857範囲を指定。
+        return info["url"] + "?" + urlencode({
+            "bbox": ",".join(f"{v:.9f}" for v in bbox),
+            "bboxSR": 3857, "imageSR": 3857, "size": "256,256",
+            "format": "png32", "transparent": "false", "f": "image",
+        })
     return info["url"] + "?" + urlencode({
         "SERVICE": "WMS", "VERSION": "1.1.1", "REQUEST": "GetMap",
         "LAYERS": info["wms_layer"], "STYLES": "", "SRS": "EPSG:3857",
