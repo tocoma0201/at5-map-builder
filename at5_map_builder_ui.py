@@ -23,7 +23,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse
 
-from configure_imc_raster_sap import find_raster_template
+from configure_imc_raster_sap import ImcConfigurationError, find_raster_template
 from version_check import VersionCheck
 from map_providers import (BASE_MAPS, REGIONS, TILE_SOURCES, ui_configuration,
                            plausible_area, validate_area, validate_ui_zoom, intersects_tile, test_preset)
@@ -107,6 +107,7 @@ textarea{height:62px;resize:vertical} button{cursor:pointer;background:#eef4f7} 
 .primary{background:#176b9b;color:white;border-color:#176b9b}
 .good{background:#e8f6ec;color:#175b2b}
 .warning{background:#fff0d9;color:#754500}
+#imcPathError{overflow-wrap:anywhere;white-space:pre-wrap}
 .note{font-size:13px;color:#52606b;line-height:1.45}
 .coordinate-readout{margin:6px 0 2px;padding:7px 9px;background:#f4f6f8;border-radius:5px}
 .coordinate-heading{display:flex;align-items:center;justify-content:space-between;gap:6px}.coordinate-heading select{width:auto;padding:2px 5px;font-size:12px;flex-shrink:0}
@@ -182,8 +183,8 @@ __MAP_OPTIONS__
 // 範囲入力と地図描画の連携を行うクライアント側処理。
 // 翻訳を言語ごとに集約し、対応言語を増やす場合はここへ辞書を追加する。
 const messages={
- ja:{title:'Lowrance魚群探知機用 AT5地図作成ツール',languageLabel:'Language',mapInstructions:'地図は通常ドラッグで移動できます。「範囲選択」をONにした間だけドラッグで範囲を囲めます。座標は「南 西 北 東」の順で入力します。最後に使った範囲は次回も保持されます。',selectOff:'範囲選択: OFF（ドラッグで地図移動）',selectOn:'範囲選択: ON（ドラッグで範囲指定）',baseMapLabel:'背景地図',lakeContours:'湖沼図（湖の等深線）を重ねる',lakeContoursTip:'このチェックボックスを入れると、湖沼図の等深線が作成する地図に含まれます。魚探上で湖沼図の等深線だけを個別に表示・非表示にはできません。海や未調査の湖沼の等深線は含まれません。カナダの地図ではマニトバ州が公開する調査済み湖沼の等深線を使用します。',zoomLabel:'出力ズームレベル',zoomTip:'ZLを1段上げると、地図の細かさ（地上解像度）は約2倍になります。同じ範囲で必要なタイル数・画像データ量は約4倍が目安です。完成容量は写真の内容や圧縮率で変わります。ブラウザーの表示倍率は変わりません。',mapAvailability:'湖沼図は国土地理院が公開する調査済み湖沼の範囲で利用できます。航空写真・湖沼図の取得範囲は地図上で確認してください。',bboxLabel:'範囲（南, 西, 北, 東）',bboxTip:'南, 西, 北, 東の順に入力し、Enterで地図上の選択範囲へ反映します。',mapNameLabel:'魚探で選ぶ地図名／AT5先頭文字（任意）',outputLabel:'出力先フォルダー',outputTip:'SDカードに保存する場合は、カード直下の ShadedRelief フォルダーを指定してください。PCに保存する場合は任意のフォルダーを指定できます。',browse:'参照…',imcSettings:'IMC設定',checking:'確認中…',imcDialogTitle:'IMCの場所を設定',imcHelp:'「参照…」からInsightMapCreator.exeを選ぶか、エクスプローラーでコピーしたパスを貼り付けてください。Raster Mode設定はmapcreator.zip内のSample ZIPから自動取得します。設定はこのPCに保存され、「IMC設定」からいつでも変更できます。',imcPathLabel:'InsightMapCreator.exeのパス',cancel:'キャンセル',save:'保存',buildNotes:'生成条件：Min 1〜Max 8192 / Filter Alpha 0。容量1,000 MB・タイル数1,000枚は目安です。超えても警告のみで作成を続けます。名前を入力すると、AT5ファイル名の先頭と魚探の地図名に使われます。',legalSummary:'出典・安全上の注意',legalBody:'生成地図は正式な航海用海図ではありません。利用前に出典・地域ごとの利用条件と、機器上での表示を確認してください。ビルドで使った出典と注意事項はAT5と一緒に保存されます。',commandLabel:'PowerShellコマンド（編集できます）',runPowerShell:'PowerShellで実行',starting:'起動しています…',windowsOnly:'本ツールはWindows専用です。画面表示は日本語・英語を選べます。ビルドスクリプトのターミナル出力は日本語です。',rangeInvalid:'範囲の数値が不正です。南 西 北 東の順に入力してください。',rangeUpdated:'範囲を更新しました。',estimate:(a,z,m,b)=>`範囲面積 約${a} km² / ZL${z}のAT5概算 約${m} MiB（${b} MB）。目安は1,000 MB以内。実サイズは地図の内容や圧縮率で変わります。`,imcValid:'IMC設定済み',imcMissing:'IMC設定を確認してください',imcUnset:'IMC未設定',rangeLoaded:'範囲を読み込みました。地図はドラッグで移動できます。',defaultRange:'既定の範囲を表示しています。',bboxError:'先に正しい範囲を指定してください。',outputMissing:'出力先パスを入力してください。',nameError:'AT5名の先頭文字は半角英数字とハイフンで入力してください。',commandError:'PowerShellコマンドを確認してください。',buildRunning:'Buildを実行中です。詳細はPowerShellで確認できます。',buildDone:'Buildが完了しました。PowerShellで結果を確認できます。',buildFailed:'Buildに失敗しました。PowerShellで詳細を確認してください。',buildEnded:'処理が終了しました。ログを確認してください。',imcPathRequired:'InsightMapCreator.exeのパスを入力してください。',imcChecking:'IMCと付属設定を確認しています…',imcSaved:'IMCの場所を保存しました。',rangeBad:'bboxは南・西・北・東の4数値で指定してください。'},
- en:{title:'AT5 Map Builder for Lowrance Fish Finders',languageLabel:'Language',mapInstructions:'Drag the map to move it. Turn on “Select area” to draw a map area by dragging. Enter coordinates in south, west, north, east order. The last area is restored next time.',selectOff:'Select area: OFF (drag to move map)',selectOn:'Select area: ON (drag to select area)',baseMapLabel:'Base map',lakeContours:'Overlay lake depth contours',lakeContoursTip:'When checked, lake depth contours from GSI (Japan) or surveyed Manitoba lakes (Canada) are included in the generated map. They are baked into the map and cannot be toggled independently on the fish finder. Sea contours and unsurveyed lakes are not included. USGS maps do not support this overlay.',zoomLabel:'Output zoom level',zoomTip:'Increasing ZL by one doubles ground detail (resolution). For the same area, tile count and image data are roughly four times larger. Final size depends on image content and compression. This does not change the browser zoom.',mapAvailability:'GSI lake maps are available only for surveyed lakes published by GSI. Check the map to see aerial imagery and lake-map coverage.',bboxLabel:'Area (south, west, north, east)',bboxTip:'Enter coordinates in south, west, north, east order. Press Enter to update the selected map area.',mapNameLabel:'Map name shown on the fish finder / AT5 filename prefix (optional)',outputLabel:'Output folder',outputTip:'For an SD card, select the ShadedRelief folder at the card root. You can choose any folder on your PC.',browse:'Browse...',imcSettings:'IMC settings',checking:'Checking...',imcDialogTitle:'Set IMC location',imcHelp:'Select InsightMapCreator.exe with Browse... or paste its path from File Explorer. Raster Mode settings are found automatically in the Sample ZIP inside mapcreator.zip. The setting is saved on this PC and can be changed here at any time.',imcPathLabel:'InsightMapCreator.exe path',cancel:'Cancel',save:'Save',buildNotes:'Build settings: Min 1 to Max 8192 / Filter Alpha 0. The 1,000 MB and 1,000 tile figures are guidelines; exceeding them shows a warning but does not stop the build. The name is used as the AT5 filename prefix and map name shown on the fish finder.',legalSummary:'Sources and safety',legalBody:'Generated maps are not official navigational charts. Check source credits, local terms, and the map display on your device before use. A source and safety notice is saved alongside the AT5 files.',commandLabel:'PowerShell command (editable)',runPowerShell:'Run in PowerShell',starting:'Starting...',windowsOnly:'This tool runs on Windows only. The UI is available in Japanese and English. Build script output in the terminal remains Japanese.',rangeInvalid:'Invalid area coordinates. Enter south, west, north, east.',rangeUpdated:'Area updated.',estimate:(a,z,m,b)=>`Area: about ${a} km² / Estimated AT5 size at ZL${z}: about ${m} MiB (${b} MB). Aim for 1,000 MB or less. Actual size varies with map content and compression.`,imcValid:'IMC configured',imcMissing:'Check IMC settings',imcUnset:'IMC not configured',rangeLoaded:'Area loaded. Drag the map to move it.',defaultRange:'Showing the default area.',bboxError:'Enter a valid area first.',outputMissing:'Enter an output folder.',nameError:'Use ASCII letters, numbers, and hyphens for the AT5 name prefix.',commandError:'Check the PowerShell command.',buildRunning:'Build is running. See PowerShell for details.',buildDone:'Build completed. Check the result in PowerShell.',buildFailed:'Build failed. See PowerShell for details.',buildEnded:'Process ended. Check the log.',imcPathRequired:'Enter the path to InsightMapCreator.exe.',imcChecking:'Checking IMC and its settings...',imcSaved:'IMC location saved.',rangeBad:'Enter four numeric coordinates in south, west, north, east order.'}
+ ja:{title:'Lowrance魚群探知機用 AT5地図作成ツール',languageLabel:'Language',mapInstructions:'地図は通常ドラッグで移動できます。「範囲選択」をONにした間だけドラッグで範囲を囲めます。座標は「南 西 北 東」の順で入力します。最後に使った範囲は次回も保持されます。',selectOff:'範囲選択: OFF（ドラッグで地図移動）',selectOn:'範囲選択: ON（ドラッグで範囲指定）',baseMapLabel:'背景地図',lakeContours:'湖沼図（湖の等深線）を重ねる',lakeContoursTip:'このチェックボックスを入れると、湖沼図の等深線が作成する地図に含まれます。魚探上で湖沼図の等深線だけを個別に表示・非表示にはできません。海や未調査の湖沼の等深線は含まれません。カナダの地図ではマニトバ州が公開する調査済み湖沼の等深線を使用します。',zoomLabel:'出力ズームレベル',zoomTip:'ZLを1段上げると、地図の細かさ（地上解像度）は約2倍になります。同じ範囲で必要なタイル数・画像データ量は約4倍が目安です。完成容量は写真の内容や圧縮率で変わります。ブラウザーの表示倍率は変わりません。',mapAvailability:'湖沼図は国土地理院が公開する調査済み湖沼の範囲で利用できます。航空写真・湖沼図の取得範囲は地図上で確認してください。',bboxLabel:'範囲（南, 西, 北, 東）',bboxTip:'南, 西, 北, 東の順に入力し、Enterで地図上の選択範囲へ反映します。',mapNameLabel:'魚探で選ぶ地図名／AT5先頭文字（任意）',outputLabel:'出力先フォルダー',outputTip:'SDカードに保存する場合は、カード直下の ShadedRelief フォルダーを指定してください。PCに保存する場合は任意のフォルダーを指定できます。',browse:'参照…',imcSettings:'IMC設定',checking:'確認中…',imcDialogTitle:'IMCの場所を設定',imcHelp:'「参照…」からInsightMapCreator.exeを選ぶか、エクスプローラーでコピーしたパスを貼り付けてください。Raster Mode設定を自動取得するため、mapcreator.zip内のSample ZIPをIMC本体の近くに残してください（展開不要）。設定はこのPCに保存され、「IMC設定」からいつでも変更できます。',imcPathLabel:'InsightMapCreator.exeのパス',cancel:'キャンセル',save:'保存',buildNotes:'生成条件：Min 1〜Max 8192 / Filter Alpha 0。容量1,000 MB・タイル数1,000枚は目安です。超えても警告のみで作成を続けます。名前を入力すると、AT5ファイル名の先頭と魚探の地図名に使われます。',legalSummary:'出典・安全上の注意',legalBody:'生成地図は正式な航海用海図ではありません。利用前に出典・地域ごとの利用条件と、機器上での表示を確認してください。ビルドで使った出典と注意事項はAT5と一緒に保存されます。',commandLabel:'PowerShellコマンド（編集できます）',runPowerShell:'PowerShellで実行',starting:'起動しています…',windowsOnly:'本ツールはWindows専用です。画面表示は日本語・英語を選べます。ビルドスクリプトのターミナル出力は日本語です。',rangeInvalid:'範囲の数値が不正です。南 西 北 東の順に入力してください。',rangeUpdated:'範囲を更新しました。',estimate:(a,z,m,b)=>`範囲面積 約${a} km² / ZL${z}のAT5概算 約${m} MiB（${b} MB）。目安は1,000 MB以内。実サイズは地図の内容や圧縮率で変わります。`,imcValid:'IMC設定済み',imcMissing:'IMC設定を確認してください',imcUnset:'IMC未設定',rangeLoaded:'範囲を読み込みました。地図はドラッグで移動できます。',defaultRange:'既定の範囲を表示しています。',bboxError:'先に正しい範囲を指定してください。',outputMissing:'出力先パスを入力してください。',nameError:'AT5名の先頭文字は半角英数字とハイフンで入力してください。',commandError:'PowerShellコマンドを確認してください。',buildRunning:'Buildを実行中です。詳細はPowerShellで確認できます。',buildDone:'Buildが完了しました。PowerShellで結果を確認できます。',buildFailed:'Buildに失敗しました。PowerShellで詳細を確認してください。',buildEnded:'処理が終了しました。ログを確認してください。',imcPathRequired:'InsightMapCreator.exeのパスを入力してください。',imcChecking:'IMCと付属設定を確認しています…',imcSaved:'IMCの場所を保存しました。',rangeBad:'bboxは南・西・北・東の4数値で指定してください。'},
+ en:{title:'AT5 Map Builder for Lowrance Fish Finders',languageLabel:'Language',mapInstructions:'Drag the map to move it. Turn on “Select area” to draw a map area by dragging. Enter coordinates in south, west, north, east order. The last area is restored next time.',selectOff:'Select area: OFF (drag to move map)',selectOn:'Select area: ON (drag to select area)',baseMapLabel:'Base map',lakeContours:'Overlay lake depth contours',lakeContoursTip:'When checked, lake depth contours from GSI (Japan) or surveyed Manitoba lakes (Canada) are included in the generated map. They are baked into the map and cannot be toggled independently on the fish finder. Sea contours and unsurveyed lakes are not included. USGS and Australian maps do not support this overlay.',zoomLabel:'Output zoom level',zoomTip:'Increasing ZL by one doubles ground detail (resolution). For the same area, tile count and image data are roughly four times larger. Final size depends on image content and compression. This does not change the browser zoom.',mapAvailability:'GSI lake maps are available only for surveyed lakes published by GSI. Check the map to see aerial imagery and lake-map coverage.',bboxLabel:'Area (south, west, north, east)',bboxTip:'Enter coordinates in south, west, north, east order. Press Enter to update the selected map area.',mapNameLabel:'Map name shown on the fish finder / AT5 filename prefix (optional)',outputLabel:'Output folder',outputTip:'For an SD card, select the ShadedRelief folder at the card root. You can choose any folder on your PC.',browse:'Browse...',imcSettings:'IMC settings',checking:'Checking...',imcDialogTitle:'Set IMC location',imcHelp:'Select InsightMapCreator.exe with Browse... or paste its path from File Explorer. Keep the Sample ZIP from mapcreator.zip near the IMC application (no extraction required). Raster Mode settings are read automatically. The setting is saved on this PC and can be changed here at any time.',imcPathLabel:'InsightMapCreator.exe path',cancel:'Cancel',save:'Save',buildNotes:'Build settings: Min 1 to Max 8192 / Filter Alpha 0. The 1,000 MB and 1,000 tile figures are guidelines; exceeding them shows a warning but does not stop the build. The name is used as the AT5 filename prefix and map name shown on the fish finder.',legalSummary:'Sources and safety',legalBody:'Generated maps are not official navigational charts. Check source credits, local terms, and the map display on your device before use. A source and safety notice is saved alongside the AT5 files.',commandLabel:'PowerShell command (editable)',runPowerShell:'Run in PowerShell',starting:'Starting...',windowsOnly:'This tool runs on Windows only. The UI is available in Japanese and English. Build script output in the terminal remains Japanese.',rangeInvalid:'Invalid area coordinates. Enter south, west, north, east.',rangeUpdated:'Area updated.',estimate:(a,z,m,b)=>`Area: about ${a} km² / Estimated AT5 size at ZL${z}: about ${m} MiB (${b} MB). Aim for 1,000 MB or less. Actual size varies with map content and compression.`,imcValid:'IMC configured',imcMissing:'Check IMC settings',imcUnset:'IMC not configured',rangeLoaded:'Area loaded. Drag the map to move it.',defaultRange:'Showing the default area.',bboxError:'Enter a valid area first.',outputMissing:'Enter an output folder.',nameError:'Use ASCII letters, numbers, and hyphens for the AT5 name prefix.',commandError:'Check the PowerShell command.',buildRunning:'Build is running. See PowerShell for details.',buildDone:'Build completed. Check the result in PowerShell.',buildFailed:'Build failed. See PowerShell for details.',buildEnded:'Process ended. Check the log.',imcPathRequired:'Enter the path to InsightMapCreator.exe.',imcChecking:'Checking IMC and its settings...',imcSaved:'IMC location saved.',rangeBad:'Enter four numeric coordinates in south, west, north, east order.'}
 };
 Object.assign(messages.ja,{folderPickerError:'フォルダー選択画面を開けません',filePickerError:'ファイル選択画面を開けません',outputSaved:'出力先フォルダーを設定しました。',imcSetError:'IMCを設定できません',powershellError:'PowerShellを起動できません',mapNamePlaceholder:'例: Map01',outputPlaceholder:'例: F:\\ShadedRelief',imcPathPlaceholder:'例: C:\\Users\\Name\\Documents\\AT5MapBuilder\\IMC\\InsightMapCreator.exe'});
 Object.assign(messages.en,{folderPickerError:'Could not open the folder picker.',filePickerError:'Could not open the file picker.',outputSaved:'Output folder set.',imcSetError:'Could not configure IMC.',powershellError:'Could not start PowerShell.',mapNamePlaceholder:'Example: Map01',outputPlaceholder:'Example: F:\\ShadedRelief',imcPathPlaceholder:'Example: C:\\Users\\Name\\Documents\\AT5MapBuilder\\IMC\\InsightMapCreator.exe'});
@@ -191,6 +192,37 @@ Object.assign(messages.ja,{centerCoordinateLabel:'魚探で確認する中心座
 Object.assign(messages.en,{centerCoordinateLabel:'Center coordinates to check on the fish finder',coordinateFormatTip:'Coordinate format: DDM (degrees and decimal minutes) / DMS (degrees, minutes and seconds)',cornerCoordinatesLabel:'Show corner coordinates',southwestLabel:'Southwest',southeastLabel:'Southeast',northwestLabel:'Northwest',northeastLabel:'Northeast'});
 Object.assign(messages.ja,{testModeNotice:"実機テストモード：背景地図の切替でテスト初期値を設定します。各項目は編集可能です。通常設定には保存しません。F8キーで案内を隠すと、地図名以外のテスト初期値の自動入力を停止します。もう一度F8で再開します。"});
 Object.assign(messages.en,{testModeNotice:"Device test mode: switching maps loads test defaults. All fields remain editable. Normal settings are not changed. Press F8 to hide this notice and suspend test presets except map names. Press F8 again to resume."});
+Object.assign(messages.ja,{
+ imcExecutableMissing:'指定されたInsightMapCreator.exeが見つかりません。パスを確認してください。',
+ imcSampleMissing:'Sample ZIPもIMC_Sampleフォルダーも見つかりません。元のmapcreator.zipに含まれるSample ZIPをIMC本体の近くに置いてください（展開不要）。',
+ imcSampleInvalid:'Sampleは見つかりましたが、利用できるRaster Mode設定がありません。元のSample ZIPを確認し、詳細は起動元ターミナルを確認してください。',
+ imcSearchedPaths:'確認した場所:',imcFoundPaths:'見つかったSample:',imcTargetPath:'指定されたパス:',
+ imcUnexpected:'IMCを設定できません。詳細は起動元ターミナルを確認してください。',
+ imcPickerFailed:'ファイル選択画面を開けません。詳細は起動元ターミナルを確認してください。',
+ imcCommunicationFailed:'ローカルサーバーとの通信に失敗しました。起動元ターミナルを確認してください。'
+});
+Object.assign(messages.en,{
+ imcExecutableMissing:'InsightMapCreator.exe was not found. Check the selected path.',
+ imcSampleMissing:'Neither the Sample ZIP nor the IMC_Sample folder was found. Keep the Sample ZIP from the original mapcreator.zip near the IMC application (no extraction required).',
+ imcSampleInvalid:'Samples were found, but no usable Raster Mode configuration was found. Check the original Sample ZIP and the launcher terminal for details.',
+ imcSearchedPaths:'Searched locations:',imcFoundPaths:'Samples found:',imcTargetPath:'Selected path:',
+ imcUnexpected:'Could not configure IMC. Check the launcher terminal for details.',
+ imcPickerFailed:'Could not open the file picker. Check the launcher terminal for details.',
+ imcCommunicationFailed:'Could not communicate with the local server. Check the launcher terminal.'
+});
+let imcMessage=null;
+function renderImcMessage(){
+ if(!imcMessage){imcPathError.textContent='';return}
+ const {key,paths}=imcMessage;
+ const pathLabel={imcExecutableMissing:'imcTargetPath',imcSampleMissing:'imcSearchedPaths',imcSampleInvalid:'imcFoundPaths'}[key];
+ imcPathError.textContent=t(key)+(pathLabel&&paths.length?'\n'+t(pathLabel)+'\n'+paths.join('\n'):'');
+}
+function setImcMessage(key=null,paths=[]){imcMessage=key?{key,paths}:null;renderImcMessage()}
+function showImcResponseError(response,fallback){
+ const known=['imcExecutableMissing','imcSampleMissing','imcSampleInvalid'];
+ const key=known.includes(response.errorKey)?response.errorKey:fallback;
+ setImcMessage(key,Array.isArray(response.paths)?response.paths:[]);
+}
 let language=__DEFAULT_LANGUAGE_JSON__;
 let newerVersion=null;
 function renderVersionNotice(){
@@ -212,7 +244,7 @@ async function checkVersion(){
 const languageBox=document.getElementById('language');
 const coordinateFormatBox=document.getElementById('coordinateFormat');
 function t(key,...args){const value=messages[language]?.[key]??messages.en[key]??key;return typeof value==='function'?value(...args):value}
-function applyLanguage(){renderVersionNotice();document.documentElement.lang=language;document.title=t('title');document.querySelectorAll('[data-i18n]').forEach(el=>el.textContent=t(el.dataset.i18n));document.querySelectorAll('[data-i18n-title]').forEach(el=>el.title=t(el.dataset.i18nTitle));document.querySelectorAll('[data-i18n-placeholder]').forEach(el=>el.placeholder=t(el.dataset.i18nPlaceholder));for(const option of baseMapBox.options)option.textContent=localized(providerMaps[option.value].ui_label);languageBox.value=language;coordinateFormatBox.setAttribute('aria-label',t('coordinateFormatTip'));refreshMapLayers();updateCoordinateReadout();updateEstimate();}
+function applyLanguage(){renderVersionNotice();document.documentElement.lang=language;document.title=t('title');document.querySelectorAll('[data-i18n]').forEach(el=>el.textContent=t(el.dataset.i18n));document.querySelectorAll('[data-i18n-title]').forEach(el=>el.title=t(el.dataset.i18nTitle));document.querySelectorAll('[data-i18n-placeholder]').forEach(el=>el.placeholder=t(el.dataset.i18nPlaceholder));for(const option of baseMapBox.options)option.textContent=localized(providerMaps[option.value].ui_label);languageBox.value=language;coordinateFormatBox.setAttribute('aria-label',t('coordinateFormatTip'));refreshMapLayers();updateCoordinateReadout();updateEstimate();renderImcMessage();}
 const pythonExecutable = __PYTHON_EXECUTABLE_JSON__;
 const toolRoot = __TOOL_ROOT_JSON__;
 const commandBox = document.getElementById('command');
@@ -243,6 +275,15 @@ const mapZoomBox=document.getElementById('mapZoom');
 let previewLayers=[];
 function addPreview(spec){
  const layer=spec.kind==='wms'?L.tileLayer.wms(spec.url,spec.options):L.tileLayer(spec.url,spec.options);
+ if(spec.kind==='arcgis_export'){
+  // Pythonのtile_urlと同じWeb Mercatorタイル範囲を使用。
+  layer.getTileUrl=({x,y,z})=>{
+   const half=Math.PI*6378137,step=2*half/2**z;
+   const bbox=[-half+x*step,half-(y+1)*step,-half+(x+1)*step,half-y*step];
+   const query=new URLSearchParams({bbox:bbox.map(v=>v.toFixed(9)).join(','),bboxSR:'3857',imageSR:'3857',size:'256,256',format:'png32',transparent:'false',f:'image'});
+   return spec.url+'?'+query.toString();
+  };
+ }
  previewLayers.push(layer.addTo(map));
 }
 function refreshMapLayers(){
@@ -398,24 +439,25 @@ baseMapBox.onchange=()=>{
 };
 lakeContoursBox.onchange=()=>{refreshMapLayers();updateCommand();persist()};
 mapZoomBox.onchange=()=>{refreshMapLayers();updateCommand();updateEstimate();persist()};
-document.getElementById('imcSettings').onclick=()=>{imcPath.value=imcExePath;imcPathError.textContent='';imcDialog.showModal()};
+document.getElementById('imcSettings').onclick=()=>{imcPath.value=imcExePath;setImcMessage();imcDialog.showModal()};
 document.getElementById('browseImc').onclick=async()=>{
  try{
   const r=await fetch('/select-imc-exe',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initialPath:imcPath.value.trim()||imcExePath})});
-  const j=await r.json();if(!r.ok)throw Error(j.error||t('filePickerError'));
-  if(j.path){imcPath.value=j.path;imcPathError.textContent='';}
- }catch(e){imcPathError.textContent=String(e)}
+  const j=await r.json();if(!r.ok){showImcResponseError(j,'imcPickerFailed');return}
+  if(j.path){imcPath.value=j.path;setImcMessage();}
+ }catch(e){setImcMessage('imcCommunicationFailed')}
 };
 document.getElementById('cancelImc').onclick=()=>imcDialog.close();
 document.getElementById('saveImc').onclick=async()=>{
  const path=imcPath.value.trim();
- if(!path){imcPathError.textContent=t('imcPathRequired');return}
- const button=document.getElementById('saveImc');button.disabled=true;imcPathError.textContent=t('imcChecking');
+ if(!path){setImcMessage('imcPathRequired');return}
+ const button=document.getElementById('saveImc');button.disabled=true;setImcMessage('imcChecking');
  try{
   const r=await fetch('/imc-settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({imcExe:path})});
-  const j=await r.json();if(!r.ok)throw Error(j.error||t('imcSetError'));
+  const j=await r.json();if(!r.ok){showImcResponseError(j,'imcUnexpected');return}
+  setImcMessage();
   imcExePath=j.imcExe;imcTemplatePath=j.templateSap||'';imcStatus.dataset.i18n='imcValid';imcStatus.textContent=t('imcValid');imcDialog.close();await persist();updateCommand();status(t('imcSaved'));
- }catch(e){imcPathError.textContent=String(e)}
+ }catch(e){setImcMessage('imcCommunicationFailed')}
  finally{button.disabled=false}
 };
 document.getElementById('selectMode').onclick=e=>{selectMode=!selectMode;e.currentTarget.textContent=t(selectMode?'selectOn':'selectOff');e.currentTarget.classList.toggle('primary',selectMode);map.dragging[selectMode?'disable':'enable']()};
@@ -586,7 +628,8 @@ class AppState:
             raise ValueError("InsightMapCreator.exeのパスを入力してください")
         imc_exe = Path(raw_path).expanduser().resolve()
         if not imc_exe.is_file():
-            raise FileNotFoundError(f"InsightMapCreator.exeがありません: {imc_exe}")
+            raise ImcConfigurationError(f"InsightMapCreator.exeがありません: {imc_exe}",
+                                        "imcExecutableMissing", [imc_exe])
         template_sap = find_raster_template(imc_exe)
         saved = self.read_saved()
         saved["imcExe"] = str(imc_exe)
@@ -975,7 +1018,10 @@ class Handler(BaseHTTPRequestHandler):
             print(f"HTTP POST {path}: {exc}", file=sys.stderr, flush=True)
             if not isinstance(exc, ValueError):
                 traceback.print_exc()
-            self.send_json(400, {"error": str(exc)})
+            payload = {"error": str(exc)}
+            if isinstance(exc, ImcConfigurationError):
+                payload.update(errorKey=exc.error_key, paths=exc.paths)
+            self.send_json(400, payload)
 
     # JSONデータをHTTPレスポンスとして返す。
     def send_json(self, status, data):

@@ -18,6 +18,15 @@ from pathlib import Path
 MAGIC = b"GPB2"
 
 
+class ImcConfigurationError(FileNotFoundError):
+    """UIへ翻訳キーとパスを渡し、従来の日本語診断はログに残す。"""
+
+    def __init__(self, message, error_key, paths=()):
+        super().__init__(message)
+        self.error_key = error_key
+        self.paths = [str(path) for path in paths]
+
+
 # Protobufの可変長整数を読み取る。
 def read_varint(data, pos):
     value = 0
@@ -380,9 +389,11 @@ def find_raster_template(imc_exe):
 
     candidates = []
     seen = set()
+    sample_folders = []
     for root in roots:
         if not root.is_dir():
             continue
+        sample_folders.append(root)
         try:
             for path in root.rglob("*.sap"):
                 resolved = path.resolve()
@@ -476,21 +487,24 @@ def find_raster_template(imc_exe):
             archive_details.append(f"{archive.name}: 読み取り失敗 ({exc})")
             continue
 
-    if sample_archives:
+    if sample_archives or sample_folders:
         archive_list = "; ".join(archive_details) or ", ".join(
             str(path) for path in sorted(set(sample_archives))
         )
         detail = (
-            "Sample ZIPは見つかりましたが、利用できるRaster Mode設定が"
-            f"見つかりませんでした。内容: {archive_list}"
+            "Sample ZIPまたはIMC_Sampleフォルダーは見つかりましたが、"
+            f"利用できるRaster Mode設定が見つかりませんでした。内容: {archive_list}"
+            f" / フォルダー: {', '.join(str(path) for path in sample_folders)}"
         )
+        raise ImcConfigurationError(detail, "imcSampleInvalid",
+                                    [*sorted(set(sample_archives)), *sample_folders])
     else:
         searched = ", ".join(str(base) for base in bases)
         detail = (
             "Sample ZIPもIMC_Sampleフォルダーも見つかりませんでした。"
             f"確認した場所: {searched}"
         )
-    raise FileNotFoundError(detail)
+    raise ImcConfigurationError(detail, "imcSampleMissing", bases)
 
 
 # Raster Mode SAPの入力、出力、解像度、フィルター、地図説明を設定する。

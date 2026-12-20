@@ -39,3 +39,37 @@ class ProviderRegistryTests(unittest.TestCase):
         for key in BASE_MAPS:
             validate_ui_zoom(key, 16)
         self.assertEqual(plan_data(florida, 16, 8, "usgs_topo", True)["overlay_source"], "lake_contours")
+
+    def test_australia_restrictions_and_native_resolution(self):
+        from map_providers import native_tile, test_preset
+        from map_raster_source import tile_url
+        from unittest.mock import patch
+        import at5_map_builder_ui as ui
+        for source, native in (("au_topo", 16), ("au_satellite", 14)):
+            preset = test_preset(source)
+            bbox = preset["bbox"]
+            self.assertGreater(plan_data(bbox, 16, 8, source)["tile_count"], 0)
+            with self.assertRaisesRegex(ValueError, "等深線"):
+                plan_data(bbox, 16, 8, source, True)
+            with self.assertRaises(ValueError):
+                plan_data([35.14, 139.13, 35.142, 139.132], 16, 8, source)
+            self.assertEqual(native_tile(source, 17, 124000, 78000),
+                             (native, 124000 >> (17-native), 78000 >> (17-native)))
+        from urllib.parse import urlparse, parse_qs
+        from math import pi
+        z, x, y = 16, 60301, 39320
+        parsed = urlparse(tile_url("au_topo", z, x, y))
+        self.assertTrue(parsed.path.endswith("/NationalBaseMap/MapServer/export"))
+        query = parse_qs(parsed.query)
+        self.assertEqual(query["bboxSR"], ["3857"])
+        self.assertEqual(query["imageSR"], ["3857"])
+        self.assertEqual(query["size"], ["256,256"])
+        west, south, east, north = map(float, query["bbox"][0].split(","))
+        half = pi * 6378137
+        self.assertAlmostEqual(west, (2*x/2**z - 1)*half)
+        self.assertAlmostEqual(north, (1 - 2*y/2**z)*half)
+        self.assertAlmostEqual(east-west, north-south)
+        self.assertIn("s2cloudless_3857", tile_url("au_satellite", 14, 15075, 9830))
+        with patch.object(ui, "windows_country_code", return_value="AU"):
+            self.assertEqual(ui.initial_region_defaults(),
+                             (REGIONS["AU"]["default_bbox"], "au_topo"))

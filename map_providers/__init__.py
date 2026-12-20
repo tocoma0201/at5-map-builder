@@ -1,9 +1,9 @@
 """提供元登録と共通ポリシー。地図固有の条件は各提供元モジュールに置く。"""
-from . import gsi, usgs, nrcan, eox, manitoba
+from . import gsi, usgs, nrcan, eox, manitoba, australia
 
 TILE_SOURCES = {}
 REGIONS = {}
-for provider in (gsi, usgs, nrcan, eox, manitoba):
+for provider in (gsi, usgs, nrcan, eox, manitoba, australia):
     region = provider.REGION
     REGIONS[region["code"]] = region
     for source, info in provider.SOURCES.items():
