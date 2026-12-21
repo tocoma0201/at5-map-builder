@@ -12,13 +12,13 @@ English documentation: [README.en.md](./README.en.md)
 
 ## 初めて使う方へ
 
-以下の手順は日本・米国・カナダ・オーストラリアで共通です。まずセットアップから始めてください。
+以下の手順は日本・米国・カナダ・オーストラリア・アルゼンチン・ウルグアイで共通です。まずセットアップから始めてください。
 
 1. [必要なもの・セットアップ](#必要なもの)
 2. [起動と地図作成](#起動と地図作成)
 3. [魚探へコピーして表示](#魚探へコピーして表示)
 
-地図の種類別の詳細・表示例は必要に応じて参照してください：[日本](#日本の地図への対応)・[米国](#usgs地図への対応)・[カナダ](#カナダの地図への対応バージョン040)・[オーストラリア](#オーストラリアの地図への対応)。[地図の利用条件と安全上の注意](#法的な注意と安全)もご確認ください。
+地図の種類別の詳細・表示例は必要に応じて参照してください：[日本](#日本の地図への対応)・[米国](#usgs地図への対応)・[カナダ](#カナダの地図への対応バージョン040)・[オーストラリア](#オーストラリアの地図への対応)・[アルゼンチン・ウルグアイ](#アルゼンチンウルグアイの地図への対応)。[地図の利用条件と安全上の注意](#法的な注意と安全)もご確認ください。
 
 ## ユーザーコミュニティ・サポート
 
@@ -28,7 +28,7 @@ English documentation: [README.en.md](./README.en.md)
 
 - 地図をドラッグして移動し、必要な範囲を矩形で選択
 - 範囲を南・西・北・東の緯度経度で直接入力
-- 背景地図は「JP: 国土地理院 / 標準地図」「JP: 国土地理院 / 航空写真」「US: USGS / 地形図」「US: USGS / 航空写真」「CA: NRCan / 標準地図」「CA: EOX / 衛星画像（2016年）」、「AU: GA / 地形図」「AU: EOX / 衛星画像（2016年）」から選択
+- 背景地図は「JP: 国土地理院 / 標準地図」「JP: 国土地理院 / 航空写真」「US: USGS / 地形図」「US: USGS / 航空写真」「CA: NRCan / 標準地図」「CA: EOX / 衛星画像（2016年）」、「AU: GA / 地形図」「AU: EOX / 衛星画像（2016年）」、AR: IGN標準地図・EOX衛星画像、UY: IDE標準地図・航空写真から選択
 - 国土地理院の湖沼図（日本）またはマニトバ州の調査済み湖沼の等深線（カナダ）を背景地図に重ねて出力
 - 出力ズームレベルをZL15～17から選択
 - 範囲面積・タイル数・AT5容量の概算表示
@@ -38,7 +38,7 @@ English documentation: [README.en.md](./README.en.md)
 - 前回の範囲や設定を次回起動時に復元
 - 画面表示を日本語・英語から選択（言語追加は今後の更新で対応）
 
-初回起動時は、Windowsの国または地域の設定が日本なら国土地理院の標準地図、カナダならCBMT標準地図、オーストラリアならGA地形図、それ以外ならUSGS航空写真を初期選択します。日本以外でUSGSを選んだ場合は、初期表示範囲も米国内になります。画面の初期言語はWindowsの表示言語に合わせ、日本語・英語以外は英語で表示します。地図と表示言語は画面から変更でき、次回起動時も選択が保持されます。画面上部の言語メニューは常に「Language」と表示されます。IMC設定画面のエラーメッセージも選択した言語に対応しています。ビルド中のターミナル出力は日本語です。
+初回起動時は、Windowsの国または地域の設定が日本なら国土地理院の標準地図、カナダならCBMT標準地図、オーストラリアならGA地形図、アルゼンチンならIGN標準地図、ウルグアイならIDE標準地図、それ以外ならUSGS航空写真を初期選択します。日本以外でUSGSを選んだ場合は、初期表示範囲も米国内になります。画面の初期言語はWindowsの表示言語に合わせ、日本語・英語以外は英語で表示します。地図と表示言語は画面から変更でき、次回起動時も選択が保持されます。画面上部の言語メニューは常に「Language」と表示されます。IMC設定画面のエラーメッセージも選択した言語に対応しています。ビルド中のターミナル出力は日本語です。
 
 起動時に公開版（GitHubの `main/VERSION`）をバックグラウンドで確認し、使用中の版より新しい場合にだけ画面上部へ小さく版番号を表示します。正常な確認結果は24時間、通信失敗は6時間キャッシュします。確認できない場合も通知せず、ツールの起動・地図作成を妨げません。自動更新は行いません。
 
@@ -221,6 +221,70 @@ EOXの衛星画像は、日本や米国の高解像度航空写真と比べて�
 ![シドニー湾のGA地形図を表示したElite Ti2](docs/images/au-topo-fishfinder.webp)
 
 Chart source: `TestAUGA16`。出典：© Commonwealth of Australia (Geoscience Australia) 2025、© OpenStreetMap contributors、[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。その他のデータ提供元：[National Base Mapの全出典](https://services.ga.gov.au/gis/rest/services/NationalBaseMap/MapServer)。地図をAT5へ変換して表示しています。
+
+</details>
+
+## アルゼンチン・ウルグアイの地図への対応
+
+バージョン0.6.0で、ラプラタ川周辺の要望に応えてアルゼンチン・ウルグアイの地図に対応しました。初期範囲・実機テスト用範囲はブエノスアイレスとモンテビデオ周辺です。
+
+| 地域・地図 | 詳細 |
+| --- | --- |
+| AR: IGN / 標準地図（試験） | Argenmap。ZL16まで、ZL17は拡大のみ。公開利用条件と対象範囲の取得・変換条件を確認して利用してください。 |
+| AR: EOX / 衛星画像（2016年） | 約10m解像度。ZL15以上は拡大のみ。細部の判読には不向きです。 |
+| UY: IDE / 標準地図（試験） | Capa base IDEuy。ZL16まで、ZL17は拡大のみ。 |
+| UY: IDE / 航空写真（2017–2018年） | 全国32cm・市街地10cmの元画像。出力はZL17まで。 |
+
+範囲は両国本土周辺の矩形で制限しますが、全領域のデータ提供を保証するものではありません。水域・国境付近などで画像が欠落することがあります。水深等深線は未対応です。2026年12月21日、4種類すべてをZL16で生成し、Lowrance Elite 7 Ti2で表示確認しました。両国の標準地図では海岸線や道路が判読でき、ウルグアイの航空写真では沿岸の詳細も確認できました。EOXは解像度が低く、詳細な釣り場の識別には適しません。実機確認は選択した小範囲での表示結果であり、全地域の精度や網羅性を保証するものではありません。
+
+新規地図ソースのネイティブタイル取得上限は1,000枚です。範囲を狭めるか、出力ズームを下げてください。出典・利用条件は[地図データの権利・安全に関する案内](./DATA_AND_SAFETY.md)をご覧ください。
+
+### ZL16のプレビューと実機表示例
+
+EOXは解像度が低いため写真の掲載を省略しています。各項目を展開するとWebプレビューとElite 7 Ti2でのAT5表示例を確認できます。
+
+<details>
+<summary>アルゼンチン：ブエノスアイレス — IGN標準地図</summary>
+
+**Webプレビュー**
+
+![アルゼンチン：ブエノスアイレス — IGN標準地図 — Web preview](./docs/images/ar-ign-builder-preview.webp)
+
+**Elite 7 Ti2 — TestARIGN16 (ZL16)**
+
+![アルゼンチン：ブエノスアイレス — IGN標準地図 — Elite 7 Ti2](./docs/images/ar-ign-fishfinder.webp)
+
+出典：Instituto Geográfico Nacional (Argentina) / Argenmap; © OpenStreetMap contributors. [IGN](https://www.ign.gob.ar/descargas/tyc3.html) / [OpenStreetMap](https://www.openstreetmap.org/copyright).
+
+</details>
+
+<details>
+<summary>ウルグアイ：モンテビデオ — IDE標準地図</summary>
+
+**Webプレビュー**
+
+![ウルグアイ：モンテビデオ — IDE標準地図 — Web preview](./docs/images/uy-ide-builder-preview.webp)
+
+**Elite 7 Ti2 — TestUYIDE16 (ZL16)**
+
+![ウルグアイ：モンテビデオ — IDE標準地図 — Elite 7 Ti2](./docs/images/uy-ide-fishfinder.webp)
+
+出典：IDE Uruguay / Capa base IDEuy — [Licencia de Datos Abiertos – Uruguay](https://www.gub.uy/agencia-reguladora-compras-estatales/datos-y-estadisticas/datos/licencia-datos-abiertos).
+
+</details>
+
+<details>
+<summary>ウルグアイ：モンテビデオ — IDE航空写真（2017～2018年）</summary>
+
+**Webプレビュー**
+
+![ウルグアイ：モンテビデオ — IDE航空写真（2017～2018年） — Web preview](./docs/images/uy-aerial-builder-preview.webp)
+
+**Elite 7 Ti2 — TestUYIMG16 (ZL16)**
+
+![ウルグアイ：モンテビデオ — IDE航空写真（2017～2018年） — Elite 7 Ti2](./docs/images/uy-aerial-fishfinder.webp)
+
+出典：IDE Uruguay / Mosaico Nacional-Urbano 2017–2018 — [Licencia de Datos Abiertos – Uruguay](https://www.gub.uy/agencia-reguladora-compras-estatales/datos-y-estadisticas/datos/licencia-datos-abiertos).
 
 </details>
 

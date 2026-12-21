@@ -66,7 +66,7 @@ def make_plan(bbox, zoom, source="standard"):
 def tile_url(source, z, x, y):
     info = TILE_SOURCES[source]
     if "wms_layer" not in info and not info.get("arcgis_export"):
-        return info["url"].format(z=z, x=x, y=y)
+        return info["url"].format(z=z, x=x, y=y, **{"-y": (1 << z) - 1 - y})
     from urllib.parse import urlencode
     half = math.pi * 6378137
     step = 2 * half / (2 ** z)
