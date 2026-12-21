@@ -8,7 +8,7 @@ English: [DATA_AND_SAFETY.en.md](./DATA_AND_SAFETY.en.md)
 
 ### アルゼンチン：IGN標準地図・EOX衛星画像
 
-- IGN ArgenmapはWeb表示用の地図サービスです。オフライン取得・AT5化・再配布の許諾は未確認です。IGN（argenmap@ign.gob.ar）に確認し、許諾を得てから変換してください。ツールは変換前に確認を求めます。
+- IGN ArgenmapはWeb・GIS向けの無料地図サービスです。[IGNの公開データ利用規約](https://www.ign.gob.ar/descargas/tyc3.html)は、原情報の意味を損なわない範囲での二次利用を認めています。出典・利用条件・入手可能な元データの更新日やメタデータを保持し、元データの無償共有条件を守り、IGNの承認・推奨を示唆しないでください。タイル固有のオフライン取得・AT5変換条件について個別許諾を得たわけではなく、試験対応として公開条件に沿う範囲で利用してください。変換前にUIで条件の確認を求めます（CLI: `--confirm-imagery-rights`）。旧サービス資料には利用時の連絡案内もあり、必要に応じてIGN（argenmap@ign.gob.ar）に確認してください。
 - [IGN Argenmap](https://www.ign.gob.ar/AreaServicios/Argenmap/Introduccion)・[OpenStreetMap出典・利用条件](https://www.openstreetmap.org/copyright)を参照し、出典を保持してください。
 - EOX衛星画像は既存の2016年レイヤー（CC BY 4.0）と同じです。約10m解像度であり、拡大しても細部は増えません。
 

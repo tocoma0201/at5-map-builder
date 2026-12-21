@@ -257,16 +257,18 @@ Chart source: `TestAUGA16`. Credits: © Commonwealth of Australia (Geoscience Au
 
 ## Argentina and Uruguay map support
 
-Support is under development in response to a request for the Río de la Plata region. Default and device-test areas are near Buenos Aires and Montevideo.
+Version 0.6.0 adds Argentina and Uruguay in response to a request for the Río de la Plata region. Default and device-test areas are near Buenos Aires and Montevideo.
 
 | Region / map | Details |
 | --- | --- |
-| AR: IGN / Standard map (experimental) | Argenmap. Native ZL16; ZL17 is upscaled. Offline AT5 conversion permission is not yet verified; convert only after confirming permission. |
-| AR: EOX / Satellite imagery (2016) | Approximately 10 m resolution; ZL15 and higher are upscaled. |
+| AR: IGN / Standard map (experimental) | Argenmap. Native ZL16; ZL17 is upscaled. Review the published terms and applicable download and conversion conditions before use. |
+| AR: EOX / Satellite imagery (2016) | Approximately 10 m resolution; ZL15 and higher are upscaled. Unsuitable for identifying fine details. |
 | UY: IDE / Standard map (experimental) | Capa base IDEuy. Native limit ZL16; ZL17 is upscaled. |
 | UY: IDE / Aerial imagery (2017–2018) | National 32 cm / urban 10 cm source imagery; output up to ZL17. |
 
-Geographic limits are rectangular and do not guarantee data coverage. Images may be missing over water or near borders. Depth contours are not supported yet. Sample IGN and IDE tiles were retrieved, but AT5 display on a fish finder has not yet been verified. See [Data rights and safe-use notes](./DATA_AND_SAFETY.en.md).
+Geographic limits are rectangular and do not guarantee data coverage. Images may be missing over water or near borders. Depth contours are not supported yet. On December 21, 2026, all four map types were built at ZL16 and displayed on a Lowrance Elite 7 Ti2. Roads and coastlines were distinguishable on both standard maps, and Uruguay's aerial imagery showed coastal detail. EOX imagery is too coarse for detailed fishing-area identification. These tests cover selected small areas only, not accuracy or coverage throughout either country.
+
+The new map sources have a hard limit of 1,000 native tiles per build. Reduce the area or output zoom if needed. See [Data rights and safe-use notes](./DATA_AND_SAFETY.en.md).
 
 ## Missing tiles
 

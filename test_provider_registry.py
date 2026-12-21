@@ -87,6 +87,9 @@ class ProviderRegistryTests(unittest.TestCase):
             with self.subTest(source=source):
                 bbox = test_preset(source)["bbox"]
                 self.assertGreater(plan_data(bbox, 17, 8, source)["tile_count"], 0)
+                # 通常起動直後の範囲も最大出力ZLで取得上限内に収める。
+                default_bbox = REGIONS[source[:2].upper()]["default_bbox"]
+                self.assertGreater(plan_data(default_bbox, 17, 8, source)["tile_count"], 0)
                 with self.assertRaisesRegex(ValueError, "等深線"):
                     plan_data(bbox, 16, 8, source, True)
                 with self.assertRaises(ValueError):

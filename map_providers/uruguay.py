@@ -3,7 +3,7 @@
 REGION = {
     "code": "UY",
     "bounds": [-36, -59, -30, -53],
-    "default_bbox": [-35.0, -56.35, -34.75, -55.95],
+    "default_bbox": [-34.94, -56.20, -34.90, -56.16],
     "default_source": "uy_standard",
     "reset": {"ja": "ウルグアイの初期範囲へ移動しました。", "en": "Moved to the default Uruguayan area."},
     "mismatch": {"ja": "ウルグアイ周辺の範囲を指定してください。", "en": "Select an area around Uruguay."},
