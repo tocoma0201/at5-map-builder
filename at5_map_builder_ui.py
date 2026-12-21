@@ -272,7 +272,7 @@ function supportsContours(s){return Boolean(selectedSource(s).overlay)}
 const baseMapBox=document.getElementById('baseMap');
 const lakeContoursBox=document.getElementById('lakeContours');
 const mapZoomBox=document.getElementById('mapZoom');
-let previewLayers=[];
+let previewLayers=[], previewRegion=null;
 function addPreview(spec){
  const layer=spec.kind==='wms'?L.tileLayer.wms(spec.url,spec.options):L.tileLayer(spec.url,spec.options);
  if(spec.kind==='arcgis_export'){
@@ -290,6 +290,7 @@ function refreshMapLayers(){
  for(const layer of previewLayers)map.removeLayer(layer);
  previewLayers=[];
  const info=selectedSource();
+ previewRegion=info.region;
  lakeContoursBox.disabled=!supportsContours(baseMapBox.value);
  const availability=document.getElementById('mapAvailability');
  availability.textContent=info.availability?localized(info.availability):t('mapAvailability');
@@ -419,6 +420,8 @@ document.getElementById('browseOutput').onclick=async()=>{
 mapName.oninput=()=>{updateCommand();const name=mapName.value.trim();if(name&&!/^[A-Za-z0-9-]{1,32}$/.test(name))status(t('nameError'),true,true);else if(document.getElementById('status').classList.contains('error')&&document.getElementById('status').textContent===t('nameError'))status(t('rangeUpdated'),true)};
 mapName.onchange=()=>{persist()};
 baseMapBox.onchange=()=>{
+ // 国・地域の矩形が重なる場合も、別地域への切替では初期範囲へ移動する。
+ const regionChanged=previewRegion!==null&&previewRegion!==selectedSource().region;
  // 撮影用に案内を隠しても、異なる背景地図によるAT5の上書きを防ぐ。
  const preset=testMode?selectedSource().test_preset:null;
  if(preset)mapName.value=preset.at5Prefix;
@@ -431,7 +434,7 @@ baseMapBox.onchange=()=>{
  }
  if(!supportsContours(baseMapBox.value))lakeContoursBox.checked=false;
  refreshMapLayers();
- if(bbox&&!plausibleArea(baseMapBox.value,bbox)){
+ if(bbox&&(regionChanged||!plausibleArea(baseMapBox.value,bbox))){
   const region=selectedRegion();
   setBox(region.default_bbox,true,true);status(localized(region.reset),true);
  }else if(bbox){map.invalidateSize(true);map.fitBounds([[bbox[0],bbox[1]],[bbox[2],bbox[3]]],{padding:[12,12]})}

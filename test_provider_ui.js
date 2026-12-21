@@ -5,6 +5,8 @@ const {execFileSync} = require('node:child_process');
 const testMode=process.argv.includes('--test');
 const html = execFileSync(process.env.PYTHON || 'python', ['-c',
     'from at5_map_builder_ui import render_html; print(render_html('+ (testMode?'True':'False') +'))'], {encoding:'utf8'});
+const regions=JSON.parse(execFileSync(process.env.PYTHON || 'python',['-c',
+    'import json; from map_providers import REGIONS; print(json.dumps(REGIONS))'],{encoding:'utf8'}));
 const presets=testMode?JSON.parse(execFileSync(process.env.PYTHON || 'python',['-c',
     'import json; from map_providers import BASE_MAPS,test_preset; print(json.dumps({s:test_preset(s) for s in BASE_MAPS}))'],{encoding:'utf8'})):null;
 const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
@@ -66,6 +68,26 @@ function select(source){
 function bbox(value){
     element('bbox').value=value;
     element('bbox').listeners.keydown({key:'Enter',preventDefault(){}});
+}
+// ARとUYの提供範囲は重複する。国を往復したときは座標も切り替え、
+// 同一国内の標準地図・画像切替では任意の選択範囲を維持する。
+function checkRioDeLaPlataSwitch(){
+    function checkDefault(country,source){
+        const a=regions[country].default_bbox;
+        assert.equal(element('bbox').value,a.map(n=>n.toFixed(6)).join(', '));
+        assert.equal(JSON.stringify(lastFit.bounds),JSON.stringify([[a[0],a[1]],[a[2],a[3]]]));
+        assert.match(element('command').value,new RegExp("'"+source+"'"));
+        for(const v of a)assert(element('command').value.includes("'"+v.toFixed(6)+"'"));
+    }
+    const ar='-34.606000, -58.378000, -34.591000, -58.358000';
+    const uy='-34.925000, -56.190000, -34.910000, -56.170000';
+    select('ar_standard');checkDefault('AR','ar_standard');
+    bbox(ar);select('ar_satellite');assert.equal(element('bbox').value,ar);
+    select('uy_standard');checkDefault('UY','uy_standard');
+    bbox(uy);select('uy_imagery');assert.equal(element('bbox').value,uy);
+    select('ar_standard');checkDefault('AR','ar_standard');
+    assert.match(layers[0].url,/capabaseargenmap/);
+    select('uy_standard');checkDefault('UY','uy_standard');
 }
 (async()=>{
     vm.runInContext(scripts[0][1],context);
@@ -144,6 +166,7 @@ function bbox(value){
         assert.equal(element('mapZoom').value,'15');
         assert.equal(element('lakeContours').checked,false);
         assert.match(element('command').value,/map-test-ui-/);
+        checkRioDeLaPlataSwitch();
         // 撮影用表示でも全12提供元の出力名が固有で、コマンドに反映されること。
         const hiddenNames=new Set();
         for(const source of ['standard','aerial','cbmt','ca_satellite','usgs_topo','usgs_imagery','au_topo','au_satellite','ar_standard','ar_satellite','uy_standard','uy_imagery']){
@@ -281,6 +304,7 @@ function bbox(value){
     assert.equal(layers[0].options.maxNativeZoom,17);
     assert.equal(element('lakeContours').disabled,true);
     assert.match(element('command').value,/'uy_imagery'/);
+    select('standard');checkRioDeLaPlataSwitch();
     select('standard'); assert.match(element('bbox').value,/35\.140000/);
     assert.equal(element('lakeContours').disabled,false);
     assert.equal(element('mapZoom').options.find(o=>o.value==='17').disabled,false);
