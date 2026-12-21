@@ -239,6 +239,55 @@ Chart source: `TestAUGA16`。出典：© Commonwealth of Australia (Geoscience A
 
 新規地図ソースのネイティブタイル取得上限は1,000枚です。範囲を狭めるか、出力ズームを下げてください。出典・利用条件は[地図データの権利・安全に関する案内](./DATA_AND_SAFETY.md)をご覧ください。
 
+### ZL16のプレビューと実機表示例
+
+EOXは解像度が低いため写真の掲載を省略しています。各項目を展開するとWebプレビューとElite 7 Ti2でのAT5表示例を確認できます。
+
+<details>
+<summary>アルゼンチン：ブエノスアイレス — IGN標準地図</summary>
+
+**Webプレビュー**
+
+![アルゼンチン：ブエノスアイレス — IGN標準地図 — Web preview](./docs/images/ar-ign-builder-preview.webp)
+
+**Elite 7 Ti2 — TestARIGN16 (ZL16)**
+
+![アルゼンチン：ブエノスアイレス — IGN標準地図 — Elite 7 Ti2](./docs/images/ar-ign-fishfinder.webp)
+
+出典：Instituto Geográfico Nacional (Argentina) / Argenmap; © OpenStreetMap contributors. [IGN](https://www.ign.gob.ar/descargas/tyc3.html) / [OpenStreetMap](https://www.openstreetmap.org/copyright).
+
+</details>
+
+<details>
+<summary>ウルグアイ：モンテビデオ — IDE標準地図</summary>
+
+**Webプレビュー**
+
+![ウルグアイ：モンテビデオ — IDE標準地図 — Web preview](./docs/images/uy-ide-builder-preview.webp)
+
+**Elite 7 Ti2 — TestUYIDE16 (ZL16)**
+
+![ウルグアイ：モンテビデオ — IDE標準地図 — Elite 7 Ti2](./docs/images/uy-ide-fishfinder.webp)
+
+出典：IDE Uruguay / Capa base IDEuy — [Licencia de Datos Abiertos – Uruguay](https://www.gub.uy/agencia-reguladora-compras-estatales/datos-y-estadisticas/datos/licencia-datos-abiertos).
+
+</details>
+
+<details>
+<summary>ウルグアイ：モンテビデオ — IDE航空写真（2017～2018年）</summary>
+
+**Webプレビュー**
+
+![ウルグアイ：モンテビデオ — IDE航空写真（2017～2018年） — Web preview](./docs/images/uy-aerial-builder-preview.webp)
+
+**Elite 7 Ti2 — TestUYIMG16 (ZL16)**
+
+![ウルグアイ：モンテビデオ — IDE航空写真（2017～2018年） — Elite 7 Ti2](./docs/images/uy-aerial-fishfinder.webp)
+
+出典：IDE Uruguay / Mosaico Nacional-Urbano 2017–2018 — [Licencia de Datos Abiertos – Uruguay](https://www.gub.uy/agencia-reguladora-compras-estatales/datos-y-estadisticas/datos/licencia-datos-abiertos).
+
+</details>
+
 ## 地図タイル欠落時の処理
 
 ZL17を指定しても、地域や提供元によってはZL17の画像が存在しない場合があります。

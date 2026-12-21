@@ -270,6 +270,55 @@ Geographic limits are rectangular and do not guarantee data coverage. Images may
 
 The new map sources have a hard limit of 1,000 native tiles per build. Reduce the area or output zoom if needed. See [Data rights and safe-use notes](./DATA_AND_SAFETY.en.md).
 
+### ZL16 preview and device examples
+
+The EOX example is omitted because of its low detail. Expand each example to see the web preview and AT5 display on the Elite 7 Ti2.
+
+<details>
+<summary>Argentina: Buenos Aires — IGN standard map</summary>
+
+**Web preview**
+
+![Argentina: Buenos Aires — IGN standard map — Web preview](./docs/images/ar-ign-builder-preview.webp)
+
+**Elite 7 Ti2 — TestARIGN16 (ZL16)**
+
+![Argentina: Buenos Aires — IGN standard map — Elite 7 Ti2](./docs/images/ar-ign-fishfinder.webp)
+
+Source: Instituto Geográfico Nacional (Argentina) / Argenmap; © OpenStreetMap contributors. [IGN](https://www.ign.gob.ar/descargas/tyc3.html) / [OpenStreetMap](https://www.openstreetmap.org/copyright).
+
+</details>
+
+<details>
+<summary>Uruguay: Montevideo — IDE standard map</summary>
+
+**Web preview**
+
+![Uruguay: Montevideo — IDE standard map — Web preview](./docs/images/uy-ide-builder-preview.webp)
+
+**Elite 7 Ti2 — TestUYIDE16 (ZL16)**
+
+![Uruguay: Montevideo — IDE standard map — Elite 7 Ti2](./docs/images/uy-ide-fishfinder.webp)
+
+Source: IDE Uruguay / Capa base IDEuy — [Licencia de Datos Abiertos – Uruguay](https://www.gub.uy/agencia-reguladora-compras-estatales/datos-y-estadisticas/datos/licencia-datos-abiertos).
+
+</details>
+
+<details>
+<summary>Uruguay: Montevideo — IDE aerial imagery (2017–2018)</summary>
+
+**Web preview**
+
+![Uruguay: Montevideo — IDE aerial imagery (2017–2018) — Web preview](./docs/images/uy-aerial-builder-preview.webp)
+
+**Elite 7 Ti2 — TestUYIMG16 (ZL16)**
+
+![Uruguay: Montevideo — IDE aerial imagery (2017–2018) — Elite 7 Ti2](./docs/images/uy-aerial-fishfinder.webp)
+
+Source: IDE Uruguay / Mosaico Nacional-Urbano 2017–2018 — [Licencia de Datos Abiertos – Uruguay](https://www.gub.uy/agencia-reguladora-compras-estatales/datos-y-estadisticas/datos/licencia-datos-abiertos).
+
+</details>
+
 ## Missing tiles
 
 Some providers or locations may not have imagery at ZL17. Fallback imagery may be enlarged to the requested display size, but the detail remains that of the lower zoom.
