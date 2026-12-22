@@ -8,3 +8,4 @@ _tile_cache/
 *.png
 *.pgw
 *.kml
+release-check-output/

@@ -1,0 +1,97 @@
+name: Release check (AT5 and UI)
+on:
+  # Initial feature-branch validation only. No per-commit runs on develop/main.
+  push:
+    branches: [feature/seabathy-backend]
+    paths:
+      - '.github/workflows/release-check.yml'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Synthetic or online (review map provider terms first)
+        type: choice
+        options: [synthetic, online]
+        default: synthetic
+      approved_sources:
+        description: 'Online only: comma-separated source IDs or all; confirm download AND preview terms'
+        type: string
+        default: ''
+      export_maps:
+        description: 'Online only: rights confirmed to distribute derived AT5 and screenshots via public-repo artifacts'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  release-check:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    env:
+      PYTHONUTF8: '1'
+      MODE: ${{ inputs.mode || 'synthetic' }}
+      APPROVED_SOURCES: ${{ inputs.approved_sources || '' }}
+      EXPORT_MAPS: ${{ inputs.export_maps || false }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: python -m pip install -r requirements.txt "Pillow==13.0.0" "playwright==1.51.0"
+      - run: python -m playwright install chromium
+      - name: Fixed regression and UI tests
+        run: |
+          python -m unittest discover -v
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          node test_provider_ui.js
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          node test_provider_ui.js --test
+      - name: Download and verify official SeaBathy v1.5.0
+        shell: pwsh
+        run: |
+          $zip = Join-Path $env:RUNNER_TEMP 'seabathy.zip'
+          Invoke-WebRequest 'https://github.com/SeaBathy/AT5-Chart-Maker/releases/download/v1.5.0/AT5-Chart-Maker-1.5.0.zip' -OutFile $zip
+          if ((Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant() -ne 'a91e64ce78c0c2745f45c3c5384856bb3dbfa0cd7b41ca365de2944afe4d99b0') { throw 'ZIP SHA-256 mismatch' }
+          $dir = Join-Path $env:RUNNER_TEMP 'seabathy'
+          Expand-Archive $zip $dir
+          $exe = Get-ChildItem $dir -Recurse -Filter sat2at5.exe | Select-Object -First 1
+          if (!$exe) { throw 'sat2at5.exe not found' }
+          "RELEASE_EXE=$($exe.FullName)" >> $env:GITHUB_ENV
+      - name: Build and verify all selected charts
+        id: build
+        shell: pwsh
+        run: |
+          $opts = @('--exe', $env:RELEASE_EXE, '--out', 'release-check-output', '--mode', $env:MODE)
+          if ($env:MODE -eq 'online') {
+            if (!$env:APPROVED_SOURCES) { throw 'Online mode requires approved source IDs' }
+            $opts += @('--approved-sources', $env:APPROVED_SOURCES)
+            if ($env:EXPORT_MAPS -eq 'true') { $opts += '--export' }
+          }
+          python release_test.py @opts
+      - name: Capture actual browser UI
+        if: steps.build.outcome == 'success' && (inputs.mode != 'online' || inputs.export_maps == true)
+        shell: pwsh
+        run: |
+          $opts = @('--out', 'release-check-output/screenshots', '--mode', $env:MODE)
+          if ($env:MODE -eq 'online') { $opts += @('--approved-sources', $env:APPROVED_SOURCES) }
+          python capture_release_ui.py @opts
+      - name: Upload test report and permitted output
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: AT5-release-check-${{ github.run_id }}
+          path: |
+            release-check-output/README.txt
+            release-check-output/REPORT.md
+            release-check-output/report.json
+            release-check-output/baseline-candidate.json
+            release-check-output/device-charts/
+            release-check-output/screenshots/
+          if-no-files-found: warn
+          retention-days: 7

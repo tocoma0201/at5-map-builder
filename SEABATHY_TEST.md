@@ -25,3 +25,7 @@ python -m unittest test_seabathy_backend -v
 
 Without the environment variable the real-converter test is skipped; other tests use synthetic imagery and a mocked converter.
 The Windows smoke workflow uses the official v1.5.0 ZIP with a pinned SHA-256, synthetic imagery, and no credentials.
+
+## Release-wide tests / リリース前総合テスト
+
+See [RELEASE_CHECK.md](RELEASE_CHECK.md) for manual full-source conversion, screenshots, artifacts, and external baseline storage.
