@@ -55,7 +55,7 @@ def manifest(out, plan):
             if img.convert("RGB").getextrema() == ((0, 0), (0, 0), (0, 0)):
                 raise ValueError("Black/empty chunk")
             result[chunk["png"]] = {"size": list(img.size), "mode": img.mode,
-                                    "pixels_sha256": sha(img.tobytes()), "bounds": chunk["bounds"]}
+                                    "pixels_sha256": sha(img.tobytes()), "bounds": {k: round(v, 12) for k, v in chunk["bounds"].items()}}
     return result
 
 

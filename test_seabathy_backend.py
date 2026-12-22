@@ -1,4 +1,5 @@
 import io
+from contextlib import closing
 import os
 import sqlite3
 import subprocess
@@ -29,7 +30,7 @@ class SeaBathyTests(unittest.TestCase):
         self.mbtiles = make_mbtiles(self.root / "map.mbtiles", self.raster / "imc-input", self.plan, "TestSB")
 
     def test_mbtiles_tms_and_exact_pixels(self):
-        with sqlite3.connect(self.mbtiles) as db:
+        with closing(sqlite3.connect(self.mbtiles)) as db:
             tiles = db.execute("SELECT zoom_level,tile_column,tile_row,tile_data FROM tiles").fetchall()
             metadata = dict(db.execute("SELECT name,value FROM metadata"))
         self.assertEqual(len(tiles), self.plan["tile_count"])
