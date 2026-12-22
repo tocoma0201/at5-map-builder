@@ -1,0 +1,71 @@
+name: IMC and SeaBathy device comparison
+on:
+  push:
+    branches: [test/imc-sb-device-maps]
+    paths: ['.github/workflows/device-map-pairs.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  device-pairs:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    env:
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements.txt "Pillow==13.0.0"
+      - name: Download Navico IMC distribution (not included in artifact)
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          $dir = Join-Path $env:RUNNER_TEMP 'imc'
+          $zip = Join-Path $env:RUNNER_TEMP 'mapcreator.zip'
+          Invoke-WebRequest 'https://s3-eu-west-1.amazonaws.com/navicodigitalassets/AMER/GoFree/mapcreator.zip' -OutFile $zip -TimeoutSec 90
+          Get-FileHash $zip -Algorithm SHA256
+          Expand-Archive $zip $dir
+          $app = Get-ChildItem $dir -Recurse -Filter '*.zip' | Where-Object { $_.Name -match 'Application.?x64' } | Select-Object -First 1
+          if ($app) { Expand-Archive $app.FullName (Join-Path $app.DirectoryName 'application') }
+          $exe = Get-ChildItem $dir -Recurse -Filter InsightMapCreator.exe | Select-Object -First 1
+          if (!$exe) { throw 'IMC executable not found' }
+          "IMC_EXE=$($exe.FullName)" >> $env:GITHUB_ENV
+      - name: Download and verify SeaBathy v1.5.0
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          $zip = Join-Path $env:RUNNER_TEMP 'seabathy.zip'
+          Invoke-WebRequest 'https://github.com/SeaBathy/AT5-Chart-Maker/releases/download/v1.5.0/AT5-Chart-Maker-1.5.0.zip' -OutFile $zip
+          if ((Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant() -ne 'a91e64ce78c0c2745f45c3c5384856bb3dbfa0cd7b41ca365de2944afe4d99b0') { throw 'ZIP SHA-256 mismatch' }
+          $dir = Join-Path $env:RUNNER_TEMP 'seabathy'
+          Expand-Archive $zip $dir
+          $exe = Get-ChildItem $dir -Recurse -Filter sat2at5.exe | Select-Object -First 1
+          if (!$exe) { throw 'sat2at5.exe not found' }
+          "SB_EXE=$($exe.FullName)" >> $env:GITHUB_ENV
+      - name: Build paired charts using the same PNGs
+        shell: pwsh
+        run: |
+          $opts = @('--sources', 'usgs_topo,cbmt,ca_satellite,au_topo,au_satellite,ar_satellite,uy_standard,uy_imagery', '--out', 'device-pairs')
+          if ($env:IMC_EXE) { $opts += @('--imc', $env:IMC_EXE) }
+          if ($env:SB_EXE) { $opts += @('--sb', $env:SB_EXE) }
+          python build_device_pairs.py @opts
+      - name: Upload IMC maps
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: IMC-device-maps-${{ github.run_id }}
+          path: device-pairs/IMC/
+          retention-days: 7
+          if-no-files-found: warn
+      - name: Upload SB maps
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: SB-device-maps-${{ github.run_id }}
+          path: device-pairs/SB/
+          retention-days: 7
+          if-no-files-found: warn
