@@ -1,0 +1,36 @@
+name: SeaBathy Windows smoke test
+on:
+  push:
+    branches: [feature/seabathy-backend]
+    paths:
+      - '.github/workflows/seabathy-smoke.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements.txt "Pillow==13.0.0"
+      - name: Download and verify official SeaBathy v1.5.0
+        shell: pwsh
+        run: |
+          $zip = Join-Path $env:RUNNER_TEMP 'seabathy.zip'
+          Invoke-WebRequest 'https://github.com/SeaBathy/AT5-Chart-Maker/releases/download/v1.5.0/AT5-Chart-Maker-1.5.0.zip' -OutFile $zip
+          if ((Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant() -ne 'a91e64ce78c0c2745f45c3c5384856bb3dbfa0cd7b41ca365de2944afe4d99b0') { throw 'ZIP SHA-256 mismatch' }
+          $dir = Join-Path $env:RUNNER_TEMP 'seabathy'
+          Expand-Archive $zip $dir
+          $exe = Get-ChildItem $dir -Recurse -Filter sat2at5.exe | Select-Object -First 1
+          if (!$exe) { throw 'sat2at5.exe not found' }
+          "SEABATHY_EXE=$($exe.FullName)" >> $env:GITHUB_ENV
+      - name: Convert synthetic tiles and verify generated AT5
+        run: python -m unittest test_seabathy_backend.SeaBathyTests.test_real_converter -v

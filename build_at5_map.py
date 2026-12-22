@@ -87,6 +87,7 @@ def write_source_notice(destination, prefix, metadata):
         "(The build timestamp is not the imagery capture date or source-data update date.)",
         f"範囲（南, 西, 北, 東）/ Bounds (south, west, north, east): {metadata.get('requested_bbox', '不明 / unknown')}",
         f"出力ズーム / Output zoom: ZL{metadata.get('zoom', '不明 / unknown')}",
+        *([f"変換エンジン / Conversion backend: {metadata['conversion_backend']}"] if metadata.get("conversion_backend") else []),
         "",
         "出典 / Sources:",
     ]
@@ -186,6 +187,8 @@ def main(argv=None):
     parser.add_argument("--template-sap", type=Path,
                         default=None,
                         help="上級者向け: IMC付属設定の自動検出に代えて設定ファイルを指定")
+    parser.add_argument("--backend", choices=("imc", "seabathy"), default="imc")
+    parser.add_argument("--seabathy-exe", type=Path, help="SeaBathy program/sat2at5.exe (experimental)")
     parser.add_argument("--imc-exe", type=Path,
                         default=None, help="InsightMapCreator.exeの場所（必須）")
     parser.add_argument("--refresh", action="store_true",
@@ -209,8 +212,18 @@ def main(argv=None):
         parser.error(TILE_SOURCES[args.base_map]["rights_error"])
     if args.at5_prefix and not re.fullmatch(r"[A-Za-z0-9-]{1,32}", args.at5_prefix):
         parser.error("--at5-prefixは半角英数字とハイフンの1〜32文字で指定してください")
-    if not args.imc_exe:
+    if args.backend == "imc" and not args.imc_exe:
         parser.error("--imc-exe でInsightMapCreator.exeの場所を指定してください")
+    if args.backend == "seabathy":
+        if not args.seabathy_exe or not args.at5_prefix:
+            parser.error("SeaBathy requires --seabathy-exe and --at5-prefix")
+        from seabathy_backend import validate_project_name
+        try:
+            validate_project_name(args.at5_prefix)
+        except ValueError as exc:
+            parser.error(str(exc))
+        if args.filter_alpha != 0 or not args.filter_image_boundary:
+            parser.error("SeaBathy does not support IMC raster filtering options")
     supported_resolutions = {float(2 ** exponent) for exponent in range(14)}
     if (args.min_resolution not in supported_resolutions
             or args.max_resolution not in supported_resolutions
@@ -230,17 +243,22 @@ def main(argv=None):
     if args.margin_nm:
         default_output = Path(f"{default_output}-margin-{args.margin_nm:g}nm")
     output_dir = (root / (args.output_dir or default_output)).resolve()
-    imc_exe = args.imc_exe.expanduser().resolve()
-    if not imc_exe.is_file():
-        raise FileNotFoundError(f"IMCがありません: {imc_exe}")
-    template_sap = (
-        args.template_sap.expanduser().resolve()
-        if args.template_sap
-        else find_raster_template(imc_exe)
-    )
-    if not template_sap.is_file():
-        raise FileNotFoundError(f"IMCの設定ファイルがありません: {template_sap}")
-    print(f"IMC付属の設定を使用: {template_sap}")
+    if args.backend == "seabathy":
+        seabathy_exe = args.seabathy_exe.expanduser().resolve()
+        if not seabathy_exe.is_file():
+            raise FileNotFoundError(f"SeaBathy converter not found: {seabathy_exe}")
+    else:
+        imc_exe = args.imc_exe.expanduser().resolve()
+        if not imc_exe.is_file():
+            raise FileNotFoundError(f"IMCがありません: {imc_exe}")
+        template_sap = (
+            args.template_sap.expanduser().resolve()
+            if args.template_sap
+            else find_raster_template(imc_exe)
+        )
+        if not template_sap.is_file():
+            raise FileNotFoundError(f"IMCの設定ファイルがありません: {template_sap}")
+        print(f"IMC付属の設定を使用: {template_sap}")
     source_folder = output_dir / "imc-input"
 
     raster_command = [
@@ -267,6 +285,23 @@ def main(argv=None):
         png_path = source_folder / chunk["png"]
         if not png_path.is_file():
             raise FileNotFoundError(f"入力PNGがありません: {png_path}")
+
+    if args.backend == "seabathy":
+        from tempfile import mkdtemp
+        from seabathy_backend import make_mbtiles, convert, copy_outputs
+        job = Path(mkdtemp(prefix="seabathy-", dir=output_dir))
+        mbtiles = make_mbtiles(job / "map.mbtiles", source_folder, metadata, args.at5_prefix)
+        work_dir = job / "at5"
+        files = convert(seabathy_exe, mbtiles, work_dir, args.at5_prefix,
+                        args.zoom, args.min_resolution, args.max_resolution)
+        notice_dir = destination if destination is not None else work_dir
+        metadata["conversion_backend"] = "SeaBathy AT5 Chart Maker (experimental)"
+        if destination is not None:
+            copy_outputs(files, destination, args.at5_prefix)
+        write_source_notice(notice_dir, args.at5_prefix, metadata)
+        print(f"SeaBathy conversion completed: {notice_dir}")
+        print("Device compatibility is not verified; not for navigation.")
+        return
 
     resolution_label = f"{args.min_resolution:g}-{args.max_resolution:g}"
     run_tag, raster_sap, work_dir, _ = next_run_number(output_dir, resolution_label)
@@ -397,6 +432,6 @@ def main(argv=None):
 if __name__ == "__main__":
     try:
         main()
-    except (OSError, ValueError, RuntimeError) as exc:
+    except (OSError, ValueError, RuntimeError, subprocess.CalledProcessError) as exc:
         print("エラー:", exc, file=sys.stderr)
         sys.exit(1)
