@@ -110,6 +110,9 @@ class SeaBathyTests(unittest.TestCase):
         from at5_map_viewer import export_viewer
         report = validate(files, exe, self.plan, self.raster/"imc-input", 1, 8192)
         self.assertGreater(report["image_comparison"]["samples"], 0)
+        # Independent native parser must also accept the official converter output.
+        native_report = validate(files, "native", self.plan, self.raster/"imc-input", 1, 8192)
+        self.assertEqual(report["levels"],native_report["levels"])
         target = export_viewer(open_chart(files, exe), self.root/"viewer", 512)
         self.assertTrue(target.is_file())
         dest = self.root/"real-copy"
@@ -127,6 +130,26 @@ class SeaBathyTests(unittest.TestCase):
                     shutil.copy2(p,reference/p.name)
             (reference/"source-metadata.json").write_text(
                 __import__("json").dumps(self.plan,indent=2),encoding="utf-8")
+
+    @unittest.skipUnless(os.environ.get("SEABATHY_EXE"), "Windows SeaBathy binary not configured")
+    def test_real_native_writer(self):
+        from at5_native import convert as stage_convert
+        from at5_writer import export_at5
+        from at5_validator import validate
+        exe = Path(os.environ["SEABATHY_EXE"]).resolve()
+        stage=self.root/"native.at5stage"
+        stage_convert(self.plan,self.raster/"imc-input",stage,1,8192)
+        files=export_at5(stage,self.root/"native-at5","TestNative")
+        native=validate(files,"native",self.plan,self.raster/"imc-input",1,8192)
+        external=validate(files,exe,self.plan,self.raster/"imc-input",1,8192)
+        self.assertEqual(native["levels"],external["levels"])
+        self.assertGreater(external["image_comparison"]["samples"],0)
+        if os.environ.get("AT5_REFERENCE_DIR"):
+            import shutil
+            dest=Path(os.environ["AT5_REFERENCE_DIR"])/"native"
+            dest.mkdir(parents=True,exist_ok=True)
+            for p in files:
+                shutil.copy2(p,dest/p.name)
 
 if __name__ == "__main__":
     unittest.main()

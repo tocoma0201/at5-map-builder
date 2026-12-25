@@ -94,6 +94,7 @@ def compare_pixels(tiles, level, metadata, source_dir):
 def validate(paths, exe, expected=None, source_dir=None, finest=None, coarsest=None):
     levels = open_chart(paths, exe)
     result = {"levels": {str(k):len(v) for k,v in sorted(levels.items())},
+              "verifier":"native" if exe=="native" else "external",
               "scope":"structure_and_index", "image_comparison":None}
     if expected is not None:
         if expected.get("complete") is not True:
@@ -118,7 +119,9 @@ def validate(paths, exe, expected=None, source_dir=None, finest=None, coarsest=N
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--input",type=Path,required=True)
-    p.add_argument("--decoder-exe",type=Path)
+    decoder = p.add_mutually_exclusive_group()
+    decoder.add_argument("--decoder-exe",type=Path)
+    decoder.add_argument("--native",action="store_true",help="Use the independent Python Atlas v12 verifier")
     p.add_argument("--expected",type=Path)
     p.add_argument("--source-dir",type=Path)
     p.add_argument("--finest",type=int)
@@ -127,7 +130,7 @@ def main(argv=None):
     a = p.parse_args(argv)
     report = {"status":"ERROR","device_compatibility":"NOT_TESTED"}
     try:
-        exe = verifier_path(a.decoder_exe)
+        exe = ("native" if a.native else verifier_path(a.decoder_exe))
         expected = json.loads(a.expected.read_text(encoding="utf-8")) if a.expected else None
         report.update(validate(files_for(a.input),exe,expected,a.source_dir,a.finest,a.coarsest))
         report["status"] = "PASS"

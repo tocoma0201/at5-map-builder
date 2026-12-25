@@ -232,6 +232,10 @@ def main(argv=None):
     view=s.add_parser("preview")
     view.add_argument("--input",type=Path,required=True)
     view.add_argument("--out",type=Path,required=True)
+    export=s.add_parser("export",help="Write actual unrestricted Atlas v12 AT5 files")
+    export.add_argument("--input",type=Path,required=True)
+    export.add_argument("--out",type=Path,required=True)
+    export.add_argument("--name",required=True)
     a=p.parse_args(argv)
     try:
         if a.command=="build":
@@ -239,6 +243,10 @@ def main(argv=None):
         elif a.command=="verify":
             expected=json.loads(a.expected.read_text(encoding="utf-8")) if a.expected else None
             report=verify_stage(a.input,a.source_dir,expected)
+        elif a.command=="export":
+            from at5_writer import export_at5
+            files=export_at5(a.input,a.out,a.name)
+            report={"status":"PASS","files":[str(p) for p in files],"device_compatibility":"NOT_TESTED"}
         else:
             from at5_map_viewer import export_viewer
             levels,_,_=open_stage(a.input)

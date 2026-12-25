@@ -177,7 +177,9 @@ def validate_at5_output(work_dir, metadata_path, source_folder, finest, coarsest
                "--input", str(work_dir), "--expected", str(metadata_path),
                "--source-dir", str(source_folder), "--finest", str(int(finest)),
                "--coarsest", str(int(coarsest)), "--report", str(report)]
-    if decoder_exe:
+    if decoder_exe == "native":
+        command += ["--native"]
+    elif decoder_exe:
         command += ["--decoder-exe", str(decoder_exe)]
     run(command, cwd=root)
     print(f"AT5 validation report: {report}", flush=True)
@@ -185,7 +187,9 @@ def validate_at5_output(work_dir, metadata_path, source_folder, finest, coarsest
         viewer_dir = work_dir.parent / (work_dir.name + "-viewer")
         command = [sys.executable, str(root / "at5_map_viewer.py"),
                    "--input", str(work_dir), "--out", str(viewer_dir)]
-        if decoder_exe:
+        if decoder_exe == "native":
+            command += ["--native"]
+        elif decoder_exe:
             command += ["--decoder-exe", str(decoder_exe)]
         try:
             run(command, cwd=root)
@@ -212,7 +216,7 @@ def main(argv=None):
     parser.add_argument("--template-sap", type=Path,
                         default=None,
                         help="上級者向け: IMC付属設定の自動検出に代えて設定ファイルを指定")
-    parser.add_argument("--backend", choices=("imc", "seabathy", "native-stage"), default="imc")
+    parser.add_argument("--backend", choices=("imc", "seabathy", "native", "native-stage"), default="imc")
     parser.add_argument("--decoder-exe", type=Path, help="AT5 external verifier (sat2at5 v1.5.0; defaults to --seabathy-exe or SEABATHY_EXE)")
     parser.add_argument("--view-at5", action="store_true", help="Open a decoded AT5 browser overview after validation")
     parser.add_argument("--seabathy-exe", type=Path, help="SeaBathy program/sat2at5.exe (experimental)")
@@ -244,6 +248,14 @@ def main(argv=None):
             parser.error("native-stage is not an AT5 chart; use at5_native.py preview, no SD copy")
         if args.filter_alpha != 0 or not args.filter_image_boundary:
             parser.error("native-stage does not support IMC raster filtering options")
+    if args.backend == "native":
+        from at5_writer import validate_chart_name
+        try:
+            validate_chart_name(args.at5_prefix)
+        except ValueError as exc:
+            parser.error(str(exc))
+        if args.filter_alpha != 0 or not args.filter_image_boundary:
+            parser.error("Native AT5 does not support IMC raster filtering options")
     if args.backend == "imc" and not args.imc_exe:
         parser.error("--imc-exe でInsightMapCreator.exeの場所を指定してください")
     if args.backend == "seabathy":
@@ -292,7 +304,8 @@ def main(argv=None):
             raise FileNotFoundError(f"IMCの設定ファイルがありません: {template_sap}")
         print(f"IMC付属の設定を使用: {template_sap}")
     from at5_decoder import verifier_path
-    decoder_exe = None if args.backend == "native-stage" else verifier_path(args.decoder_exe or args.seabathy_exe)
+    decoder_exe = ("native" if args.backend == "native" else None if args.backend == "native-stage"
+                   else verifier_path(args.decoder_exe or args.seabathy_exe))
     source_folder = output_dir / "imc-input"
 
     raster_command = [
@@ -320,14 +333,29 @@ def main(argv=None):
         if not png_path.is_file():
             raise FileNotFoundError(f"入力PNGがありません: {png_path}")
 
-    if args.backend == "native-stage":
+    if args.backend in ("native", "native-stage"):
         from at5_native import convert
         from tempfile import mkdtemp
         job = Path(mkdtemp(prefix="native-stage-", dir=output_dir))
         target = job / "map.at5stage"
         result = convert(metadata, source_folder, target, int(args.min_resolution), int(args.max_resolution))
         (job / "validation.json").write_text(json.dumps(result, ensure_ascii=False, indent=2)+"\n", encoding="utf-8")
-        print(f"Native raster stage: {target} (NOT an AT5 device chart)")
+        if args.backend == "native-stage":
+            print(f"Native raster stage: {target} (NOT an AT5 device chart)")
+            return
+        from at5_writer import export_at5
+        from seabathy_backend import copy_outputs  # existing generic safe file-copy helper
+        work_dir = job / "at5"
+        files = export_at5(target, work_dir, args.at5_prefix)
+        validate_at5_output(work_dir, output_dir / "source-metadata.json", source_folder,
+                            args.min_resolution, args.max_resolution, "native", view=args.view_at5)
+        notice_dir = destination if destination is not None else work_dir
+        metadata["conversion_backend"] = "Native Python Atlas v12 (experimental)"
+        if destination is not None:
+            copy_outputs(files, destination, args.at5_prefix)
+        write_source_notice(notice_dir, args.at5_prefix, metadata)
+        print(f"Native AT5 conversion completed: {notice_dir}")
+        print("Device compatibility is not verified; not for navigation.")
         return
 
     if args.backend == "seabathy":

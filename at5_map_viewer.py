@@ -63,11 +63,13 @@ change();</script></html>"""
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--input",type=Path,required=True)
-    p.add_argument("--decoder-exe",type=Path)
+    decoder = p.add_mutually_exclusive_group()
+    decoder.add_argument("--decoder-exe",type=Path)
+    decoder.add_argument("--native",action="store_true",help="Use the independent Python Atlas v12 verifier")
     p.add_argument("--out",type=Path,required=True)
     p.add_argument("--no-open",action="store_true")
     a=p.parse_args()
-    target=export_viewer(open_chart(files_for(a.input),verifier_path(a.decoder_exe)),a.out.resolve())
+    target=export_viewer(open_chart(files_for(a.input),("native" if a.native else verifier_path(a.decoder_exe))),a.out.resolve())
     print(target)
     if not a.no_open:
         webbrowser.open(target.as_uri())

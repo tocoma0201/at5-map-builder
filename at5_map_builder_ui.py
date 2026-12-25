@@ -158,10 +158,12 @@ __MAP_OPTIONS__
 <label for="copyTo" data-i18n="outputLabel">出力先フォルダー</label>
 <div class="path-picker"><input id="copyTo" placeholder="例: F:\ShadedRelief" data-i18n-placeholder="outputPlaceholder" data-i18n-title="outputTip" title="SDカードに保存する場合は、カード直下の ShadedRelief フォルダーを指定してください。例：F:\ShadedRelief。PCに保存する場合は任意のフォルダーを指定できます。"><button id="browseOutput" type="button" data-i18n="browse">参照…</button></div>
 <label for="backend" data-i18n="backendLabel">変換エンジン</label>
-<select id="backend"><option value="imc">IMC</option><option value="seabathy" data-i18n="seabathyOption">SeaBathy（実験的）</option></select>
+<select id="backend"><option value="imc">IMC</option><option value="seabathy" data-i18n="seabathyOption">SeaBathy（実験的）</option><option value="native" data-i18n="nativeOption">内製Python（実験的）</option></select>
 <div id="seabathyPanel">
 <label for="seabathyExe" data-i18n="seabathyPathLabel">sat2at5.exe の場所</label>
 <div class="path-picker"><input id="seabathyExe" placeholder="C:\SeaBathy\program\sat2at5.exe"><button id="browseSeabathy" type="button" data-i18n="browse">参照…</button></div>
+</div>
+<div>
 <p id="seaOnlyHelp" class="note" data-i18n="seabathyHelp">実機未検証。地図名は英字を含む24文字以内。既存の地図と異なる名前を指定し、まずPC上のフォルダーへ出力してください。</p>
 <label><input type="checkbox" id="viewAt5"> <span data-i18n="viewAt5">AT5 Map Viewerを開く</span></label>
 </div>
@@ -194,8 +196,8 @@ const messages={
  ja:{title:'Lowrance魚群探知機用 AT5地図作成ツール',languageLabel:'Language',mapInstructions:'地図は通常ドラッグで移動できます。「範囲選択」をONにした間だけドラッグで範囲を囲めます。座標は「南 西 北 東」の順で入力します。最後に使った範囲は次回も保持されます。',selectOff:'範囲選択: OFF（ドラッグで地図移動）',selectOn:'範囲選択: ON（ドラッグで範囲指定）',baseMapLabel:'背景地図',lakeContours:'湖沼図（湖の等深線）を重ねる',lakeContoursTip:'このチェックボックスを入れると、湖沼図の等深線が作成する地図に含まれます。魚探上で湖沼図の等深線だけを個別に表示・非表示にはできません。海や未調査の湖沼の等深線は含まれません。カナダの地図ではマニトバ州が公開する調査済み湖沼の等深線を使用します。',zoomLabel:'出力ズームレベル',zoomTip:'ZLを1段上げると、地図の細かさ（地上解像度）は約2倍になります。同じ範囲で必要なタイル数・画像データ量は約4倍が目安です。完成容量は写真の内容や圧縮率で変わります。ブラウザーの表示倍率は変わりません。',mapAvailability:'湖沼図は国土地理院が公開する調査済み湖沼の範囲で利用できます。航空写真・湖沼図の取得範囲は地図上で確認してください。',bboxLabel:'範囲（南, 西, 北, 東）',bboxTip:'南, 西, 北, 東の順に入力し、Enterで地図上の選択範囲へ反映します。',mapNameLabel:'魚探で選ぶ地図名／AT5先頭文字（任意）',outputLabel:'出力先フォルダー',outputTip:'SDカードに保存する場合は、カード直下の ShadedRelief フォルダーを指定してください。PCに保存する場合は任意のフォルダーを指定できます。',browse:'参照…',imcSettings:'IMC設定',checking:'確認中…',imcDialogTitle:'IMCの場所を設定',imcHelp:'「参照…」からInsightMapCreator.exeを選ぶか、エクスプローラーでコピーしたパスを貼り付けてください。Raster Mode設定を自動取得するため、mapcreator.zip内のSample ZIPをIMC本体の近くに残してください（展開不要）。設定はこのPCに保存され、「IMC設定」からいつでも変更できます。',imcPathLabel:'InsightMapCreator.exeのパス',cancel:'キャンセル',save:'保存',buildNotes:'生成条件：Min 1〜Max 8192 / Filter Alpha 0。容量1,000 MB・タイル数1,000枚は目安です。超えても警告のみで作成を続けます。名前を入力すると、AT5ファイル名の先頭と魚探の地図名に使われます。',legalSummary:'出典・安全上の注意',legalBody:'生成地図は正式な航海用海図ではありません。利用前に出典・地域ごとの利用条件と、機器上での表示を確認してください。ビルドで使った出典と注意事項はAT5と一緒に保存されます。',commandLabel:'PowerShellコマンド（編集できます）',runPowerShell:'PowerShellで実行',starting:'起動しています…',windowsOnly:'本ツールはWindows専用です。画面表示は日本語・英語を選べます。ビルドスクリプトのターミナル出力は日本語です。',rangeInvalid:'範囲の数値が不正です。南 西 北 東の順に入力してください。',rangeUpdated:'範囲を更新しました。',estimate:(a,z,m,b)=>`範囲面積 約${a} km² / ZL${z}のAT5概算 約${m} MiB（${b} MB）。目安は1,000 MB以内。実サイズは地図の内容や圧縮率で変わります。`,imcValid:'IMC設定済み',imcMissing:'IMC設定を確認してください',imcUnset:'IMC未設定',rangeLoaded:'範囲を読み込みました。地図はドラッグで移動できます。',defaultRange:'既定の範囲を表示しています。',bboxError:'先に正しい範囲を指定してください。',outputMissing:'出力先パスを入力してください。',nameError:'AT5名の先頭文字は半角英数字とハイフンで入力してください。',commandError:'PowerShellコマンドを確認してください。',buildRunning:'Buildを実行中です。詳細はPowerShellで確認できます。',buildDone:'Buildが完了しました。PowerShellで結果を確認できます。',buildFailed:'Buildに失敗しました。PowerShellで詳細を確認してください。',buildEnded:'処理が終了しました。ログを確認してください。',imcPathRequired:'InsightMapCreator.exeのパスを入力してください。',imcChecking:'IMCと付属設定を確認しています…',imcSaved:'IMCの場所を保存しました。',rangeBad:'bboxは南・西・北・東の4数値で指定してください。'},
  en:{title:'AT5 Map Builder for Lowrance Fish Finders',languageLabel:'Language',mapInstructions:'Drag the map to move it. Turn on “Select area” to draw a map area by dragging. Enter coordinates in south, west, north, east order. The last area is restored next time.',selectOff:'Select area: OFF (drag to move map)',selectOn:'Select area: ON (drag to select area)',baseMapLabel:'Base map',lakeContours:'Overlay lake depth contours',lakeContoursTip:'When checked, lake depth contours from GSI (Japan) or surveyed Manitoba lakes (Canada) are included in the generated map. They are baked into the map and cannot be toggled independently on the fish finder. Sea contours and unsurveyed lakes are not included. Other map sources do not support this overlay.',zoomLabel:'Output zoom level',zoomTip:'Increasing ZL by one doubles ground detail (resolution). For the same area, tile count and image data are roughly four times larger. Final size depends on image content and compression. This does not change the browser zoom.',mapAvailability:'GSI lake maps are available only for surveyed lakes published by GSI. Check the map to see aerial imagery and lake-map coverage.',bboxLabel:'Area (south, west, north, east)',bboxTip:'Enter coordinates in south, west, north, east order. Press Enter to update the selected map area.',mapNameLabel:'Map name shown on the fish finder / AT5 filename prefix (optional)',outputLabel:'Output folder',outputTip:'For an SD card, select the ShadedRelief folder at the card root. You can choose any folder on your PC.',browse:'Browse...',imcSettings:'IMC settings',checking:'Checking...',imcDialogTitle:'Set IMC location',imcHelp:'Select InsightMapCreator.exe with Browse... or paste its path from File Explorer. Keep the Sample ZIP from mapcreator.zip near the IMC application (no extraction required). Raster Mode settings are read automatically. The setting is saved on this PC and can be changed here at any time.',imcPathLabel:'InsightMapCreator.exe path',cancel:'Cancel',save:'Save',buildNotes:'Build settings: Min 1 to Max 8192 / Filter Alpha 0. The 1,000 MB and 1,000 tile figures are guidelines; exceeding them shows a warning but does not stop the build. The name is used as the AT5 filename prefix and map name shown on the fish finder.',legalSummary:'Sources and safety',legalBody:'Generated maps are not official navigational charts. Check source credits, local terms, and the map display on your device before use. A source and safety notice is saved alongside the AT5 files.',commandLabel:'PowerShell command (editable)',runPowerShell:'Run in PowerShell',starting:'Starting...',windowsOnly:'This tool runs on Windows only. The UI is available in Japanese and English. Build script output in the terminal remains Japanese.',rangeInvalid:'Invalid area coordinates. Enter south, west, north, east.',rangeUpdated:'Area updated.',estimate:(a,z,m,b)=>`Area: about ${a} km² / Estimated AT5 size at ZL${z}: about ${m} MiB (${b} MB). Aim for 1,000 MB or less. Actual size varies with map content and compression.`,imcValid:'IMC configured',imcMissing:'Check IMC settings',imcUnset:'IMC not configured',rangeLoaded:'Area loaded. Drag the map to move it.',defaultRange:'Showing the default area.',bboxError:'Enter a valid area first.',outputMissing:'Enter an output folder.',nameError:'Use ASCII letters, numbers, and hyphens for the AT5 name prefix.',commandError:'Check the PowerShell command.',buildRunning:'Build is running. See PowerShell for details.',buildDone:'Build completed. Check the result in PowerShell.',buildFailed:'Build failed. See PowerShell for details.',buildEnded:'Process ended. Check the log.',imcPathRequired:'Enter the path to InsightMapCreator.exe.',imcChecking:'Checking IMC and its settings...',imcSaved:'IMC location saved.',rangeBad:'Enter four numeric coordinates in south, west, north, east order.'}
 };
-Object.assign(messages.ja,{seaBuildNotes:'SeaBathy試験対応：Min 1〜Max 8192。地図名は必須（英字を含む半角24文字以内）。まずPC内の空フォルダーに出力してください。',backendLabel:'変換エンジン',seabathyOption:'SeaBathy（実験的）',seabathyPathLabel:'sat2at5.exe の場所（AT5検証にも使用）',viewAt5:'検証後にAT5 Map Viewerを開く',seabathyHelp:'実機未検証。地図名は英字を含む24文字以内。既存の地図と異なる名前を指定し、まずPC上のフォルダーへ出力してください。',seabathyNameError:'SeaBathyの地図名は英字を含む1〜24文字の半角英数字とハイフンで指定してください。',seabathyPathError:'sat2at5.exe のパスを指定してください。'});
-Object.assign(messages.en,{seaBuildNotes:'Experimental SeaBathy: Min 1 to Max 8192. Chart name required (up to 24 ASCII characters with a letter). Export to an empty PC folder first.',backendLabel:'Conversion engine',seabathyOption:'SeaBathy (experimental)',seabathyPathLabel:'sat2at5.exe path (also used for AT5 validation)',viewAt5:'Open AT5 Map Viewer after validation',seabathyHelp:'Not device-tested. Use a chart name of up to 24 characters, including a letter. Choose a new name and write to a PC folder first.',seabathyNameError:'SeaBathy requires a chart name of 1–24 ASCII letters, digits or hyphens, including at least one letter.',seabathyPathError:'Enter the path to sat2at5.exe.'});
+Object.assign(messages.ja,{seaBuildNotes:'試験版：Min 1〜Max 8192。地図名は必須（英字を含む半角24文字以内）。まずPC内の空フォルダーに出力してください。',backendLabel:'変換エンジン',nativeOption:'内製Python（実験的）',seabathyOption:'SeaBathy（実験的）',seabathyPathLabel:'sat2at5.exe の場所（AT5検証にも使用）',viewAt5:'検証後にAT5 Map Viewerを開く',seabathyHelp:'実機未検証。地図名は英字を含む24文字以内。既存の地図と異なる名前を指定し、まずPC上のフォルダーへ出力してください。',seabathyNameError:'地図名は英字を含む1〜24文字の半角英数字とハイフンで指定してください。',seabathyPathError:'sat2at5.exe のパスを指定してください。'});
+Object.assign(messages.en,{seaBuildNotes:'Experimental backend: Min 1 to Max 8192. Chart name required (up to 24 ASCII characters with a letter). Export to an empty PC folder first.',backendLabel:'Conversion engine',nativeOption:'Native Python (experimental)',seabathyOption:'SeaBathy (experimental)',seabathyPathLabel:'sat2at5.exe path (also used for AT5 validation)',viewAt5:'Open AT5 Map Viewer after validation',seabathyHelp:'Not device-tested. Use a chart name of up to 24 characters, including a letter. Choose a new name and write to a PC folder first.',seabathyNameError:'This backend requires a chart name of 1–24 ASCII letters, digits or hyphens, including at least one letter.',seabathyPathError:'Enter the path to sat2at5.exe.'});
 Object.assign(messages.ja,{folderPickerError:'フォルダー選択画面を開けません',filePickerError:'ファイル選択画面を開けません',outputSaved:'出力先フォルダーを設定しました。',imcSetError:'IMCを設定できません',powershellError:'PowerShellを起動できません',mapNamePlaceholder:'例: Map01',outputPlaceholder:'例: F:\\ShadedRelief',imcPathPlaceholder:'例: C:\\Users\\Name\\Documents\\AT5MapBuilder\\IMC\\InsightMapCreator.exe'});
 Object.assign(messages.en,{folderPickerError:'Could not open the folder picker.',filePickerError:'Could not open the file picker.',outputSaved:'Output folder set.',imcSetError:'Could not configure IMC.',powershellError:'Could not start PowerShell.',mapNamePlaceholder:'Example: Map01',outputPlaceholder:'Example: F:\\ShadedRelief',imcPathPlaceholder:'Example: C:\\Users\\Name\\Documents\\AT5MapBuilder\\IMC\\InsightMapCreator.exe'});
 Object.assign(messages.ja,{centerCoordinateLabel:'魚探で確認する中心座標',coordinateFormatTip:'座標形式：DDM（度・小数分）／DMS（度・分・秒）',cornerCoordinatesLabel:'四隅の座標を表示',southwestLabel:'南西',southeastLabel:'南東',northwestLabel:'北西',northeastLabel:'北東'});
@@ -324,10 +326,12 @@ const imcStatus=document.getElementById('imcStatus'), imcPathError=document.getE
 let imcExePath='', imcTemplatePath='';
 const backendBox=document.getElementById('backend'), seabathyExeBox=document.getElementById('seabathyExe');
 function seaSelected(){return backendBox.value==='seabathy'}
+function nativeSelected(){return backendBox.value==='native'}
+function namedBackend(){return seaSelected()||nativeSelected()}
 function seaNameValid(name){return /^[A-Za-z0-9-]{1,24}$/.test(name)&&/[A-Za-z]/.test(name)}
 function seaExe(){return seabathyExeBox.value.trim().replace(/^"|"$/g,'')}
-function refreshBackend(){document.getElementById('imcPanel').hidden=seaSelected();document.getElementById('seaOnlyHelp').hidden=!seaSelected();const note=document.getElementById('buildNotes');if(note){note.dataset.i18n=seaSelected()?'seaBuildNotes':'buildNotes';note.textContent=t(note.dataset.i18n)}}
-backendBox.onchange=()=>{refreshBackend();updateCommand();persist();if(!seaSelected()&&(!imcExePath||!imcTemplatePath))imcDialog.showModal()};
+function refreshBackend(){document.getElementById('imcPanel').hidden=namedBackend();document.getElementById('seabathyPanel').hidden=nativeSelected();document.getElementById('seaOnlyHelp').hidden=!namedBackend();const note=document.getElementById('buildNotes');if(note){note.dataset.i18n=namedBackend()?'seaBuildNotes':'buildNotes';note.textContent=t(note.dataset.i18n)}}
+backendBox.onchange=()=>{refreshBackend();updateCommand();persist();if(!namedBackend()&&(!imcExePath||!imcTemplatePath))imcDialog.showModal()};
 seabathyExeBox.onchange=()=>{updateCommand();persist()};
 document.getElementById('viewAt5').onchange=()=>updateCommand();
 document.getElementById('browseSeabathy').onclick=async()=>{
@@ -400,11 +404,11 @@ function updateEstimate(){
 // 現在の入力値からPowerShellコマンド欄を再生成する。
 function updateCommand(){
  const a=parseBox(box.value),dest=copyTo.value.trim(),name=mapName.value.trim();
- if(!valid(a)||!dest||!seaExe()||(seaSelected()?(!seaNameValid(name)):(!imcExePath||!imcTemplatePath))){commandBox.value='';return}
+ if(!valid(a)||!dest||(!nativeSelected()&&!seaExe())||(namedBackend()?(!seaNameValid(name)):(!imcExePath||!imcTemplatePath))){commandBox.value='';return}
  const q=v=>"'"+String(v).replace(/'/g,"''")+"'";
  const args=[pythonExecutable,toolRoot.replace(/\\/g,'/')+'/build_at5_map.py',
   '--bbox',...a.map(v=>String(Number(v).toFixed(6))),
-  ...(seaSelected()?['--backend','seabathy','--seabathy-exe',seaExe()]:['--imc-exe',imcExePath,'--template-sap',imcTemplatePath,'--decoder-exe',seaExe()]),
+  ...(nativeSelected()?['--backend','native']:seaSelected()?['--backend','seabathy','--seabathy-exe',seaExe()]:['--imc-exe',imcExePath,'--template-sap',imcTemplatePath,'--decoder-exe',seaExe()]),
   '--base-map',baseMapBox.value,'--zoom',mapZoomBox.value,
   '--output-dir',outputDirectory(a),
   '--min-resolution','1','--max-resolution','8192','--filter-alpha','0','--copy-to',dest];
@@ -422,7 +426,7 @@ function persist(){
   status(t('nameError'),true,true);
   return Promise.resolve(false);
  }
- const body=JSON.stringify({bbox,copyTo:copyTo.value.trim(),at5Prefix:mapName.value.trim(),imcExe:imcExePath,templateSap:imcTemplatePath,backend:seaSelected()?'seabathy':'imc',seabathyExe:seaExe(),baseMap:baseMapBox.value,zoom:Number(mapZoomBox.value),lakeContours:lakeContoursBox.checked,language,coordinateFormat:coordinateFormatBox.value});
+ const body=JSON.stringify({bbox,copyTo:copyTo.value.trim(),at5Prefix:mapName.value.trim(),imcExe:imcExePath,templateSap:imcTemplatePath,backend:backendBox.value,seabathyExe:seaExe(),baseMap:baseMapBox.value,zoom:Number(mapZoomBox.value),lakeContours:lakeContoursBox.checked,language,coordinateFormat:coordinateFormatBox.value});
  saveQueue=saveQueue.then(async()=>{const r=await fetch('/state',{method:'POST',headers:{'Content-Type':'application/json'},body});if(!r.ok){const j=await r.json();status(j.error||String(r.status),true,true);return false}return true}).catch(e=>{status(connectionError(e),true,true);return false});
  return saveQueue;
 }
@@ -512,8 +516,8 @@ document.getElementById('runPowerShell').onclick=async()=>{
  if(!valid(a)){status(t('bboxError'));return}
  if(!plausibleArea(baseMapBox.value,a)){status(localized(selectedRegion().mismatch),true);return}
  if(!dest){status(t('outputMissing'));return}
- if(!seaExe()){status(t('seabathyPathError'));return}
- if(seaSelected()){if(!seaNameValid(name)){status(t('seabathyNameError'));return}}
+ if(!nativeSelected()&&!seaExe()){status(t('seabathyPathError'));return}
+ if(namedBackend()){if(!seaNameValid(name)){status(t('seabathyNameError'));return}}
  else if(!imc){imcDialog.showModal();return}
  if(name&&!/^[A-Za-z0-9-]{1,32}$/.test(name)){status(t('nameError'));return}
  if(!command){status(t('commandError'));return}
@@ -524,7 +528,7 @@ document.getElementById('runPowerShell').onclick=async()=>{
   if(command.includes("; if ($LASTEXITCODE"))command=command.replace("; if ($LASTEXITCODE", " '--confirm-imagery-rights'; if ($LASTEXITCODE");
   else if(!command.includes('--confirm-imagery-rights')){status(language==='ja'?'編集したコマンドに --confirm-imagery-rights を指定してください。':'Add --confirm-imagery-rights to the edited build command.',true);return}
  }
- try{if(!await persist())return;const r=await fetch('/powershell',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({bbox:a,copyTo:dest,at5Prefix:name,imcExe:imc,backend:seaSelected()?'seabathy':'imc',seabathyExe:seaExe(),command,baseMap:baseMapBox.value,zoom:Number(mapZoomBox.value),lakeContours:lakeContoursBox.checked,language,coordinateFormat:coordinateFormatBox.value})});const j=await r.json();if(!r.ok)throw Error(j.error||t('powershellError'));running=true;document.getElementById('runPowerShell').disabled=true;status(t('buildRunning'),true);poll()}catch(e){status(connectionError(e),true,true)}
+ try{if(!await persist())return;const r=await fetch('/powershell',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({bbox:a,copyTo:dest,at5Prefix:name,imcExe:imc,backend:backendBox.value,seabathyExe:seaExe(),command,baseMap:baseMapBox.value,zoom:Number(mapZoomBox.value),lakeContours:lakeContoursBox.checked,language,coordinateFormat:coordinateFormatBox.value})});const j=await r.json();if(!r.ok)throw Error(j.error||t('powershellError'));running=true;document.getElementById('runPowerShell').disabled=true;status(t('buildRunning'),true);poll()}catch(e){status(connectionError(e),true,true)}
 };
 async function poll(){
  try{const r=await fetch('/log');const j=await r.json();
@@ -532,7 +536,7 @@ async function poll(){
  }catch(e){setTimeout(poll,2000)}
 }
 checkVersion();
-(async()=>{try{const s=await (await fetch('/state')).json();language=s.language==='ja'||s.language==='en'?s.language:__DEFAULT_LANGUAGE_JSON__;coordinateFormatBox.value=s.coordinateFormat==='DMS'?'DMS':'DDM';copyTo.value=s.copyTo||copyTo.value;mapName.value=s.at5Prefix||'';baseMapBox.value=s.baseMap||'standard';mapZoomBox.value=String(s.zoom||15);lakeContoursBox.checked=Boolean(s.lakeContours)&&supportsContours(s.baseMap||'standard');backendBox.value=s.backend==='seabathy'?'seabathy':'imc';seabathyExeBox.value=s.seabathyExe||'';refreshBackend();imcExePath=s.imcExe||'';imcTemplatePath=s.templateSap||'';imcStatus.dataset.i18n=s.imcValid?'imcValid':'imcMissing';imcStatus.textContent=t(imcStatus.dataset.i18n);let initialBox=s.bbox||providers.regions.JP.default_bbox;const region=selectedRegion();const resetArea=!plausibleArea(baseMapBox.value,initialBox);if(resetArea)initialBox=region.default_bbox;map.setView([(initialBox[0]+initialBox[2])/2,(initialBox[1]+initialBox[3])/2],10);applyLanguage();setBox(initialBox,resetArea,true);status(resetArea?localized(region.reset):t('rangeLoaded'));if(!seaSelected()&&!s.imcValid)imcDialog.showModal()}catch(e){language=__DEFAULT_LANGUAGE_JSON__;map.setView([35.24,139.36],10);applyLanguage();setBox([35.140,139.130,35.330,139.590],false,true);imcStatus.dataset.i18n='imcUnset';imcStatus.textContent=t('imcUnset');backendBox.value='imc';refreshBackend();imcDialog.showModal();status(connectionError(e),true,true)}})();
+(async()=>{try{const s=await (await fetch('/state')).json();language=s.language==='ja'||s.language==='en'?s.language:__DEFAULT_LANGUAGE_JSON__;coordinateFormatBox.value=s.coordinateFormat==='DMS'?'DMS':'DDM';copyTo.value=s.copyTo||copyTo.value;mapName.value=s.at5Prefix||'';baseMapBox.value=s.baseMap||'standard';mapZoomBox.value=String(s.zoom||15);lakeContoursBox.checked=Boolean(s.lakeContours)&&supportsContours(s.baseMap||'standard');backendBox.value=['seabathy','native'].includes(s.backend)?s.backend:'imc';seabathyExeBox.value=s.seabathyExe||'';refreshBackend();imcExePath=s.imcExe||'';imcTemplatePath=s.templateSap||'';imcStatus.dataset.i18n=s.imcValid?'imcValid':'imcMissing';imcStatus.textContent=t(imcStatus.dataset.i18n);let initialBox=s.bbox||providers.regions.JP.default_bbox;const region=selectedRegion();const resetArea=!plausibleArea(baseMapBox.value,initialBox);if(resetArea)initialBox=region.default_bbox;map.setView([(initialBox[0]+initialBox[2])/2,(initialBox[1]+initialBox[3])/2],10);applyLanguage();setBox(initialBox,resetArea,true);status(resetArea?localized(region.reset):t('rangeLoaded'));if(!namedBackend()&&!s.imcValid)imcDialog.showModal()}catch(e){language=__DEFAULT_LANGUAGE_JSON__;map.setView([35.24,139.36],10);applyLanguage();setBox([35.140,139.130,35.330,139.590],false,true);imcStatus.dataset.i18n='imcUnset';imcStatus.textContent=t('imcUnset');backendBox.value='imc';refreshBackend();imcDialog.showModal();status(connectionError(e),true,true)}})();
 async function restoreBuildStatus(){
  try{
   const j=await (await fetch('/log')).json();
@@ -617,7 +621,7 @@ class AppState:
         template_sap = str(data.get("templateSap", previous.get("templateSap", ""))).strip()
         backend = str(data.get("backend", previous.get("backend", "imc")))
         seabathy_exe = str(data.get("seabathyExe", previous.get("seabathyExe", ""))).strip().strip('"')
-        if backend not in ("imc", "seabathy"):
+        if backend not in ("imc", "seabathy", "native"):
             raise ValueError("Invalid conversion backend")
         base_map = str(data.get("baseMap", previous.get("baseMap", DEFAULT_BASE_MAP)))
         zoom = int(data.get("zoom", previous.get("zoom", DEFAULT_ZOOM)))
@@ -672,6 +676,10 @@ class AppState:
 
     def resolve_converter(self, data, saved, name):
         backend = data.get("backend", saved.get("backend", "imc"))
+        if backend == "native":
+            from at5_writer import validate_chart_name
+            validate_chart_name(name)
+            return {"backend": backend}, ["--backend", backend]
         if backend == "seabathy":
             from seabathy_backend import validate_project_name
             validate_project_name(name)

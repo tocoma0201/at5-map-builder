@@ -45,6 +45,29 @@ class NativeTests(unittest.TestCase):
         self.assertIn("NOT AT5",target.read_text())
         self.assertEqual(verify_stage(self.output,self.root,self.plan)["status"],"STAGE_PASS")
 
+    def test_actual_at5(self):
+        from at5_writer import export_at5
+        from at5_decoder import open_chart, read_index
+        from at5_validator import validate
+        convert(self.plan,self.root,self.output,1,8192)
+        files=export_at5(self.output,self.root/"at5","NativeTest")
+        report=validate(files,"native",self.plan,self.root,1,8192)
+        self.assertEqual(len(report["levels"]),14)
+        self.assertLess(report["image_comparison"]["mean_rgb_absolute_error"],10)
+        self.assertTrue(export_viewer(open_chart(files,"native"),self.root/"at5-viewer",512).is_file())
+        with self.assertRaises(FileExistsError):
+            export_at5(self.output,self.root/"at5","NativeTest")
+        path=next(p for p in files if p.name.endswith("_1.at5"))
+        data=path.read_bytes()
+        broken=bytearray(data)
+        broken[24]^=1
+        path.write_bytes(broken)
+        with self.assertRaisesRegex(ValueError,"checksum"):
+            read_index(path,"native")
+        path.write_bytes(data[:-1])
+        with self.assertRaisesRegex(ValueError,"length"):
+            read_index(path,"native")
+
     def test_corruption(self):
         convert(self.plan,self.root,self.output,1,2)
         with sqlite3.connect(self.output) as db:

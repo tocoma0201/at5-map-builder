@@ -5,6 +5,10 @@ on:
     paths:
       - '.github/workflows/seabathy-smoke.yml'
       - 'at5_decoder.py'
+      - 'at5_integrity.py'
+      - 'at5_writer.py'
+      - 'at5_native.py'
+      - 'test_at5_native.py'
       - 'at5_validator.py'
       - 'at5_map_viewer.py'
       - 'test_seabathy_backend.py'
@@ -41,7 +45,7 @@ jobs:
       - name: Convert synthetic tiles and verify generated AT5
         env:
           AT5_REFERENCE_DIR: ${{ runner.temp }}/at5-reference
-        run: python -m unittest test_seabathy_backend.SeaBathyTests.test_real_converter -v
+        run: python -m unittest test_seabathy_backend.SeaBathyTests.test_real_converter test_seabathy_backend.SeaBathyTests.test_real_native_writer test_at5_native -v
       - name: Preserve synthetic AT5 references
         uses: actions/upload-artifact@v4
         with:

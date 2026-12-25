@@ -2,8 +2,8 @@
 
 Layout reference: SeaBathy AT5 Chart Maker v1.5.0 technical notes and format
 observations (docs/TECHNICAL.md, src/at5.cpp). Independently implemented in
-Python. The external verifier is required to identify unrestricted content;
-no key derivation, decryption, or restricted chart support is implemented.
+Python. Native verification supports the observed unrestricted v12 raster
+profile; external verification remains optional. No restricted chart support.
 """
 from dataclasses import dataclass
 from pathlib import Path
@@ -103,7 +103,8 @@ class Tile:
 
 def read_index(path, exe):
     path = Path(path).resolve()
-    count = certify(path, exe)
+    native = exe == "native"
+    count = None if native else certify(path, exe)
     size = path.stat().st_size
     with path.open("rb") as f:
         r = Reader(f, size)
@@ -119,6 +120,26 @@ def read_index(path, exe):
         r.seek(44)
         name, date, description = (r.string() for _ in range(3))
         fields = r.unpack("13I")
+        if native:
+            from at5_integrity import crc16, header_checksum, usage_words
+            if base-r.tell()!=22*4:
+                raise Unsupported("Unsupported atlas raster metadata")
+            fields=fields+r.unpack("22I")
+            if name != path.name or not description.startswith("M="):
+                raise ValueError("Atlas filename/description mismatch")
+            if (fields[12]+195 != size-base or fields[31]!=fields[12]+189
+                    or fields[32]!=1 or fields[33]!=fields[12]+190 or fields[34]!=5):
+                raise Unsupported("Unsupported raster footer")
+            r.seek(0)
+            header=r.raw(44)
+            atlas=r.raw(atlas_size)
+            if header_checksum(header)!=struct.unpack_from("<H",header,24)[0]:
+                raise ValueError("AT5 header checksum mismatch")
+            if crc16(atlas)!=struct.unpack_from("<H",header,26)[0]:
+                raise ValueError("AT5 atlas CRC mismatch")
+            if usage_words(f,atlas,base+fields[31],fields[32],size)!=header[28:44]:
+                raise Unsupported("AT5 unrestricted integrity marker not established")
+
         r.limit = size
         r.seek(base + fields[6] + 9)
         typ = r.string()
@@ -143,24 +164,32 @@ def read_index(path, exe):
             offsets.append(r.integer())
             r.integer()
         data = r.tell()
+        if native and (data-index != fields[11] or not 0 < fields[8] < fields[10]):
+            raise ValueError("Invalid AT5 section length")
         if offsets != sorted(set(offsets)) or offsets[0] != 0 or data+offsets[-1] >= end:
             raise ValueError("Invalid block index")
         tiles = {}
         for i, offset in enumerate(offsets):
             r.limit = data+offsets[i+1] if i+1 < n else end
             r.seek(data+offset)
-            r.skip(22)
+            if native:
+                signature,bx,bkind,bversion,*bbox_and_flags=r.unpack("4B4iH")
+                if (signature,bkind,bversion)!=(16,2,1):
+                    raise Unsupported("Unsupported raster block type")
+            else:
+                r.skip(22)
             r.string()
             records = r.integer()
             if records > 64:
                 raise Unsupported("Unsupported block records")
             r.skip(records*8)
             r.integer()
-            r.integer()
+            node_len=r.integer()
             r.skip(r.integer()*8)
             for _ in range(records):
                 r.skip(16)
                 r.skip(r.integer()*3)
+            node_start=r.tell()
             ox, oy, sx, sy, nx, ny = r.unpack("iiiiHH")
             if sx != cell_size or sy != cell_size or ox % sx or oy % sy or not (1 <= nx <= 256 and 1 <= ny <= 256):
                 raise Unsupported("Unsupported tile grid")
@@ -168,6 +197,8 @@ def read_index(path, exe):
                 raise ValueError("Invalid tile grid count")
             cells = [(r.integer(), r.integer()) for _ in range(nx*ny)]
             data_start = r.tell()
+            if native and data_start-node_start!=node_len:
+                raise ValueError("Invalid tile node length")
             spans = []
             for j, (off, length_field) in enumerate(cells):
                 if not length_field:
@@ -180,6 +211,8 @@ def read_index(path, exe):
                 if r.integer() != PAYLOAD+4 or r.unpack("I")[0] != PAYLOAD:
                     raise ValueError("Invalid BC1 data length")
                 payload = r.tell()
+                if native and length_field!=payload-(data_start+off)-4:
+                    raise ValueError("Invalid raster cell index length")
                 r.skip(PAYLOAD)
                 spans.append((data_start+off, r.tell()))
                 key = (ox//sx+j%nx, oy//sy+j//nx)
@@ -187,9 +220,21 @@ def read_index(path, exe):
                     raise ValueError("Duplicate raster tile")
                 tiles[key] = Tile(path, payload)
             spans.sort()
+            if native:
+                if not spans or spans[0][0]!=data_start or spans[-1][1]!=r.limit or any(a[1]!=b[0] for a,b in zip(spans,spans[1:])):
+                    raise ValueError("Incomplete or overlapping AT5 cell spans")
+                block_keys=[(ox//sx+j%nx,oy//sy+j//nx) for j,(_,length_field) in enumerate(cells) if length_field]
+                xs,ys=zip(*block_keys)
+                if tuple(bbox_and_flags[:4])!=(min(xs)*sx,min(ys)*sy,(max(xs)+1)*sx,(max(ys)+1)*sy):
+                    raise ValueError("Invalid raster block bounds")
             if any(b[0] < a[1] for a,b in zip(spans, spans[1:])):
                 raise ValueError("Overlapping tile payloads")
-        if not tiles or len(tiles) != count:
+        if native and tiles:
+            xs,ys=zip(*tiles)
+            bounds=struct.unpack("<4i",struct.pack("<4I",*fields[:4]))
+            if bounds!=(min(xs)*cell_size,min(ys)*cell_size,(max(xs)+1)*cell_size,(max(ys)+1)*cell_size):
+                raise ValueError("Invalid atlas raster bounds")
+        if not tiles or (count is not None and len(tiles) != count):
             raise ValueError("Tile count does not agree with external verifier")
     return level, description, tiles
 

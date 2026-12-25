@@ -2,6 +2,11 @@
 
 ## 日本語
 
+内製AT5エンジンでは外部EXE不要の `--native` 検証モードを使用する。
+既存のIMC/SeaBathy経路では従来の外部検証器を保持する。
+独立CLIのValidator/Viewerは `--native` で内製モードを選べる。
+対応は非制限Atlas v12ラスタの確認済み構造に限定する。
+
 IMC / SeaBathy / 将来の内製コンバーターから独立した、ラスタAT5の読み戻し・検証を追加。
 このブランチでは、別途インストールした SeaBathy AT5 Chart Maker **v1.5.0** の
 `program/sat2at5.exe` を、ヘッダー・キー種別・構造の外部検証器として利用する。
@@ -57,7 +62,7 @@ The shared viewer/validator reads generated unrestricted Atlas v12 raster
 files. It uses a separately installed SeaBathy v1.5.0 `sat2at5` executable
 for integrity/usage verification, then independently indexes and decodes BC1
 tiles in Python. No third-party executable or source is bundled.
-Both builder backends call the validator before copying maps; unsupported
+All builder backends call the validator before copying maps; unsupported
 or invalid output fails the build. The optional viewer is an offline
 overview with selectable resolutions, zoom and cursor coordinates.
 See the commands above. The full build checks requested resolution levels,
@@ -70,5 +75,5 @@ not derive keys or open restricted charts.
 
 ### 内製エンジンとの関係
 
-外部ツール不要のラスタ中間形式を生成・検証する試験CLIを追加した。
-正式なAT5ファイルの生成・検証とは区別する。詳細は [AT5_NATIVE.md](AT5_NATIVE.md)。
+内製変換エンジンは中間形式から実AT5を生成し、内製Validatorで検証する。
+実機互換性・ライセンス境界などの詳細は [AT5_NATIVE.md](AT5_NATIVE.md)。
