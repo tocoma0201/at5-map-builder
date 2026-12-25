@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Repeatable local synthetic stage benchmark; not an AT5 device test."""
+"""人工画像による再現可能な速度計測。実機試験ではない。"""
 import json
 from pathlib import Path
 import tempfile

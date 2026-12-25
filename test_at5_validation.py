@@ -1,4 +1,4 @@
-"""Synthetic v12 layout tests. No real AT5 or unrestricted key is distributed."""
+"""人工v12構造の試験。実際の地図や整合性キーは配布しない。"""
 import struct
 import tempfile
 import unittest
@@ -23,8 +23,8 @@ def string(s):
 
 
 def fixture(path, *, truncate=False):
-    # One 256 m red tile at projected (0,0). Header fields and index are
-    # intentionally minimal; key verification is mocked only in unit tests.
+    # 投影座標(0,0)に256m四方の赤タイルを配置する。
+    # ヘッダーと索引は最小限に構成し、整合性検証は単体試験のみに限って模擬する。
     payload = struct.pack("<HHI",0xf800,0,0)*4096
     cell = var(1)+var(0)+var(0)+var(len(payload)+4)+struct.pack("<I",len(payload))+payload
     node = struct.pack("<iiiiHH",0,0,256,256,1,1)+var(1)+var(0)+var(6)
@@ -77,7 +77,7 @@ class Tests(unittest.TestCase):
 
     @patch("at5_decoder.certify",return_value=1)
     def test_expected_pixels_and_coverage(self,_):
-        # At ZL18 the first tile east/north of zero is ~153 m wide.
+        # ZL18で原点の北東側にあるタイルは約153m四方。
         z=18
         x,y=1<<(z-1),(1<<(z-1))-1
         plan={"complete":True,"zoom":z,"requested_bbox":[0.0001,0.0001,0.0012,0.0012],
@@ -86,6 +86,17 @@ class Tests(unittest.TestCase):
         Image.new("RGB",(TILE,TILE),"red").save(self.root/"red.png")
         report=validate([self.p],None,plan,self.root,1,1)
         self.assertEqual(report["image_comparison"]["mean_rgb_absolute_error"],0)
+        # 要求領域内の画素が正しくても、元画像一覧の欠落・重複は拒否する。
+        incomplete = dict(plan, tile_range={"start":[x,y], "end":[x+1,y]})
+        with self.assertRaisesRegex(ValueError,"coverage"):
+            validate([self.p],None,incomplete,self.root,1,1)
+        duplicate = dict(plan, chunks=plan["chunks"]*2)
+        with self.assertRaisesRegex(ValueError,"Overlapping"):
+            validate([self.p],None,duplicate,self.root,1,1)
+        # 半透明画像に対して、不透明画像としての合格を返さない。
+        Image.new("RGBA",(TILE,TILE),(255,0,0,200)).save(self.root/"red.png")
+        with self.assertRaises(Unsupported):
+            validate([self.p],None,plan,self.root,1,1)
         Image.new("RGB",(TILE,TILE),"blue").save(self.root/"red.png")
         with self.assertRaisesRegex(ValueError,"differs"):
             validate([self.p],None,plan,self.root,1,1)

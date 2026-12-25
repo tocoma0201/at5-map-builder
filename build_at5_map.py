@@ -170,29 +170,23 @@ def make_keyhole_pgws(imc_exe, template_sap, source_folder, output_dir, run_tag,
 
 # 画像取得からIMC変換、AT5検証、指定先へのコピーまでを制御する。
 def validate_at5_output(work_dir, metadata_path, source_folder, finest, coarsest, decoder_exe, *, view=False):
-    """Validation must succeed before the caller publishes/copies the AT5."""
+    """AT5の出力先へのコピーは、検証が正常終了してから行う。"""
     root = Path(__file__).resolve().parent
     report = work_dir.parent / (work_dir.name + "-validation.json")
     command = [sys.executable, str(root / "at5_validator.py"),
                "--input", str(work_dir), "--expected", str(metadata_path),
                "--source-dir", str(source_folder), "--finest", str(int(finest)),
                "--coarsest", str(int(coarsest)), "--report", str(report)]
-    if decoder_exe == "native":
-        command += ["--native"]
-    elif decoder_exe:
-        command += ["--decoder-exe", str(decoder_exe)]
-    run(command, cwd=root)
+    decoder_args = (["--native"] if decoder_exe == "native" else
+                    ["--decoder-exe", str(decoder_exe)] if decoder_exe else [])
+    run(command + decoder_args, cwd=root)
     print(f"AT5 validation report: {report}", flush=True)
     if view:
         viewer_dir = work_dir.parent / (work_dir.name + "-viewer")
         command = [sys.executable, str(root / "at5_map_viewer.py"),
                    "--input", str(work_dir), "--out", str(viewer_dir)]
-        if decoder_exe == "native":
-            command += ["--native"]
-        elif decoder_exe:
-            command += ["--decoder-exe", str(decoder_exe)]
         try:
-            run(command, cwd=root)
+            run(command + decoder_args, cwd=root)
         except (OSError, RuntimeError) as exc:
             print(f"AT5 Viewer warning (validation already passed): {exc}", flush=True)
     return report
@@ -249,7 +243,7 @@ def main(argv=None):
         if args.filter_alpha != 0 or not args.filter_image_boundary:
             parser.error("native-stage does not support IMC raster filtering options")
     if args.backend == "native":
-        from at5_writer import validate_chart_name
+        from at5_output import validate_chart_name
         try:
             validate_chart_name(args.at5_prefix)
         except ValueError as exc:
@@ -344,7 +338,7 @@ def main(argv=None):
             print(f"Native raster stage: {target} (NOT an AT5 device chart)")
             return
         from at5_writer import export_at5
-        from seabathy_backend import copy_outputs  # existing generic safe file-copy helper
+        from at5_output import copy_outputs
         work_dir = job / "at5"
         files = export_at5(target, work_dir, args.at5_prefix)
         validate_at5_output(work_dir, output_dir / "source-metadata.json", source_folder,
@@ -360,7 +354,8 @@ def main(argv=None):
 
     if args.backend == "seabathy":
         from tempfile import mkdtemp
-        from seabathy_backend import make_mbtiles, convert, copy_outputs
+        from seabathy_backend import make_mbtiles, convert
+        from at5_output import copy_outputs
         job = Path(mkdtemp(prefix="seabathy-", dir=output_dir))
         mbtiles = make_mbtiles(job / "map.mbtiles", source_folder, metadata, args.at5_prefix)
         work_dir = job / "at5"

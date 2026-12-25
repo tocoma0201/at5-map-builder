@@ -1,8 +1,7 @@
-"""Experimental external SeaBathy sat2at5 backend (no bundled GPL code)."""
+"""外部SeaBathy sat2at5を利用する試験版バックエンド。GPLコードは同梱しない。"""
 from contextlib import closing
 import io
 import re
-import shutil
 import sqlite3
 import subprocess
 from pathlib import Path
@@ -10,10 +9,11 @@ from tempfile import NamedTemporaryFile
 
 from PIL import Image
 from map_raster_source import TILE_SIZE, inverse_world_pixel
+from at5_output import copy_outputs, validate_chart_name
 
 
 def make_mbtiles(path, source_folder, metadata, name):
-    """Reassemble the generated XYZ PNGs as standard TMS rows without resampling."""
+    """生成したXYZ PNGを再サンプリングせず、TMSの行順に格納する。"""
     if metadata.get("complete") is not True:
         raise ValueError("PNG generation is incomplete")
     z = metadata["zoom"]
@@ -68,13 +68,12 @@ def make_mbtiles(path, source_folder, metadata, name):
 
 
 def validate_project_name(name):
-    if not re.fullmatch(r"[A-Za-z0-9-]{1,24}", name) or not re.search(r"[A-Za-z]", name):
-        raise ValueError("SeaBathy chart name must contain a letter and be 1–24 ASCII letters, digits or hyphens")
-    return name
+    """既存呼び出しとの互換性を保ち、共通の地図名規則を使う。"""
+    return validate_chart_name(name)
 
 
 def convert(exe, mbtiles, out, name, zoom, finest=1, coarsest=8192, *, runner=None):
-    """Use the documented CLI and keep the embedded/project filename intact."""
+    """公開CLIを使い、AT5内部名とファイル名を変更せず保持する。"""
     validate_project_name(name)
     out.mkdir(exist_ok=False, parents=True)
     runner = runner or subprocess.run
@@ -106,22 +105,3 @@ def convert(exe, mbtiles, out, name, zoom, finest=1, coarsest=8192, *, runner=No
     print(f"SeaBathy: {len(files)} structurally verified AT5 files")
     return files
 
-
-def copy_outputs(files, destination, name):
-    """Never rename or silently overwrite a prior SeaBathy chart."""
-    if list(destination.glob(f"_3DTexture_{name}_*.at5")):
-        raise RuntimeError("SeaBathy chart name already exists. Choose a different name or manually remove the old chart.")
-    if shutil.disk_usage(destination).free < sum(p.stat().st_size for p in files):
-        raise OSError("Not enough space for SeaBathy output")
-    copied = []
-    try:
-        for file in files:
-            target = destination / file.name
-            with target.open("xb") as stream:
-                copied.append(target)
-                with file.open("rb") as source:
-                    shutil.copyfileobj(source, stream)
-    except Exception:
-        for file in copied:
-            file.unlink(missing_ok=True)
-        raise

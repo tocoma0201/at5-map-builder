@@ -82,7 +82,7 @@ def run_case(case, preset, args, work, artifact):
             generate_images(raster, plan, refresh=True)
     elif args.mode == "cache":
         shutil.copytree(args.cache / case / "_tile_cache", raster / "_tile_cache")
-        # Fail closed instead of silently retrieving data from the internet.
+        # 未取得データを勝手にネットから取得せず、検証を失敗として扱う。
         with patch("map_raster_source.urllib.request.urlopen", side_effect=RuntimeError("Offline cache miss")):
             generate_images(raster, plan)
     else:
@@ -166,7 +166,7 @@ def main(argv=None):
                 results.append({**result, "status": "PASS"})
             except Exception as exc:
                 print(f"FAIL {case}: {exc}", file=sys.stderr)
-                # Do not leave partially exported charts for failed cases.
+                # 失敗したケースでは出力途中の地図を残さない。
                 for group in ("device-charts", "synthetic-charts"):
                     shutil.rmtree(args.out / group / case, ignore_errors=True)
                 results.append({"case": case, "status": "FAIL", "error": str(exc)})

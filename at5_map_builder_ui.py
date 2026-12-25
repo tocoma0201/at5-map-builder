@@ -330,7 +330,18 @@ function nativeSelected(){return backendBox.value==='native'}
 function namedBackend(){return seaSelected()||nativeSelected()}
 function seaNameValid(name){return /^[A-Za-z0-9-]{1,24}$/.test(name)&&/[A-Za-z]/.test(name)}
 function seaExe(){return seabathyExeBox.value.trim().replace(/^"|"$/g,'')}
-function refreshBackend(){document.getElementById('imcPanel').hidden=namedBackend();document.getElementById('seabathyPanel').hidden=nativeSelected();document.getElementById('seaOnlyHelp').hidden=!namedBackend();const note=document.getElementById('buildNotes');if(note){note.dataset.i18n=namedBackend()?'seaBuildNotes':'buildNotes';note.textContent=t(note.dataset.i18n)}}
+// 選択した変換エンジンに必要な設定だけを表示する。
+function refreshBackend(){
+ const named=namedBackend();
+ document.getElementById('imcPanel').hidden=named;
+ document.getElementById('seabathyPanel').hidden=nativeSelected();
+ document.getElementById('seaOnlyHelp').hidden=!named;
+ const note=document.getElementById('buildNotes');
+ if(note){
+  note.dataset.i18n=named?'seaBuildNotes':'buildNotes';
+  note.textContent=t(note.dataset.i18n);
+ }
+}
 backendBox.onchange=()=>{refreshBackend();updateCommand();persist();if(!namedBackend()&&(!imcExePath||!imcTemplatePath))imcDialog.showModal()};
 seabathyExeBox.onchange=()=>{updateCommand();persist()};
 document.getElementById('viewAt5').onchange=()=>updateCommand();
@@ -645,7 +656,7 @@ class AppState:
             self._test_settings = deepcopy(saved)
             return saved
         STATE_DIR.mkdir(parents=True, exist_ok=True)
-        # Write atomically so concurrent reads never observe truncated JSON.
+        # 設定ファイルを一括置換し、同時読み込みで不完全なJSONが見えないようにする。
         tmp = None
         try:
             with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=STATE_DIR, delete=False) as stream:
@@ -677,7 +688,7 @@ class AppState:
     def resolve_converter(self, data, saved, name):
         backend = data.get("backend", saved.get("backend", "imc"))
         if backend == "native":
-            from at5_writer import validate_chart_name
+            from at5_output import validate_chart_name
             validate_chart_name(name)
             return {"backend": backend}, ["--backend", backend]
         if backend == "seabathy":
@@ -698,7 +709,7 @@ class AppState:
             template = find_raster_template(exe)
         raw = str(data.get("seabathyExe", saved.get("seabathyExe", ""))).strip().strip('"')
         decoder = Path(raw).expanduser().resolve() if raw else None
-        # CLI also supports SEABATHY_EXE for scripted runs.
+        # CLIのスクリプト実行では環境変数SEABATHY_EXEも利用できる。
         args = ["--imc-exe", str(exe), "--template-sap", str(template)]
         settings = {"backend": backend, "imcExe": str(exe), "templateSap": str(template)}
         if decoder:
@@ -983,7 +994,7 @@ def render_html(test_mode=False):
     config = ui_configuration(test_mode=test_mode)
     options = "\n".join(f'<option value="{html_escape(key)}">{html_escape(info["ui_label"]["ja"])}</option>'
                         for key, info in config["maps"].items())
-    # JSON inside a script tag must not contain literal closing tags.
+    # scriptタグ内のJSONに終了タグがそのまま現れないようにする。
     config_json = json.dumps(config, ensure_ascii=True).replace("<", "\\u003c")
     return (HTML.replace("__PYTHON_EXECUTABLE_JSON__", json.dumps(sys.executable))
             .replace("__TOOL_ROOT_JSON__", json.dumps(str(ROOT)))

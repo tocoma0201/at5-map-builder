@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Independent raster conversion core. The .at5stage format is NOT an AT5 chart."""
+"""内製ラスタ変換の中間処理。.at5stageは実機用AT5ファイルではない。"""
 import argparse
 from contextlib import closing
 from dataclasses import dataclass
@@ -14,34 +14,18 @@ import tempfile
 import time
 
 from PIL import Image
-from at5_decoder import RADIUS, TILE, PAYLOAD, projected
+from at5_raster import RADIUS, TILE, PAYLOAD, decode_bc1, grid, levels_for, source_layout
 from at5_validator import compare_pixels, coverage
 
 FORMAT = "at5-raster-stage-v1"
-
-
-def levels_for(finest, coarsest):
-    if not (1 <= finest <= coarsest <= 8192) or finest & (finest-1) or coarsest & (coarsest-1):
-        raise ValueError("Resolution must be powers of two within 1..8192")
-    return [1 << k for k in range(finest.bit_length()-1, coarsest.bit_length())]
-
-
-def grid(bbox, level):
-    s,w,n,e = bbox
-    if not (-85 < s < n < 85 and -180 <= w < e <= 180):
-        raise ValueError("Invalid bounds / antimeridian unsupported")
-    l,b = projected(w,s)
-    r,t = projected(e,n)
-    step = level*TILE
-    return math.floor(l/step), math.floor(b/step), math.ceil(r/step), math.ceil(t/step)
 
 
 def encode_bc1(image):
     if image.size != (TILE,TILE) or image.mode != "RGB":
         raise ValueError("BC1 input must be opaque RGB 256x256")
     f = io.BytesIO()
-    # Pillow performs DDS/BC1 compression in its native library. South-first
-    # storage matches the AT5 tile convention, not the usual DDS orientation.
+    # PillowのネイティブライブラリでDDS/BC1圧縮する。
+    # AT5は南端から格納するため、通常の画像とは上下の向きが逆になる。
     image.transpose(Image.Transpose.FLIP_TOP_BOTTOM).save(f, format="DDS", pixel_format="DXT1")
     data = f.getvalue()
     if len(data) != 128+PAYLOAD or data[:4] != b"DDS " or data[84:88] != b"DXT1":
@@ -49,50 +33,23 @@ def encode_bc1(image):
     return data[128:]
 
 
-def decode_bc1(data):
-    if len(data) != PAYLOAD:
-        raise ValueError("Invalid BC1 length")
-    return Image.frombytes("RGBA",(TILE,TILE),data,"bcn",(1,)).transpose(Image.Transpose.FLIP_TOP_BOTTOM)
-
-
 class Source:
-    """Bounded-cache, chunk-based XYZ sampler, no full-area raster allocation."""
+    """全域の画像を確保せず、限られたチャンクキャッシュからXYZ画素を取得する。"""
     def __init__(self, metadata, folder):
         if metadata.get("complete") is not True:
             raise ValueError("Incomplete source")
-        self.folder = Path(folder).resolve()
+        if "tile_count" not in metadata:
+            raise ValueError("Missing source tile count")
+        self.chunks = source_layout(metadata, folder)
         self.zoom = metadata["zoom"]
-        if not isinstance(self.zoom,int) or not 0 <= self.zoom <= 24:
-            raise ValueError("Invalid XYZ zoom")
-        self.pixels = TILE*(1 << self.zoom)
-        self.scale = self.pixels/(2*math.pi*RADIUS)
-        a,b = metadata["tile_range"]["start"]
-        c,d = metadata["tile_range"]["end"]
-        if not (0 <= a <= c < 1 << self.zoom and 0 <= b <= d < 1 << self.zoom):
-            raise ValueError("Invalid XYZ range")
-        self.chunks = []
-        # Reject gaps and overlap before converting. Check each file's dimensions.
-        area = 0
-        for chunk in metadata["chunks"]:
-            x,y = chunk["start"]
-            ex,ey = chunk["end"]
-            if not (a <= x <= ex <= c and b <= y <= ey <= d):
-                raise ValueError("Source chunk outside range")
-            path = (self.folder/chunk["png"]).resolve()
-            if not path.is_relative_to(self.folder):
-                raise ValueError("Source path outside input folder")
-            rect = (x*TILE,y*TILE,(ex+1)*TILE,(ey+1)*TILE)
-            if any(rect[0]<r[2] and rect[2]>r[0] and rect[1]<r[3] and rect[3]>r[1] for r,_ in self.chunks):
-                raise ValueError("Overlapping source chunks")
+        self.pixels = TILE * (1 << self.zoom)
+        self.scale = self.pixels / (2 * math.pi * RADIUS)
+        for rect, path in self.chunks:
             with Image.open(path) as im:
-                if im.size != (rect[2]-rect[0],rect[3]-rect[1]):
+                if im.size != (rect[2] - rect[0], rect[3] - rect[1]):
                     raise ValueError("Source dimensions mismatch")
-                if ("A" in im.getbands() or "transparency" in im.info) and im.convert("RGBA").getchannel("A").getextrema() != (255,255):
+                if ("A" in im.getbands() or "transparency" in im.info) and im.convert("RGBA").getchannel("A").getextrema() != (255, 255):
                     raise ValueError("Native stage currently supports opaque input only")
-            self.chunks.append((rect,path))
-            area += (ex-x+1)*(ey-y+1)
-        if area != (c-a+1)*(d-b+1) or area != metadata["tile_count"]:
-            raise ValueError("Source coverage incomplete")
         self.load = lru_cache(maxsize=2)(self._load)
 
     @staticmethod
@@ -101,8 +58,8 @@ class Source:
             return im.convert("RGB")
 
     def tile(self, level, x, y):
-        # Affine output pixel centers in global XYZ pixels. Both projections
-        # use spherical Mercator, differing only in the radius.
+        # 出力画素の中心をXYZ世界画素座標に変換する。
+        # 両投影方式は球面Mercatorで、半径のみ異なる。
         factor = level*self.scale
         left = self.pixels/2 + x*TILE*factor
         top = self.pixels/2 - (y+1)*TILE*factor
@@ -111,8 +68,8 @@ class Source:
         for (a,b,c,d),path in self.chunks:
             if right <= a or left >= c or bottom <= b or top >= d:
                 continue
-            # Restrict to output pixels whose centers lie in this chunk.
-            # Half-open bounds prevent seams or duplicate ownership.
+            # 中心がこのチャンク内にある画素だけを処理する。
+            # 半開区間により境界の隙間や重複処理を防ぐ。
             i = max(0,math.ceil((a-left)/factor-.5))
             j = max(0,math.ceil((b-top)/factor-.5))
             k = min(TILE,math.ceil((c-left)/factor-.5))
@@ -178,7 +135,7 @@ def verify_stage(path, source_dir=None, expected=None):
 
 
 def convert(metadata, source_dir, destination, finest=1, coarsest=8192, *, max_tiles=100000):
-    """Build validated raster payloads, atomically publish only the stage file."""
+    """中間タイルを生成・検証し、検証済み中間ファイルだけを確定する。"""
     destination = Path(destination).resolve()
     if destination.suffix != ".at5stage":
         raise ValueError("Output must end in .at5stage (not a device chart)")
@@ -208,7 +165,7 @@ def convert(metadata, source_dir, destination, finest=1, coarsest=8192, *, max_t
                                    (level,x,y,payload,hashlib.sha256(payload).hexdigest()))
         elapsed = time.perf_counter()-start
         report = verify_stage(work,source_dir,metadata)
-        # Windows/Linux atomic publication without replacing an existing chart.
+        # Windows/Linuxで既存ファイルを上書きせず、検証済みファイルを確定する。
         import os
         os.link(work,destination)
     report.update(conversion_seconds=round(elapsed,3),tiles_per_second=round(count/max(elapsed,1e-9),2))

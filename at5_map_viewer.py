@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate a local browser viewer from decoded AT5 tiles, never source PNGs."""
+"""元PNGではなく、実AT5を復号したタイルからローカルViewerを生成する。"""
 import argparse
 import json
 import math

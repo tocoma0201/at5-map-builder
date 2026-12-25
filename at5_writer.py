@@ -1,19 +1,19 @@
-"""Write Atlas v12 unrestricted raster maps from the native BC1 tile stage.
+"""BC1中間タイルから非制限Atlas v12ラスタ地図を書き出す。
 
-Independent Python serialization of wire-format facts, not a port of SeaBathy.
-See AT5_NATIVE.md for provenance and limitations.
+SeaBathyの移植ではなくPythonによる形式の実装。
+由来・ライセンス上の注意・制約はAT5_NATIVE.mdを参照。
 """
 from collections import defaultdict
 from contextlib import closing
 from datetime import date
 from itertools import accumulate
 from pathlib import Path
-import re
 import sqlite3
 import struct
 import tempfile
 
-from at5_decoder import TILE, PAYLOAD
+from at5_raster import TILE, PAYLOAD
+from at5_output import validate_chart_name
 from at5_integrity import crc16, header_checksum, usage_words
 
 GRID = 20
@@ -21,6 +21,7 @@ MAX_PART_BYTES = 450 * 1024**2
 
 
 def varint(n):
+    """下位ビットに長さを持つAT5可変長整数を生成する。"""
     if not 0 <= n < (1 << 29):
         raise ValueError("AT5 variable integer outside representable range")
     for width, limit, flag in ((1,128,1),(2,16384,2),(3,2097152,4),(4,1<<29,0)):
@@ -54,7 +55,7 @@ def type_section(level, top):
 
 
 def tail_section():
-    # Empty catalog/auxiliary records observed in user-generated raster charts.
+    # 自作ラスタ地図で観測した空のカタログ・補助レコード。
     result=bytearray(bytes([1])*6+bytes([3])+bytes(5)+bytes([1]))
     for n,label in enumerate(("Airports","VORs","NDBs","Intersections","Obstructions"),1):
         result.extend(bytes([n])+string("Aviation")+string(label)+bytes(12))
@@ -69,15 +70,19 @@ CELL_BYTES=len(CELL_HEADER)+PAYLOAD
 
 
 def block_plan(level, gx, gy, coords, top):
+    """20×20セルの索引を組み立て、実データの位置と長さを確定する。"""
     step=TILE*level
     x0,y0=gx*GRID,gy*GRID
     keys=sorted(coords,key=lambda xy:(xy[1],xy[0]))
-    cells={(y-y0)*GRID+x-x0 for x,y in keys}
-    if len(cells)!=len(keys) or any(not 0<=i<GRID**2 for i in cells):
+    if not keys or any(not (x0 <= x < x0 + GRID and y0 <= y < y0 + GRID) for x, y in keys):
+        raise ValueError("Invalid block cells")
+    cells = {(y-y0)*GRID+x-x0 for x,y in keys}
+    if len(cells) != len(keys):
         raise ValueError("Invalid block cells")
     xs,ys=zip(*keys)
     bounds=(min(xs)*step,min(ys)*step,(max(xs)+1)*step,(max(ys)+1)*step)
     node=bytearray(struct.pack("<iiiiHH",x0*step,y0*step,step,step,GRID,GRID)+varint(GRID**2))
+    # 空セルは長さ0とし、データ領域には実在するセルだけを連続格納する。
     offset=0
     for i in range(GRID**2):
         if i in cells:
@@ -96,6 +101,7 @@ def block_plan(level, gx, gy, coords, top):
 
 
 def atlas_bytes(name, chart, level, blocks, types, index, prefix, date_text):
+    """全ブロックの外接矩形と各セクションの相対位置を記録する。"""
     bounds=[min(b[0][0] for b in blocks),min(b[0][1] for b in blocks),
             max(b[0][2] for b in blocks),max(b[0][3] for b in blocks)]
     end=len(prefix)+len(index)+sum(b[3] for b in blocks)
@@ -132,6 +138,7 @@ def write_part(path, chart, level, blocks, db, top, date_text):
         stream.write(footer)
         if stream.tell()!=size:
             raise RuntimeError("AT5 size accounting mismatch")
+        # ファイル全体を確定してから整合性情報とヘッダーのチェックサムを更新する。
         header[28:]=usage_words(stream,atlas,44+len(atlas)+end+189,1,size)
         struct.pack_into("<H",header,24,header_checksum(header))
         stream.seek(0)
@@ -139,14 +146,8 @@ def write_part(path, chart, level, blocks, db, top, date_text):
     return path
 
 
-def validate_chart_name(chart):
-    if not re.fullmatch(r"[A-Za-z0-9-]{1,24}",chart) or not re.search("[A-Za-z]",chart):
-        raise ValueError("Chart name: 1–24 ASCII letters/digits/hyphens, at least one letter")
-    return chart
-
-
 def export_at5(stage, destination, chart, *, split_bytes=MAX_PART_BYTES, date_text=None):
-    """Publish a new directory of verified AT5 files; never overwrite an existing set."""
+    """検証済みAT5の新規フォルダーを確定する。既存成果物は上書きしない。"""
     from at5_native import open_stage
     from at5_decoder import open_chart
     validate_chart_name(chart)
@@ -170,6 +171,7 @@ def export_at5(stage, destination, chart, *, split_bytes=MAX_PART_BYTES, date_te
                     groups[x//GRID,y//GRID].append((x,y))
                 top=level==max(levels)
                 parts=[[]]
+                # 索引・ヘッダーの余裕を確保して、ブロック単位でファイルを分割する。
                 part_size=4096
                 for (gx,gy),keys in sorted(groups.items()):
                     block=block_plan(level,gx,gy,keys,top)
@@ -188,7 +190,7 @@ def export_at5(stage, destination, chart, *, split_bytes=MAX_PART_BYTES, date_te
         decoded=open_chart(files,"native")
         if {k:set(v) for k,v in decoded.items()}!={k:set(v) for k,v in levels.items()}:
             raise ValueError("AT5 tile indices differ from stage")
-        # Full payload comparison, not merely sampled image comparison.
+        # サンプル画素比較とは別に、全タイルの圧縮データをバイト単位で比較する。
         with closing(sqlite3.connect(stage.as_uri()+"?mode=ro",uri=True)) as db:
             for level,tiles in decoded.items():
                 for (x,y),tile in tiles.items():

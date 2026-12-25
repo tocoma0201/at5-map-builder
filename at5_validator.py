@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate unrestricted raster AT5, optionally against independent source metadata."""
+"""非制限ラスタAT5の構造と、指定された場合は元画像・領域を検証する。"""
 import argparse
 from functools import lru_cache
 import json
@@ -8,25 +8,22 @@ from pathlib import Path
 import sys
 
 from PIL import Image
-from at5_decoder import (TILE, Unsupported, files_for, open_chart, projected,
-                         verifier_path, world_pixel_to_projected)
+from at5_decoder import Unsupported, files_for, open_chart, verifier_path
+from at5_raster import TILE, grid, levels_for, projected, source_layout, world_pixel_to_projected
 
 
 def coverage(tiles, level, bbox, metadata):
     south, west, north, east = bbox
     if not (-85 < south < north < 85 and -180 <= west < east <= 180):
         raise Unsupported("Invalid or antimeridian-crossing expected bounds")
-    left, bottom = projected(west, south)
-    right, top = projected(east, north)
-    step = level*TILE
-    x0, y0 = math.floor(left/step), math.floor(bottom/step)
-    x1, y1 = math.ceil(right/step), math.ceil(top/step)
+    step = level * TILE
+    x0, y0, x1, y1 = grid(bbox, level)
     expected = (x1-x0)*(y1-y0)
     actual = sum(x0 <= x < x1 and y0 <= y < y1 for x,y in tiles)
     if actual != expected:
         raise ValueError(f"{level} m/px: {expected-actual} missing grid tiles in requested bounds")
-    # Generators may pad to source XYZ tile boundaries, then to AT5 tile edges.
-    # Reject tiles beyond that envelope (one cell of rounding tolerance).
+    # XYZタイルの境界やAT5セルの境界まで広げた生成結果を許容する。
+    # その範囲を1セルの丸め誤差以上に超えるタイルは拒否する。
     a,b = metadata["tile_range"]["start"]
     c,d = metadata["tile_range"]["end"]
     w,n = world_pixel_to_projected(a*TILE,b*TILE,metadata["zoom"])
@@ -38,7 +35,7 @@ def coverage(tiles, level, bbox, metadata):
 
 
 def compare_pixels(tiles, level, metadata, source_dir):
-    """Sample spatially distributed source pixels; BC1 is lossy, not exact."""
+    """分散させたサンプル点を比較する。非可逆BC1圧縮の完全一致は要求しない。"""
     @lru_cache(maxsize=16)
     def decoded(key):
         return tiles[key].image()
@@ -49,17 +46,14 @@ def compare_pixels(tiles, level, metadata, source_dir):
     south, west, north, east = metadata["requested_bbox"]
     left, bottom = projected(west, south)
     right, top = projected(east, north)
-    for chunk in metadata["chunks"]:
-        x0,y0 = chunk["start"]
-        x1,y1 = chunk["end"]
-        png = (source_dir / chunk["png"]).resolve()
-        if not png.is_relative_to(source_dir.resolve()):
-            raise ValueError("PNG outside source directory")
+    for (left_px, top_px, right_px, bottom_px), png in source_layout(metadata, source_dir):
+        x0, y0 = left_px // TILE, top_px // TILE
+        x1, y1 = right_px // TILE - 1, bottom_px // TILE - 1
         with Image.open(png) as f:
             img = f.convert("RGBA")
         if img.size != ((x1-x0+1)*TILE, (y1-y0+1)*TILE):
             raise ValueError("Unexpected source dimensions")
-        # Multiple points per source tile, including edge-near points.
+        # 元画像の各タイルから、端寄りの位置を含む複数点を抽出する。
         for y in range(y0,y1+1):
             for x in range(x0,x1+1):
                 for dx,dy in ((64,64),(192,64),(128,128),(64,192),(192,192)):
@@ -67,7 +61,7 @@ def compare_pixels(tiles, level, metadata, source_dir):
                     if not left <= px < right or not bottom <= py < top:
                         continue
                     ref = img.getpixel(((x-x0)*TILE+dx,(y-y0)*TILE+dy))
-                    if ref[3] < 128:
+                    if ref[3] != 255:
                         transparent += 1
                         continue
                     ix,iy = math.floor(px/level),math.floor(py/level)
@@ -101,13 +95,7 @@ def validate(paths, exe, expected=None, source_dir=None, finest=None, coarsest=N
             raise ValueError("Incomplete expected source metadata")
         if finest is None or coarsest is None or source_dir is None:
             raise ValueError("Expected metadata requires source directory and resolution range")
-        required = set()
-        m = finest
-        if finest < 1 or coarsest > 8192 or finest & (finest-1) or coarsest & (coarsest-1) or finest > coarsest:
-            raise ValueError("Invalid expected resolution range")
-        while m <= coarsest:
-            required.add(m)
-            m *= 2
+        required = set(levels_for(finest, coarsest))
         if set(levels) != required:
             raise ValueError(f"Resolution levels: missing={sorted(required-set(levels))}, unexpected={sorted(set(levels)-required)}")
         result["coverage_tiles"] = {str(k):coverage(v,k,expected["requested_bbox"],expected) for k,v in levels.items()}

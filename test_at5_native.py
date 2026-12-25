@@ -14,7 +14,7 @@ class NativeTests(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.root = Path(self.tmp.name)
-        # Four adjacent source tiles, around the equator, with distinct colours.
+        # 赤道付近の隣接4タイルを異なる色で作成する。
         z=17
         x=1<<(z-1)
         y=x-2
@@ -68,6 +68,13 @@ class NativeTests(unittest.TestCase):
         path.write_bytes(data[:-1])
         with self.assertRaisesRegex(ValueError,"length"):
             read_index(path,"native")
+
+    def test_block_coordinates(self):
+        from at5_writer import block_plan, GRID
+        with self.assertRaisesRegex(ValueError,"Invalid block"):
+            block_plan(1, 0, 0, [(GRID, 0)], False)
+        with self.assertRaisesRegex(ValueError,"Invalid block"):
+            block_plan(1, 0, 0, [(0, 0), (0, 0)], False)
 
     def test_corruption(self):
         convert(self.plan,self.root,self.output,1,2)

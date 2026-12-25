@@ -1,4 +1,4 @@
-"""Build paired real device charts from one raster snapshot; export only reviewed sources."""
+"""同じラスタから実機比較用AT5を作成し、確認済みの出典だけを出力する。"""
 import argparse
 import json
 import os
@@ -68,8 +68,8 @@ def main():
                         validate_at5_output(raster / "sb-at5", raster / "source-metadata.json", raster / "imc-input", 1, 8192, exe)
                         copy_outputs(files, dest, name)
                     else:
-                        # Clone exactly the prepared raster (and cache). The production
-                        # IMC path reuses existing PNGs; compare pixel hashes afterwards.
+                        # 準備済みラスタとキャッシュをそのまま複製する。
+                        # IMC経路でPNGを再利用し、処理後も画素ハッシュを照合する。
                         imc_raster = raster.parent / (case + "-imc")
                         shutil.copytree(raster / "imc-input", imc_raster / "imc-input")
                         shutil.copytree(raster / "_tile_cache", imc_raster / "_tile_cache")

@@ -128,11 +128,30 @@ function checkRioDeLaPlataSwitch(){
     assert.equal(element('imcPathError').textContent,'');
     assert.equal(element('imcStatus').textContent,'IMC configured');
     imcResponse=null;pickerResponse=null;
+    // 内製版には外部変換器のパスが不要。元に戻すと従来のIMC設定を利用する。
+    const oldName=element('mapName').value;
+    element('mapName').value='NativeTest';
+    element('backend').value='native';element('backend').onchange();
+    element('seabathyExe').value='';element('seabathyExe').onchange();
+    assert.match(element('command').value, /'--backend' 'native'/);
+    assert.doesNotMatch(element('command').value, /'--(?:seabathy|decoder|imc)-exe'/);
+    assert.equal(element('imcPanel').hidden,true);
+    assert.equal(element('seabathyPanel').hidden,true);
+    element('viewAt5').checked=true;element('viewAt5').onchange();
+    assert.match(element('command').value, /'--view-at5'/);
+    element('viewAt5').checked=false;element('viewAt5').onchange();
+    element('backend').value='seabathy';
+    element('seabathyExe').value='C:/sat2at5.exe';element('backend').onchange();
+    assert.match(element('command').value, /'--backend' 'seabathy'/);
+    element('mapName').value=oldName;
+    element('backend').value='imc';element('backend').onchange();
+    assert.match(element('command').value, /'--imc-exe'/);
+
     if(testMode){
         assert.match(html, /id="testModeBanner"/);
         assert.doesNotMatch(html, /id="testModeBanner"[^>]*hidden/);
         const banner=element('testModeBanner');
-        banner.hidden=false; // HTML has no hidden attribute at startup
+        banner.hidden=false; // 起動時のHTMLにhidden属性はない
         let prevented=0;
         const press=(key,extra={})=>documentListeners.keydown({key,preventDefault(){prevented++},...extra});
         const originalCommand=element('command').value;

@@ -1,23 +1,18 @@
-"""Read-only raster AT5 v12 index and BC1 decoder.
+"""ラスタAT5 v12の読み取り専用索引解析・BC1復号。
 
-Layout reference: SeaBathy AT5 Chart Maker v1.5.0 technical notes and format
-observations (docs/TECHNICAL.md, src/at5.cpp). Independently implemented in
-Python. Native verification supports the observed unrestricted v12 raster
-profile; external verification remains optional. No restricted chart support.
+SeaBathy AT5 Chart Maker v1.5.0の技術資料、公開実装
+（docs/TECHNICAL.md、src/at5.cpp）、人工地図の実測で書式を確認。
+内製検証は実測済みの非制限v12ラスタ形式のみ対応する。
+外部検証も利用できる。制限付き地図は対象外。由来はAT5_NATIVE.md参照。
 """
 from dataclasses import dataclass
 from pathlib import Path
-import math
 import os
 import re
 import shutil
 import struct
 import subprocess
-from PIL import Image
-
-RADIUS = 6356752.3142
-TILE = 256
-PAYLOAD = 32768
+from at5_raster import RADIUS, TILE, PAYLOAD, decode_bc1, projected, world_pixel_to_projected
 
 
 class Unsupported(ValueError):
@@ -32,8 +27,8 @@ def verifier_path(value=None):
 
 
 def certify(path, exe):
-    # v1.5.0 may return success for header-only checks. Require affirmative
-    # unrestricted usage and the raster body summary, not just exit status.
+    # v1.5.0ではヘッダーだけの検査でも正常終了し得る。
+    # 終了コードに加え、非制限形式とラスタ本体の検証結果を必須とする。
     result = subprocess.run([str(exe), "verify", str(path), "-v"],
                             cwd=exe.parent, capture_output=True, text=True,
                             encoding="utf-8", errors="replace", timeout=600)
@@ -97,8 +92,8 @@ class Tile:
             payload = f.read(PAYLOAD)
         if len(payload) != PAYLOAD:
             raise ValueError("Truncated BC1 tile")
-        # The format stores south first. Browser/Pillow images are north first.
-        return Image.frombytes("RGBA", (TILE, TILE), payload, "bcn", (1,)).transpose(Image.Transpose.FLIP_TOP_BOTTOM)
+        # AT5の南端始まりの画像を、北が上のRGBAに戻す。
+        return decode_bc1(payload)
 
 
 def read_index(path, exe):
@@ -261,12 +256,3 @@ def files_for(path):
         raise ValueError("No AT5 files")
     return paths
 
-
-def projected(lon, lat):
-    return RADIUS*math.radians(lon), RADIUS*math.asinh(math.tan(math.radians(lat)))
-
-
-def world_pixel_to_projected(x, y, zoom):
-    span = 2*math.pi*RADIUS
-    n = TILE*(1 << zoom)
-    return (x/n-.5)*span, (.5-y/n)*span

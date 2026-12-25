@@ -94,6 +94,35 @@ class SeaBathyTests(unittest.TestCase):
             cv.assert_called_once()
         self.assertTrue(list(self.raster.glob("seabathy-*/at5/TestSB_SOURCE_NOTICES.txt")))
 
+    def test_native_build_without_external_converter(self):
+        # ネット取得だけを省略し、変換・検証・Viewer・コピーを実行する。
+        from build_at5_map import run as real_run
+        dest = self.root / "native-copy"
+        dest.mkdir()
+        def offline_run(command, **kwargs):
+            if Path(command[1]).name != "build_map_raster.py":
+                real_run(command, **kwargs)
+        args = ["--backend","native","--at5-prefix","TestNative",
+                "--bbox",*map(str,BBOX),"--zoom",str(ZOOM),
+                "--output-dir",str(self.raster),"--copy-to",str(dest),
+                "--min-resolution","1","--max-resolution","8","--view-at5"]
+        with patch("build_at5_map.run",side_effect=offline_run), \
+             patch("seabathy_backend.convert",side_effect=AssertionError("External converter used")), \
+             patch("build_at5_map.find_raster_template",side_effect=AssertionError("IMC used")):
+            main(args)
+        self.assertEqual(len(list(dest.glob("*.at5"))), 4)
+        self.assertTrue(list(self.raster.glob("native-stage-*/at5-viewer/index.html")))
+        self.assertTrue((dest/"TestNative_SOURCE_NOTICES.txt").is_file())
+        # 検証失敗時にはコピー先に一切の地図を公開しない。
+        failed_dest = self.root / "failed-copy"
+        failed_dest.mkdir()
+        args[args.index("--copy-to")+1] = str(failed_dest)
+        with patch("build_at5_map.run",side_effect=offline_run), \
+             patch("build_at5_map.validate_at5_output",side_effect=ValueError("invalid chart")):
+            with self.assertRaisesRegex(ValueError,"invalid chart"):
+                main(args)
+        self.assertEqual(list(failed_dest.iterdir()), [])
+
     def test_name(self):
         self.assertEqual(validate_project_name("Test-123"),"Test-123")
         for invalid in ("", "123", "a"*25, "日本"):
@@ -110,7 +139,7 @@ class SeaBathyTests(unittest.TestCase):
         from at5_map_viewer import export_viewer
         report = validate(files, exe, self.plan, self.raster/"imc-input", 1, 8192)
         self.assertGreater(report["image_comparison"]["samples"], 0)
-        # Independent native parser must also accept the official converter output.
+        # 公式コンバーターの出力を内製解析器でも検証できることを確認する。
         native_report = validate(files, "native", self.plan, self.raster/"imc-input", 1, 8192)
         self.assertEqual(report["levels"],native_report["levels"])
         target = export_viewer(open_chart(files, exe), self.root/"viewer", 512)
@@ -119,8 +148,8 @@ class SeaBathyTests(unittest.TestCase):
         dest.mkdir()
         copy_outputs(files, dest, "TestSB")
         self.assertEqual(sorted(p.name for p in dest.iterdir()), sorted(p.name for p in files))
-        # Optional synthetic reference files for format interoperability analysis.
-        # Never capture users' actual charts or distribute the converter.
+        # 相互運用解析用の人工AT5を必要な場合だけ保存する。
+        # 利用者の実地図や外部コンバーターは保存・配布しない。
         if os.environ.get("AT5_REFERENCE_DIR"):
             import shutil
             reference = Path(os.environ["AT5_REFERENCE_DIR"])
