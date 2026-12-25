@@ -1,3 +1,4 @@
+from contextlib import closing
 import json
 import sqlite3
 import tempfile
@@ -70,7 +71,7 @@ class NativeTests(unittest.TestCase):
 
     def test_corruption(self):
         convert(self.plan,self.root,self.output,1,2)
-        with sqlite3.connect(self.output) as db:
+        with closing(sqlite3.connect(self.output)) as db, db:
             db.execute("UPDATE tiles SET payload=zeroblob(32768)")
         with self.assertRaisesRegex(ValueError,"damaged"):
             verify_stage(self.output)
@@ -85,7 +86,7 @@ class NativeTests(unittest.TestCase):
 
     def test_missing_tile_and_wrong_source(self):
         convert(self.plan,self.root,self.output,1,2)
-        with sqlite3.connect(self.output) as db:
+        with closing(sqlite3.connect(self.output)) as db, db:
             db.execute("DELETE FROM tiles WHERE level=1 AND x=(SELECT min(x) FROM tiles WHERE level=1)")
         with self.assertRaisesRegex(ValueError,"coverage"):
             verify_stage(self.output)
