@@ -10,7 +10,7 @@ import tempfile
 from unittest.mock import patch
 from PIL import Image
 from build_map_raster import plan_data, generate_images
-from build_at5_map import write_source_notice
+from build_at5_map import write_source_notice, validate_at5_output
 from map_providers import BASE_MAPS, TILE_SOURCES, test_preset
 from seabathy_backend import make_mbtiles, convert, copy_outputs
 from test_provider_regression import fake_open
@@ -104,6 +104,14 @@ def run_case(case, preset, args, work, artifact):
             raise ValueError("Baseline mismatch (preset or pixel/bounds)")
     mbtiles = make_mbtiles(raster / "chart.mbtiles", raster / "imc-input", metadata, chart_name)
     files = convert(args.exe, mbtiles, raster / "at5", chart_name, preset["zoom"])
+    validation_path = raster / "at5-validation.json"
+    try:
+        validate_at5_output(raster / "at5", raster / "source-metadata.json", raster / "imc-input", 1, 8192, args.exe)
+    finally:
+        if validation_path.is_file():
+            reports = artifact / "validation"
+            reports.mkdir(exist_ok=True)
+            shutil.copy2(validation_path, reports / (case + ".json"))
     dest = artifact / ("synthetic-charts" if args.mode == "synthetic" else "device-charts") / case
     if args.mode == "synthetic" or args.export:
         dest.mkdir(parents=True)

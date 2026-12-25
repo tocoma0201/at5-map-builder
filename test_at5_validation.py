@@ -1,0 +1,103 @@
+"""Synthetic v12 layout tests. No real AT5 or unrestricted key is distributed."""
+import struct
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+from PIL import Image
+from at5_decoder import (read_index, open_chart, Unsupported, certify, TILE)
+from at5_validator import validate, compare_pixels, coverage, main
+from at5_map_viewer import export_viewer
+
+
+def var(n):
+    if n < 128:
+        return bytes([n*2+1])
+    if n < 16384:
+        return struct.pack("<H",n*4+2)
+    return (n*8+4).to_bytes(3,"little")
+
+
+def string(s):
+    return bytes([len(s)])+s
+
+
+def fixture(path, *, truncate=False):
+    # One 256 m red tile at projected (0,0). Header fields and index are
+    # intentionally minimal; key verification is mocked only in unit tests.
+    payload = struct.pack("<HHI",0xf800,0,0)*4096
+    cell = var(1)+var(0)+var(0)+var(len(payload)+4)+struct.pack("<I",len(payload))+payload
+    node = struct.pack("<iiiiHH",0,0,256,256,1,1)+var(1)+var(0)+var(6)
+    block = bytes(22)+string(b"")+var(0)+var(0)+var(0)+var(0)+node+cell
+    types = bytes(9)+string(b"CoastTexture1")
+    idx = var(1)+var(0)+var(36)
+    section = types+idx+block
+    fields=[0,0,256,256,0,0,0,0,0,0,len(types)+1,0,len(section)]
+    atlas = string(b"test.at5")+string(b"date")+string(b"M=test")+struct.pack("<13I",*fields)
+    size=44+len(atlas)+len(section)
+    header=struct.pack("<2sHHHIIII",b"\x55\xaa",5,12,0,0,size-44,~size&0xffffffff,len(atlas))+bytes(20)
+    path.write_bytes((header+atlas+section)[:-1] if truncate else header+atlas+section)
+
+
+class Tests(unittest.TestCase):
+    def setUp(self):
+        self.tmp=tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root=Path(self.tmp.name)
+        self.p=self.root/"test.at5"
+        fixture(self.p)
+
+    @patch("at5_decoder.certify",return_value=1)
+    def test_decoder_and_viewer(self,_):
+        lvl,desc,tiles=read_index(self.p,None)
+        self.assertEqual((lvl,desc),(1,"M=test"))
+        self.assertEqual(tiles[(0,0)].image().getpixel((16,30)),(255,0,0,255))
+        levels=open_chart([self.p],None)
+        target=export_viewer(levels,self.root/"viewer")
+        self.assertIn("AT5 Map Viewer",target.read_text())
+        with Image.open(target.parent/"level-1.png") as img:
+            self.assertEqual(img.getpixel((16,30)),(255,0,0,255))
+        self.assertEqual(validate([self.p],None)["scope"],"structure_and_index")
+
+    @patch("at5_decoder.certify",return_value=1)
+    def test_duplicates_and_truncation(self,_):
+        with self.assertRaisesRegex(ValueError,"Duplicate"):
+            open_chart([self.p,self.p],None)
+        fixture(self.p,truncate=True)
+        with self.assertRaises(ValueError):
+            read_index(self.p,None)
+
+    @patch("at5_decoder.subprocess.run")
+    def test_header_only_rejected(self,run):
+        run.return_value.returncode=0
+        run.return_value.stdout=" => VALID"
+        run.return_value.stderr=""
+        with self.assertRaises(Unsupported):
+            certify(self.p,self.root/"sat2at5.exe")
+
+    @patch("at5_decoder.certify",return_value=1)
+    def test_expected_pixels_and_coverage(self,_):
+        # At ZL18 the first tile east/north of zero is ~153 m wide.
+        z=18
+        x,y=1<<(z-1),(1<<(z-1))-1
+        plan={"complete":True,"zoom":z,"requested_bbox":[0.0001,0.0001,0.0012,0.0012],
+              "tile_range":{"start":[x,y],"end":[x,y]},
+              "chunks":[{"start":[x,y],"end":[x,y],"png":"red.png"}]}
+        Image.new("RGB",(TILE,TILE),"red").save(self.root/"red.png")
+        report=validate([self.p],None,plan,self.root,1,1)
+        self.assertEqual(report["image_comparison"]["mean_rgb_absolute_error"],0)
+        Image.new("RGB",(TILE,TILE),"blue").save(self.root/"red.png")
+        with self.assertRaisesRegex(ValueError,"differs"):
+            validate([self.p],None,plan,self.root,1,1)
+        with self.assertRaisesRegex(ValueError,"missing"):
+            coverage({},1,plan["requested_bbox"],plan)
+
+    def test_no_verifier_nonzero(self):
+        with patch("at5_validator.verifier_path",side_effect=Unsupported("not available")):
+            code=main(["--input",str(self.p),"--report",str(self.root/"report.json")])
+        self.assertEqual(code,2)
+        self.assertIn("UNSUPPORTED",(self.root/"report.json").read_text())
+
+
+if __name__=="__main__":
+    unittest.main()

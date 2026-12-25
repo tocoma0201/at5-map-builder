@@ -1,0 +1,69 @@
+# AT5 Map Viewer / Validator（初期試験実装 / experimental）
+
+## 日本語
+
+IMC / SeaBathy / 将来の内製コンバーターから独立した、ラスタAT5の読み戻し・検証を追加。
+このブランチでは、別途インストールした SeaBathy AT5 Chart Maker **v1.5.0** の
+`program/sat2at5.exe` を、ヘッダー・キー種別・構造の外部検証器として利用する。
+AT5のタイル索引の解析、BC1画像の復号、座標・画像の検証、ブラウザ表示は Python 側。
+SeaBathyのソースコードやバイナリは同梱しない。非制限形式
+(UnrestrictedUse) と確認できないファイルは拒否し、復号や解除は行わない。
+
+### Builder から使う
+
+- IMC・SeaBathyいずれを選ぶ場合も、画面で sat2at5.exe を設定する。
+- 変換後、コピー前に CLI Validator が自動実行される。失敗・未対応時はビルド失敗。
+  既存のSDカード向け出力を検証失敗で更新しない。作業フォルダーには JSON を保存。
+- 「検証後にAT5 Map Viewerを開く」をチェックすると、AT5から読み戻した画像を
+  解像度別に表示するブラウザ用 index.html を作業フォルダー内に生成する。
+  Viewer の作成失敗は警告とし、Validatorの合格結果とは区別する。
+- IMCでsat2at5が受理しない形式を生成した場合は未対応または不合格となる。
+  当面は従来の生成済み地図を実機で別途確認し、結果を記録する。
+
+### 単独利用（PowerShell）
+
+```powershell
+$env:SEABATHY_EXE = 'C:\SeaBathy\program\sat2at5.exe'
+python at5_map_viewer.py --input 'D:\maps\one-chart' --out 'D:\maps\viewer'
+python at5_validator.py --input 'D:\maps\one-chart' --report 'D:\maps\structure.json'
+python at5_validator.py --input 'D:\maps\one-chart' --expected 'D:\build\source-metadata.json' --source-dir 'D:\build\imc-input' --finest 1 --coarsest 8192 --report 'D:\maps\validation.json'
+```
+
+入力は同一地図のAT5ファイル1個またはフォルダー。異なる地図を混ぜない。
+レポートの終了コード: 0=合格（検証範囲は scope に記載）、1=不合格、
+2=未対応、3=実行エラー。期待値なしの単独検査は構造・索引のみ。
+ビルド時は期待値に基づいた全要求解像度、選択領域のタイル網羅性、
+余分な領域の検出（元XYZ範囲とAT5の端部パディングを許容）、
+最細解像度の元画像との複数点RGB比較を実行。BC1の非可逆圧縮・再サンプリング
+を考慮した暫定閾値（平均誤差32/255以下、65超または透明化した点10%以下）を
+使用する。画素全数の一致・不透明以外の入力・ベクター・他Atlasバージョンは
+保証しない。透明な入力サンプルは未対応とする。
+
+Viewerは北が上、解像度の切替、スクロール・拡大縮小、カーソルの緯度経度を
+表示するオフラインの概要表示（各レベル最大2048px）。元PNGや外部地図を
+代替表示しない。全精細タイルのオンデマンド表示は後続課題。
+
+### 未検証事項
+
+- Pythonの人工バイナリ・画像による単体試験、既存の回帰テスト。
+- Windows上の実際のSeaBathy変換を既存のsmokeテストで検査する。
+  IMC出力のバリエーション、実データでの閾値、処理時間、大容量の挙動は要実測。
+- 実機互換性、魚探固有の描画、Genesis Liveとの重ね合わせは自動検証の対象外。
+- 航海用海図ではない。
+
+## English
+
+The shared viewer/validator reads generated unrestricted Atlas v12 raster
+files. It uses a separately installed SeaBathy v1.5.0 `sat2at5` executable
+for integrity/usage verification, then independently indexes and decodes BC1
+tiles in Python. No third-party executable or source is bundled.
+Both builder backends call the validator before copying maps; unsupported
+or invalid output fails the build. The optional viewer is an offline
+overview with selectable resolutions, zoom and cursor coordinates.
+See the commands above. The full build checks requested resolution levels,
+tile coverage and sampled opaque RGB at the finest level. It is not exhaustive
+pixel equality, alpha validation, or proof of device compatibility.
+
+Format reference: [SeaBathy technical reference v1.5.0](https://github.com/SeaBathy/AT5-Chart-Maker/blob/v1.5.0/docs/TECHNICAL.md)
+and its public raster layout observations; implementation is Python and does
+not derive keys or open restricted charts.

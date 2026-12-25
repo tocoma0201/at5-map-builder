@@ -169,6 +169,31 @@ def make_keyhole_pgws(imc_exe, template_sap, source_folder, output_dir, run_tag,
 
 
 # 画像取得からIMC変換、AT5検証、指定先へのコピーまでを制御する。
+def validate_at5_output(work_dir, metadata_path, source_folder, finest, coarsest, decoder_exe, *, view=False):
+    """Validation must succeed before the caller publishes/copies the AT5."""
+    root = Path(__file__).resolve().parent
+    report = work_dir.parent / (work_dir.name + "-validation.json")
+    command = [sys.executable, str(root / "at5_validator.py"),
+               "--input", str(work_dir), "--expected", str(metadata_path),
+               "--source-dir", str(source_folder), "--finest", str(int(finest)),
+               "--coarsest", str(int(coarsest)), "--report", str(report)]
+    if decoder_exe:
+        command += ["--decoder-exe", str(decoder_exe)]
+    run(command, cwd=root)
+    print(f"AT5 validation report: {report}", flush=True)
+    if view:
+        viewer_dir = work_dir.parent / (work_dir.name + "-viewer")
+        command = [sys.executable, str(root / "at5_map_viewer.py"),
+                   "--input", str(work_dir), "--out", str(viewer_dir)]
+        if decoder_exe:
+            command += ["--decoder-exe", str(decoder_exe)]
+        try:
+            run(command, cwd=root)
+        except (OSError, RuntimeError) as exc:
+            print(f"AT5 Viewer warning (validation already passed): {exc}", flush=True)
+    return report
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--bbox", nargs=4, type=float,
@@ -188,6 +213,8 @@ def main(argv=None):
                         default=None,
                         help="上級者向け: IMC付属設定の自動検出に代えて設定ファイルを指定")
     parser.add_argument("--backend", choices=("imc", "seabathy"), default="imc")
+    parser.add_argument("--decoder-exe", type=Path, help="AT5 external verifier (sat2at5 v1.5.0; defaults to --seabathy-exe or SEABATHY_EXE)")
+    parser.add_argument("--view-at5", action="store_true", help="Open a decoded AT5 browser overview after validation")
     parser.add_argument("--seabathy-exe", type=Path, help="SeaBathy program/sat2at5.exe (experimental)")
     parser.add_argument("--imc-exe", type=Path,
                         default=None, help="InsightMapCreator.exeの場所（必須）")
@@ -259,6 +286,8 @@ def main(argv=None):
         if not template_sap.is_file():
             raise FileNotFoundError(f"IMCの設定ファイルがありません: {template_sap}")
         print(f"IMC付属の設定を使用: {template_sap}")
+    from at5_decoder import verifier_path
+    decoder_exe = verifier_path(args.decoder_exe or args.seabathy_exe)
     source_folder = output_dir / "imc-input"
 
     raster_command = [
@@ -294,6 +323,8 @@ def main(argv=None):
         work_dir = job / "at5"
         files = convert(seabathy_exe, mbtiles, work_dir, args.at5_prefix,
                         args.zoom, args.min_resolution, args.max_resolution)
+        validate_at5_output(work_dir, output_dir / "source-metadata.json", source_folder,
+                            args.min_resolution, args.max_resolution, decoder_exe, view=args.view_at5)
         notice_dir = destination if destination is not None else work_dir
         metadata["conversion_backend"] = "SeaBathy AT5 Chart Maker (experimental)"
         if destination is not None:
@@ -327,6 +358,8 @@ def main(argv=None):
 
     inspector = root / "inspect_imc_output.py"
     run([sys.executable, str(inspector), "--work-dir", str(work_dir)], cwd=root)
+    validate_at5_output(work_dir, output_dir / "source-metadata.json", source_folder,
+                        args.min_resolution, args.max_resolution, decoder_exe, view=args.view_at5)
     print(f"Build成功: {work_dir / 'BoundAT5s'}")
     if args.copy_to:
         if not destination.is_dir():

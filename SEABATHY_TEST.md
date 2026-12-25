@@ -29,3 +29,10 @@ The Windows smoke workflow uses the official v1.5.0 ZIP with a pinned SHA-256, s
 ## Release-wide tests / リリース前総合テスト
 
 See [RELEASE_CHECK.md](RELEASE_CHECK.md) for manual full-source conversion, screenshots, artifacts, and external baseline storage.
+
+## Shared AT5 Validator and Viewer
+
+See [AT5_VALIDATION.md](AT5_VALIDATION.md). Both build backends now require
+automatic validation before copying generated charts. Existing downloaded
+device-test charts are unaffected. Windows real-converter smoke test now
+also checks the shared decoder, validator and viewer.

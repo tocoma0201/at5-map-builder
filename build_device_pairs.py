@@ -8,7 +8,7 @@ import subprocess
 import sys
 import tempfile
 
-from build_at5_map import write_source_notice
+from build_at5_map import write_source_notice, validate_at5_output
 from build_map_raster import generate_images, plan_data
 from release_test import cases, dms, manifest, selected_sources, sha, source_for
 from seabathy_backend import make_mbtiles, convert, copy_outputs
@@ -65,6 +65,7 @@ def main():
                     if engine == "SB":
                         mbtiles = make_mbtiles(raster / "chart.mbtiles", raster / "imc-input", metadata, name)
                         files = convert(exe, mbtiles, raster / "sb-at5", name, preset["zoom"])
+                        validate_at5_output(raster / "sb-at5", raster / "source-metadata.json", raster / "imc-input", 1, 8192, exe)
                         copy_outputs(files, dest, name)
                     else:
                         # Clone exactly the prepared raster (and cache). The production
@@ -74,7 +75,7 @@ def main():
                         shutil.copytree(raster / "_tile_cache", imc_raster / "_tile_cache")
                         shutil.copy2(raster / "source-metadata.json", imc_raster)
                         cmd = [sys.executable, str(ROOT / "build_at5_map.py"),
-                               "--imc-exe", str(exe), "--output-dir", str(imc_raster),
+                               "--imc-exe", str(exe), "--decoder-exe", str(a.sb), "--output-dir", str(imc_raster),
                                "--copy-to", str(dest), "--at5-prefix", name,
                                "--base-map", source, "--zoom", str(preset["zoom"]),
                                "--bbox", *map(str, preset["bbox"]), "--confirm-imagery-rights"]
@@ -94,11 +95,18 @@ def main():
                     shutil.rmtree(dest, ignore_errors=True)
                     row[engine] = {"status": "FAIL", "error": str(exc)}
                     print(f"{engine} failed: {exc}", flush=True)
+                finally:
+                    reports = out / engine / "validation"
+                    reports.mkdir(exist_ok=True)
+                    candidates = [raster / "sb-at5-validation.json"] if engine == "SB" else sorted((raster.parent / (case + "-imc")).glob("imc-output-*-validation.json"))
+                    for report_path in candidates:
+                        if report_path.is_file():
+                            shutil.copy2(report_path, reports / (case + ".json"))
     lines = ["# IMC / SeaBathy device map comparison", "",
              "Test only; not navigational charts. Use one engine at a time, on a spare card.",
              "Copy all AT5 files for a selected case to the card root without renaming.",
              "Same map names for both engines: do not mix them on one card.",
-             "PASS verifies output generation, NOT device rendering or pixel equivalence.", "",
+             "PASS includes raster validation (coverage and sampled RGB), NOT device rendering or exact pixel equivalence.", "",
              "| Case | Center (DMS) | IMC | SB |", "|---|---|---|---|"]
     for r in rows:
         def status(engine):

@@ -1,9 +1,13 @@
 name: SeaBathy Windows smoke test
 on:
   push:
-    branches: [feature/seabathy-backend]
+    branches: [feature/seabathy-backend, test/imc-sb-device-maps]
     paths:
       - '.github/workflows/seabathy-smoke.yml'
+      - 'at5_decoder.py'
+      - 'at5_validator.py'
+      - 'at5_map_viewer.py'
+      - 'test_seabathy_backend.py'
   workflow_dispatch:
 
 permissions:

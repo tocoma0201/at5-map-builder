@@ -55,7 +55,7 @@ const context = vm.createContext({
         return {ok:true,json:async()=>url==='/state'&&!opts.method?{
             baseMap:'standard',bbox:[35.14,139.13,35.33,139.59],
             zoom:17, language:'en',imcValid:true, imcExe:'C:/imc.exe',
-            templateSap:'C:/sample.sap', copyTo:'F:/ShadedRelief',
+            templateSap:'C:/sample.sap', seabathyExe:'C:/sat2at5.exe', copyTo:'F:/ShadedRelief',
             ...(testMode?presets.standard:{})
         }:url==='/log'?{running:false}:{}};
     }

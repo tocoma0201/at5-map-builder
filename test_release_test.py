@@ -31,8 +31,9 @@ class ReleaseTest(unittest.TestCase):
                 file = out / f"_3DTexture_{name}_1.at5"
                 file.write_bytes(b"mock")
                 return [file]
-            with patch("release_test.convert", side_effect=convert):
+            with patch("release_test.convert", side_effect=convert), patch("release_test.validate_at5_output") as validation:
                 result = main(["--exe", str(exe), "--out", str(root / "report")])
+            self.assertEqual(validation.call_count, len(list(cases(BASE_MAPS))))
             report = json.loads((root / "report" / "report.json").read_text(encoding="utf-8"))
             self.assertEqual(result, 0, report)
             self.assertEqual(len(report["cases"]), len(list(cases(BASE_MAPS))))

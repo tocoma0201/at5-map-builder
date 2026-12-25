@@ -105,6 +105,13 @@ class SeaBathyTests(unittest.TestCase):
         exe = Path(os.environ["SEABATHY_EXE"]).resolve()
         files = convert(exe, self.mbtiles, self.root/"real-at5", "TestSB", ZOOM)
         self.assertTrue(files)
+        from at5_decoder import open_chart
+        from at5_validator import validate
+        from at5_map_viewer import export_viewer
+        report = validate(files, exe, self.plan, self.raster/"imc-input", 1, 8192)
+        self.assertGreater(report["image_comparison"]["samples"], 0)
+        target = export_viewer(open_chart(files, exe), self.root/"viewer", 512)
+        self.assertTrue(target.is_file())
         dest = self.root/"real-copy"
         dest.mkdir()
         copy_outputs(files, dest, "TestSB")
