@@ -212,7 +212,7 @@ def main(argv=None):
     parser.add_argument("--template-sap", type=Path,
                         default=None,
                         help="上級者向け: IMC付属設定の自動検出に代えて設定ファイルを指定")
-    parser.add_argument("--backend", choices=("imc", "seabathy"), default="imc")
+    parser.add_argument("--backend", choices=("imc", "seabathy", "native-stage"), default="imc")
     parser.add_argument("--decoder-exe", type=Path, help="AT5 external verifier (sat2at5 v1.5.0; defaults to --seabathy-exe or SEABATHY_EXE)")
     parser.add_argument("--view-at5", action="store_true", help="Open a decoded AT5 browser overview after validation")
     parser.add_argument("--seabathy-exe", type=Path, help="SeaBathy program/sat2at5.exe (experimental)")
@@ -239,6 +239,11 @@ def main(argv=None):
         parser.error(TILE_SOURCES[args.base_map]["rights_error"])
     if args.at5_prefix and not re.fullmatch(r"[A-Za-z0-9-]{1,32}", args.at5_prefix):
         parser.error("--at5-prefixは半角英数字とハイフンの1〜32文字で指定してください")
+    if args.backend == "native-stage":
+        if args.copy_to or args.view_at5:
+            parser.error("native-stage is not an AT5 chart; use at5_native.py preview, no SD copy")
+        if args.filter_alpha != 0 or not args.filter_image_boundary:
+            parser.error("native-stage does not support IMC raster filtering options")
     if args.backend == "imc" and not args.imc_exe:
         parser.error("--imc-exe でInsightMapCreator.exeの場所を指定してください")
     if args.backend == "seabathy":
@@ -274,7 +279,7 @@ def main(argv=None):
         seabathy_exe = args.seabathy_exe.expanduser().resolve()
         if not seabathy_exe.is_file():
             raise FileNotFoundError(f"SeaBathy converter not found: {seabathy_exe}")
-    else:
+    elif args.backend == "imc":
         imc_exe = args.imc_exe.expanduser().resolve()
         if not imc_exe.is_file():
             raise FileNotFoundError(f"IMCがありません: {imc_exe}")
@@ -287,7 +292,7 @@ def main(argv=None):
             raise FileNotFoundError(f"IMCの設定ファイルがありません: {template_sap}")
         print(f"IMC付属の設定を使用: {template_sap}")
     from at5_decoder import verifier_path
-    decoder_exe = verifier_path(args.decoder_exe or args.seabathy_exe)
+    decoder_exe = None if args.backend == "native-stage" else verifier_path(args.decoder_exe or args.seabathy_exe)
     source_folder = output_dir / "imc-input"
 
     raster_command = [
@@ -314,6 +319,16 @@ def main(argv=None):
         png_path = source_folder / chunk["png"]
         if not png_path.is_file():
             raise FileNotFoundError(f"入力PNGがありません: {png_path}")
+
+    if args.backend == "native-stage":
+        from at5_native import convert
+        from tempfile import mkdtemp
+        job = Path(mkdtemp(prefix="native-stage-", dir=output_dir))
+        target = job / "map.at5stage"
+        result = convert(metadata, source_folder, target, int(args.min_resolution), int(args.max_resolution))
+        (job / "validation.json").write_text(json.dumps(result, ensure_ascii=False, indent=2)+"\n", encoding="utf-8")
+        print(f"Native raster stage: {target} (NOT an AT5 device chart)")
+        return
 
     if args.backend == "seabathy":
         from tempfile import mkdtemp

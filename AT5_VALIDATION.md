@@ -67,3 +67,8 @@ pixel equality, alpha validation, or proof of device compatibility.
 Format reference: [SeaBathy technical reference v1.5.0](https://github.com/SeaBathy/AT5-Chart-Maker/blob/v1.5.0/docs/TECHNICAL.md)
 and its public raster layout observations; implementation is Python and does
 not derive keys or open restricted charts.
+
+### 内製エンジンとの関係
+
+外部ツール不要のラスタ中間形式を生成・検証する試験CLIを追加した。
+正式なAT5ファイルの生成・検証とは区別する。詳細は [AT5_NATIVE.md](AT5_NATIVE.md)。

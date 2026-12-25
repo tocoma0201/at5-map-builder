@@ -10,7 +10,7 @@ from PIL import Image
 from at5_decoder import RADIUS, TILE, files_for, open_chart, verifier_path
 
 
-def export_viewer(levels, destination, max_px=2048):
+def export_viewer(levels, destination, max_px=2048, *, title="AT5 Map Viewer"):
     destination.mkdir(parents=True,exist_ok=False)
     rows = []
     for level, tiles in sorted(levels.items()):
@@ -53,6 +53,9 @@ choice.onchange=change;document.querySelector('#fit').onclick=fit;document.query
 img.onmousemove=e=>{const b=img.getBoundingClientRect(),r=current(),[w,s,E,n]=r.bounds,x=w+(e.clientX-b.left)/b.width*(E-w),y=n-(e.clientY-b.top)/b.height*(n-s);document.querySelector('#coords').textContent='Lat '+(Math.atan(Math.sinh(y/R))*180/Math.PI).toFixed(6)+'°, Lon '+(x/R*180/Math.PI).toFixed(6)+'°'};
 change();</script></html>"""
     target = destination/"index.html"
+    from html import escape
+    if title != "AT5 Map Viewer":
+        page = page.replace("AT5 Map Viewer",escape(title)).replace("Decoded AT5 raster","Decoded stage raster").replace("AT5 raster overview","Experimental stage raster overview (not an AT5 file)")
     target.write_text(page.replace("DATA",json.dumps(rows)),encoding="utf-8")
     return target
 

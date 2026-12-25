@@ -39,4 +39,13 @@ jobs:
           if (!$exe) { throw 'sat2at5.exe not found' }
           "SEABATHY_EXE=$($exe.FullName)" >> $env:GITHUB_ENV
       - name: Convert synthetic tiles and verify generated AT5
+        env:
+          AT5_REFERENCE_DIR: ${{ runner.temp }}/at5-reference
         run: python -m unittest test_seabathy_backend.SeaBathyTests.test_real_converter -v
+      - name: Preserve synthetic AT5 references
+        uses: actions/upload-artifact@v4
+        with:
+          name: synthetic-unrestricted-at5-reference
+          path: ${{ runner.temp }}/at5-reference/
+          if-no-files-found: error
+          retention-days: 14

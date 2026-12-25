@@ -116,6 +116,17 @@ class SeaBathyTests(unittest.TestCase):
         dest.mkdir()
         copy_outputs(files, dest, "TestSB")
         self.assertEqual(sorted(p.name for p in dest.iterdir()), sorted(p.name for p in files))
+        # Optional synthetic reference files for format interoperability analysis.
+        # Never capture users' actual charts or distribute the converter.
+        if os.environ.get("AT5_REFERENCE_DIR"):
+            import shutil
+            reference = Path(os.environ["AT5_REFERENCE_DIR"])
+            reference.mkdir(parents=True,exist_ok=True)
+            for p in files:
+                if p.name in ("_3DTexture_TestSB_1.at5","_3DTexture_TestSB_8192.at5"):
+                    shutil.copy2(p,reference/p.name)
+            (reference/"source-metadata.json").write_text(
+                __import__("json").dumps(self.plan,indent=2),encoding="utf-8")
 
 if __name__ == "__main__":
     unittest.main()
