@@ -1,5 +1,7 @@
 # Lowrance魚群探知機用 AT5地図作成ツール
 
+**[変更履歴（CHANGELOG）](./CHANGELOG.md)** | [English changelog](./CHANGELOG.en.md)
+
 地図タイルから地図画像を取得し、Insight Map Creator（IMC）でLowrance機器向けのAT5ラスター地図を作成するWindows用ツールです。地図範囲はブラウザー画面で選べます。Pythonやコマンドを普段使わない方も、手順に沿ってセットアップできます。
 
 English documentation: [README.en.md](./README.en.md)

@@ -1,5 +1,7 @@
 # AT5 Map Builder for Lowrance Fish Finders
 
+**[Changelog](./CHANGELOG.en.md)** | [日本語の変更履歴](./CHANGELOG.md)
+
 This Windows tool downloads map tiles and uses Insight Map Creator (IMC) to build AT5 raster maps for compatible Lowrance devices. Select an area in the browser-based map interface, configure the output, and run the generated PowerShell command. Even if you do not normally use Python or command-line tools, you can follow the setup instructions below.
 
 [日本語のREADMEはこちら](./README.md)
