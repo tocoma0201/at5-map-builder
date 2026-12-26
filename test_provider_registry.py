@@ -23,8 +23,25 @@ class ProviderRegistryTests(unittest.TestCase):
                     if source.get("rights_confirmation"):
                         for field in ("rights_error", "ui_confirm", "ui_restricted", "restricted_bounds"):
                             self.assertIn(field, source)
-        for region in REGIONS.values():
+        for code, region in REGIONS.items():
             self.assertIn(region["default_source"], BASE_MAPS)
+            self.assertEqual(set(region["ui_label"]), {"ja", "en"})
+            for name in region["ui_label"].values():
+                self.assertTrue(name.strip())
+                self.assertNotEqual(name, code)
+            self.assertTrue(any(info["region"] == code for info in config["maps"].values()))
+
+    def test_country_selection_does_not_change_startup_default(self):
+        from unittest.mock import patch
+        import at5_map_builder_ui as ui
+        # 国メニューでの選択はUI順の先頭だが、従来の初回起動時の地図は維持する。
+        expected = {"JP": "standard", "CA": "cbmt", "US": "usgs_imagery",
+                    "AU": "au_topo", "AR": "ar_standard", "UY": "uy_standard"}
+        for country, source in expected.items():
+            with self.subTest(country=country), patch.object(ui, "windows_country_code", return_value=country):
+                self.assertEqual(ui.initial_region_defaults(), (REGIONS[country]["default_bbox"], source))
+        with patch.object(ui, "windows_country_code", return_value="XX"):
+            self.assertEqual(ui.initial_region_defaults(), (REGIONS["US"]["default_bbox"], "usgs_imagery"))
 
     def test_regional_restrictions(self):
         alaska = [61.18, -149.95, 61.23, -149.85]

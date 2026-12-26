@@ -127,6 +127,10 @@ __TEST_MODE_BANNER__
 <p class="note" data-i18n="mapInstructions">地図は通常ドラッグで移動できます。「範囲選択」をONにした間だけドラッグで範囲を囲めます。座標は「南 西 北 東」の順で入力します。最後に使った範囲は次回も保持されます。</p>
 <button id="selectMode" data-i18n="selectOff">範囲選択: OFF（ドラッグで地図移動）</button>
 <div class="map-option">
+<label for="mapCountry" data-i18n="mapCountryLabel">国・地域</label>
+<select id="mapCountry">
+__COUNTRY_OPTIONS__
+</select>
 <label for="baseMap" data-i18n="baseMapLabel">背景地図</label>
 <select id="baseMap">
 __MAP_OPTIONS__
@@ -253,10 +257,12 @@ async function checkVersion(){
   }
  }catch(e){}
 }
+messages.ja.mapCountryLabel='国・地域';
+messages.en.mapCountryLabel='Country / region';
 const languageBox=document.getElementById('language');
 const coordinateFormatBox=document.getElementById('coordinateFormat');
 function t(key,...args){const value=messages[language]?.[key]??messages.en[key]??key;return typeof value==='function'?value(...args):value}
-function applyLanguage(){renderVersionNotice();document.documentElement.lang=language;document.title=t('title');document.querySelectorAll('[data-i18n]').forEach(el=>el.textContent=t(el.dataset.i18n));document.querySelectorAll('[data-i18n-title]').forEach(el=>el.title=t(el.dataset.i18nTitle));document.querySelectorAll('[data-i18n-placeholder]').forEach(el=>el.placeholder=t(el.dataset.i18nPlaceholder));for(const option of baseMapBox.options)option.textContent=localized(providerMaps[option.value].ui_label);languageBox.value=language;coordinateFormatBox.setAttribute('aria-label',t('coordinateFormatTip'));refreshMapLayers();updateCoordinateReadout();updateEstimate();renderImcMessage();}
+function applyLanguage(){renderVersionNotice();document.documentElement.lang=language;document.title=t('title');document.querySelectorAll('[data-i18n]').forEach(el=>el.textContent=t(el.dataset.i18n));document.querySelectorAll('[data-i18n-title]').forEach(el=>el.title=t(el.dataset.i18nTitle));document.querySelectorAll('[data-i18n-placeholder]').forEach(el=>el.placeholder=t(el.dataset.i18nPlaceholder));for(const option of baseMapBox.options)option.textContent=localized(providerMaps[option.value].ui_label);for(const option of mapCountryBox.options)option.textContent=localized(providers.regions[option.value].ui_label);languageBox.value=language;coordinateFormatBox.setAttribute('aria-label',t('coordinateFormatTip'));refreshMapLayers();updateCoordinateReadout();updateEstimate();renderImcMessage();}
 const pythonExecutable = __PYTHON_EXECUTABLE_JSON__;
 const toolRoot = __TOOL_ROOT_JSON__;
 const commandBox = document.getElementById('command');
@@ -282,6 +288,7 @@ function withinBounds(a,b){return a[0]>=b[0]&&a[1]>=b[1]&&a[2]<=b[2]&&a[3]<=b[3]
 function plausibleArea(s,a){return withinBounds(a,selectedRegion(s).bounds)}
 function supportsContours(s){return Boolean(selectedSource(s).overlay)}
 const baseMapBox=document.getElementById('baseMap');
+const mapCountryBox=document.getElementById('mapCountry');
 const lakeContoursBox=document.getElementById('lakeContours');
 const mapZoomBox=document.getElementById('mapZoom');
 let previewLayers=[], previewRegion=null;
@@ -303,6 +310,8 @@ function refreshMapLayers(){
  previewLayers=[];
  const info=selectedSource();
  previewRegion=info.region;
+ // 国・地域は背景地図から導出し、保存設定との二重管理を避ける。
+ mapCountryBox.value=info.region;
  lakeContoursBox.disabled=!supportsContours(baseMapBox.value);
  const availability=document.getElementById('mapAvailability');
  availability.textContent=info.availability?localized(info.availability):t('mapAvailability');
@@ -457,6 +466,13 @@ document.getElementById('browseOutput').onclick=async()=>{
 };
 mapName.oninput=()=>{updateCommand();const name=mapName.value.trim();if(name&&!/^[A-Za-z0-9-]{1,32}$/.test(name))status(t('nameError'),true,true);else if(document.getElementById('status').classList.contains('error')&&document.getElementById('status').textContent===t('nameError'))status(t('rangeUpdated'),true)};
 mapName.onchange=()=>{persist()};
+// 背景地図の並び順は変更せず、指定された国の先頭項目を選択する。
+mapCountryBox.onchange=()=>{
+ const first=Array.from(baseMapBox.options).find(option=>providerMaps[option.value].region===mapCountryBox.value);
+ if(!first||baseMapBox.value===first.value)return;
+ baseMapBox.value=first.value;
+ baseMapBox.onchange();
+};
 baseMapBox.onchange=()=>{
  // 国・地域の矩形が重なる場合も、別地域への切替では初期範囲へ移動する。
  const regionChanged=previewRegion!==null&&previewRegion!==selectedSource().region;
@@ -994,6 +1010,11 @@ def render_html(test_mode=False):
     config = ui_configuration(test_mode=test_mode)
     options = "\n".join(f'<option value="{html_escape(key)}">{html_escape(info["ui_label"]["ja"])}</option>'
                         for key, info in config["maps"].items())
+    # 背景地図が存在する国だけを、既存の背景地図と同じ順番で表示する。
+    countries = dict.fromkeys(info["region"] for info in config["maps"].values())
+    country_options = "\n".join(
+        f'<option value="{html_escape(code)}">{html_escape(config["regions"][code]["ui_label"]["ja"])}</option>'
+        for code in countries)
     # scriptタグ内のJSONに終了タグがそのまま現れないようにする。
     config_json = json.dumps(config, ensure_ascii=True).replace("<", "\\u003c")
     return (HTML.replace("__PYTHON_EXECUTABLE_JSON__", json.dumps(sys.executable))
@@ -1001,6 +1022,7 @@ def render_html(test_mode=False):
             .replace("__TOOL_VERSION__", TOOL_VERSION)
             .replace("__DEFAULT_LANGUAGE_JSON__", json.dumps(DEFAULT_LANGUAGE))
             .replace("__MAP_OPTIONS__", options)
+            .replace("__COUNTRY_OPTIONS__", country_options)
             .replace("__TEST_MODE_JSON__", json.dumps(test_mode))
             .replace("__TEST_MODE_BANNER__", '<p id="testModeBanner" class="note warning" data-i18n="testModeNotice">実機テストモード / Device test mode</p>' if test_mode else "")
             .replace("__PROVIDER_CONFIG_JSON__", config_json))

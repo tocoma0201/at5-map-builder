@@ -1,6 +1,7 @@
 """US の地図提供元定義。"""
 
 REGION = {'code': 'US',
+ 'ui_label': {'ja': 'アメリカ合衆国', 'en': 'United States'},
  'bounds': [18, -180, 72, -60],
  'default_bbox': [38.9, -77.15, 39.1, -76.85],
  'default_source': 'usgs_imagery',

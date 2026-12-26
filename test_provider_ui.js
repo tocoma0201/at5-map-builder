@@ -20,7 +20,7 @@ function element(id) {
         setAttribute(){}, showModal(){}, close(){}
     };
 }
-for (const id of ['baseMap','mapZoom']) {
+for (const id of ['baseMap','mapCountry','mapZoom']) {
     const options = html.match(new RegExp('<select[^>]*id="'+id+'"[^>]*>([\\s\\S]*?)</select>'))[1];
     element(id).options = Array.from(options.matchAll(/<option value="([^"]+)"/g), m=>({value:m[1]}));
 }
@@ -37,6 +37,7 @@ function layer(url, options, kind) {
 const tileLayer=(u,o)=>layer(u,o,'xyz');
 tileLayer.wms=(u,o)=>layer(u,o,'wms');
 let confirms=0, builds=[], approve=true;
+const stateSaves=[];
 let imcResponse=null, pickerResponse=null;
 const documentListeners={};
 const context = vm.createContext({
@@ -52,11 +53,12 @@ const context = vm.createContext({
         }
         if(url==='/select-imc-exe'&&pickerResponse)return {ok:false,json:async()=>pickerResponse};
         if(url==='/powershell')builds.push(JSON.parse(opts.body));
+        if(url==='/state'&&opts.method==='POST')stateSaves.push(JSON.parse(opts.body));
         return {ok:true,json:async()=>url==='/state'&&!opts.method?{
             baseMap:'standard',bbox:[35.14,139.13,35.33,139.59],
             zoom:17, language:'en',imcValid:true, imcExe:'C:/imc.exe',
             templateSap:'C:/sample.sap', seabathyExe:'C:/sat2at5.exe', copyTo:'F:/ShadedRelief',
-            ...(testMode?presets.standard:{})
+            ...(testMode?presets.standard:{baseMap:'uy_imagery',bbox:[-34.925,-56.19,-34.91,-56.17]})
         }:url==='/log'?{running:false}:{}};
     }
 });
@@ -64,6 +66,13 @@ const flush=()=>new Promise(resolve=>setImmediate(resolve));
 function select(source){
     element('baseMap').value=source;
     element('baseMap').onchange();
+    const country=vm.runInContext('selectedSource().region', context);
+    assert.equal(element('mapCountry').value,country);
+}
+function selectCountry(country){
+    element('mapCountry').value=country;
+    element('mapCountry').onchange();
+    assert.equal(element('mapCountry').value,country);
 }
 function bbox(value){
     element('bbox').value=value;
@@ -93,6 +102,18 @@ function checkRioDeLaPlataSwitch(){
     vm.runInContext(scripts[0][1],context);
     await flush();
     assert.equal(element('baseMap').options.length,12);
+    const originalOptions=element('baseMap').options.map(o=>o.value);
+    const countries=['JP','CA','US','AU','AR','UY'];
+    assert.deepEqual(element('mapCountry').options.map(o=>o.value),countries);
+    assert.deepEqual(element('mapCountry').options.map(o=>o.textContent),countries.map(c=>regions[c].ui_label.en));
+    // 保存された地図（国の先頭以外も含む）は国メニュー導入後もそのまま復元する。
+    if(!testMode){
+        assert.equal(element('baseMap').value,'uy_imagery');
+        assert.equal(element('mapCountry').value,'UY');
+        assert.equal(element('bbox').value,'-34.925000, -56.190000, -34.910000, -56.170000');
+        assert.match(layers[0].url,/ORTOFOTOS_2019/);
+        select('standard');
+    }else assert.equal(element('mapCountry').value,'JP');
     assert.match(layers[0].url,/gsi\.go\.jp/);
     assert.match(element('command').value, /'standard'/);
     assert.equal(element('versionNotice').hidden,true);
@@ -110,6 +131,8 @@ function checkRioDeLaPlataSwitch(){
     assert.doesNotMatch(element('imcPathError').textContent,/見つかりません/);
     element('language').value='ja';await element('language').onchange();
     assert.match(element('imcPathError').textContent,/確認した場所:/);
+    assert.deepEqual(element('mapCountry').options.map(o=>o.textContent),countries.map(c=>regions[c].ui_label.ja));
+    assert.equal(element('mapCountry').value,'JP');
     element('language').value='en';await element('language').onchange();
     assert.match(element('imcPathError').textContent,/Searched locations:/);
     for(const [key,pattern] of [['imcExecutableMissing',/InsightMapCreator.exe was not found/],['imcSampleInvalid',/no usable Raster Mode/],['unknown',/Could not configure IMC/]]){
@@ -250,6 +273,11 @@ function checkRioDeLaPlataSwitch(){
         approve=true;await element('runPowerShell').onclick();await flush();
         assert.equal(builds.length,2);assert.match(builds[1].command,/--confirm-imagery-rights/);
         select('standard');checkPreset('standard');
+        // 国メニューからも同じテストプリセットを適用する。
+        for(const [country,source] of [['CA','cbmt'],['US','usgs_topo'],['AU','au_topo'],['AR','ar_standard'],['UY','uy_standard'],['JP','standard']]){
+            selectCountry(country);checkPreset(source);
+        }
+        assert.deepEqual(element('baseMap').options.map(o=>o.value),originalOptions);
         assert.equal(element('copyTo').value,'G:/ShadedRelief');
         console.log('Device test mode UI passed (all 12 presets, edits, build, rights, reset, F8 screenshot mode).');
         return;
@@ -329,5 +357,21 @@ function checkRioDeLaPlataSwitch(){
     assert.equal(element('mapZoom').options.find(o=>o.value==='17').disabled,false);
     element('language').value='ja'; await element('language').onchange();
     assert.match(element('baseMap').options[0].textContent,/国土地理院/);
-    console.log('Provider UI regression passed (12 maps, both overlays, rights and locale).');
+    // 全ての国を選択し、元地図メニューの既存順の先頭に切り替える。
+    for(const [country,source] of [['CA','cbmt'],['US','usgs_topo'],['AU','au_topo'],['AR','ar_standard'],['UY','uy_standard'],['JP','standard']]){
+        selectCountry(country);
+        assert.equal(element('baseMap').value,source);
+        assert.equal(element('bbox').value,regions[country].default_bbox.map(n=>n.toFixed(6)).join(', '));
+        assert.match(element('command').value,new RegExp("'"+source+"'"));
+        await flush();
+        assert.equal(stateSaves.at(-1).baseMap,source);
+        assert(!('mapCountry' in stateSaves.at(-1)));
+    }
+    assert.deepEqual(element('baseMap').options.map(o=>o.value),originalOptions);
+    select('usgs_imagery');
+    assert.equal(element('mapCountry').value,'US');
+    element('language').value='en';await element('language').onchange();
+    assert.equal(element('baseMap').value,'usgs_imagery');
+    assert.equal(element('mapCountry').value,'US');
+    console.log('Provider UI regression passed (12 maps, 6 countries, saved source, both overlays, rights and locale).');
 })().catch(error=>{console.error(error);process.exitCode=1;});

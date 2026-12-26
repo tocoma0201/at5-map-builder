@@ -1,6 +1,7 @@
 """JP の地図提供元定義。"""
 
 REGION = {'code': 'JP',
+ 'ui_label': {'ja': '日本', 'en': 'Japan'},
  'bounds': [20, 122, 46, 154],
  'default_bbox': [35.14, 139.13, 35.33, 139.59],
  'default_source': 'standard',
