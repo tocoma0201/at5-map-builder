@@ -210,12 +210,12 @@ def main(argv=None):
     parser.add_argument("--template-sap", type=Path,
                         default=None,
                         help="上級者向け: IMC付属設定の自動検出に代えて設定ファイルを指定")
-    parser.add_argument("--backend", choices=("imc", "seabathy", "native", "native-stage"), default="imc")
-    parser.add_argument("--decoder-exe", type=Path, help="AT5 external verifier (sat2at5 v1.5.0; defaults to --seabathy-exe or SEABATHY_EXE)")
+    parser.add_argument("--backend", choices=("imc", "seabathy", "native", "native-stage"), default=None, help="既定は内製Python。従来の --imc-exe 指定もIMCとして扱う")
+    parser.add_argument("--decoder-exe", type=Path, help="Optional external diagnostic verifier (sat2at5 v1.5.0)")
     parser.add_argument("--view-at5", action="store_true", help="Open a decoded AT5 browser overview after validation")
     parser.add_argument("--seabathy-exe", type=Path, help="SeaBathy program/sat2at5.exe (experimental)")
     parser.add_argument("--imc-exe", type=Path,
-                        default=None, help="InsightMapCreator.exeの場所（必須）")
+                        default=None, help="InsightMapCreator.exeの場所（IMC選択時のみ）")
     parser.add_argument("--refresh", action="store_true",
                         help="既存PNGやタイルキャッシュを再利用せず、地図を再取得する")
     parser.add_argument("--max-tiles", type=int, default=1000,
@@ -233,6 +233,9 @@ def main(argv=None):
                         help="AT5名の先頭文字とTi2用Atlas Description（例: Map01）")
     parser.add_argument("--confirm-imagery-rights", action="store_true", help="Confirm source rights for the selected imagery area before download/conversion")
     args = parser.parse_args(argv)
+    # 既存のIMCコマンドとの互換性を残し、通常は内製を使う。
+    if args.backend is None:
+        args.backend = "imc" if args.imc_exe else "native"
     if TILE_SOURCES[args.base_map].get("rights_confirmation") and not args.confirm_imagery_rights:
         parser.error(TILE_SOURCES[args.base_map]["rights_error"])
     if args.at5_prefix and not re.fullmatch(r"[A-Za-z0-9-]{1,32}", args.at5_prefix):
@@ -298,8 +301,7 @@ def main(argv=None):
             raise FileNotFoundError(f"IMCの設定ファイルがありません: {template_sap}")
         print(f"IMC付属の設定を使用: {template_sap}")
     from at5_decoder import verifier_path
-    decoder_exe = ("native" if args.backend == "native" else None if args.backend == "native-stage"
-                   else verifier_path(args.decoder_exe or args.seabathy_exe))
+    decoder_exe = verifier_path(args.decoder_exe) if args.decoder_exe else "native"
     source_folder = output_dir / "imc-input"
 
     raster_command = [

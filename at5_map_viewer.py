@@ -69,7 +69,7 @@ def main():
     p.add_argument("--out",type=Path,required=True)
     p.add_argument("--no-open",action="store_true")
     a=p.parse_args()
-    target=export_viewer(open_chart(files_for(a.input),("native" if a.native else verifier_path(a.decoder_exe))),a.out.resolve())
+    target=export_viewer(open_chart(files_for(a.input),(verifier_path(a.decoder_exe) if a.decoder_exe else "native")),a.out.resolve())
     print(target)
     if not a.no_open:
         webbrowser.open(target.as_uri())

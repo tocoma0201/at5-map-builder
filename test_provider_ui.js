@@ -38,7 +38,7 @@ const tileLayer=(u,o)=>layer(u,o,'xyz');
 tileLayer.wms=(u,o)=>layer(u,o,'wms');
 let confirms=0, builds=[], approve=true;
 const stateSaves=[];
-let imcResponse=null, pickerResponse=null;
+let imcResponse=null, pickerResponse=null, seaResponse=null, viewerCalls=0;
 const documentListeners={};
 const context = vm.createContext({
     document:{getElementById:element,querySelectorAll(){return [];},documentElement:{},addEventListener(name,fn){documentListeners[name]=fn}},
@@ -52,12 +52,14 @@ const context = vm.createContext({
             return {ok:!imcResponse.error,json:async()=>imcResponse};
         }
         if(url==='/select-imc-exe'&&pickerResponse)return {ok:false,json:async()=>pickerResponse};
+        if(url==='/seabathy-settings')return {ok:!seaResponse.error,json:async()=>seaResponse};
+        if(url==='/open-at5-viewer'){viewerCalls++;return {ok:true,json:async()=>({opened:true})}}
         if(url==='/powershell')builds.push(JSON.parse(opts.body));
         if(url==='/state'&&opts.method==='POST')stateSaves.push(JSON.parse(opts.body));
         return {ok:true,json:async()=>url==='/state'&&!opts.method?{
             baseMap:'standard',bbox:[35.14,139.13,35.33,139.59],
             zoom:17, language:'en',imcValid:true, imcExe:'C:/imc.exe',
-            templateSap:'C:/sample.sap', seabathyExe:'C:/sat2at5.exe', copyTo:'F:/ShadedRelief',
+            templateSap:'C:/sample.sap', backend:'native', at5Prefix:'Production', seabathyExe:'', seabathyValid:false, copyTo:'F:/ShadedRelief',
             ...(testMode?presets.standard:{baseMap:'uy_imagery',bbox:[-34.925,-56.19,-34.91,-56.17]})
         }:url==='/log'?{running:false}:{}};
     }
@@ -102,6 +104,10 @@ function checkRioDeLaPlataSwitch(){
     vm.runInContext(scripts[0][1],context);
     await flush();
     assert.equal(element('baseMap').options.length,12);
+    assert.equal(element('backend').value,'native');
+    assert.equal(element('imcPanel').hidden,true);
+    assert.equal(element('seabathyPanel').hidden,true);
+    assert.equal(element('mapNameLabel').dataset.i18n,'mapNameRequired');
     const originalOptions=element('baseMap').options.map(o=>o.value);
     const countries=['JP','CA','US','AU','AR','UY'];
     assert.deepEqual(element('mapCountry').options.map(o=>o.value),countries);
@@ -118,6 +124,7 @@ function checkRioDeLaPlataSwitch(){
     assert.match(element('command').value, /'standard'/);
     assert.equal(element('versionNotice').hidden,true);
     // IMC設定の失敗は、Pythonの日本語ログではなくUIの選択言語で表示する。
+    element('backend').value='imc';element('backend').onchange();
     element('imcSettings').onclick();
     element('imcPath').value='';
     await element('saveImc').onclick();
@@ -155,7 +162,6 @@ function checkRioDeLaPlataSwitch(){
     const oldName=element('mapName').value;
     element('mapName').value='NativeTest';
     element('backend').value='native';element('backend').onchange();
-    element('seabathyExe').value='';element('seabathyExe').onchange();
     assert.match(element('command').value, /'--backend' 'native'/);
     assert.doesNotMatch(element('command').value, /'--(?:seabathy|decoder|imc)-exe'/);
     assert.equal(element('imcPanel').hidden,true);
@@ -164,11 +170,28 @@ function checkRioDeLaPlataSwitch(){
     assert.match(element('command').value, /'--view-at5'/);
     element('viewAt5').checked=false;element('viewAt5').onchange();
     element('backend').value='seabathy';
-    element('seabathyExe').value='C:/sat2at5.exe';element('backend').onchange();
+    element('backend').onchange();
+    assert.equal(element('imcPanel').hidden,true);
+    assert.equal(element('seabathyPanel').hidden,false);
+    assert.equal(element('command').value,'');
+    element('seabathyExe').value='C:/sat2at5.exe';
+    element('cancelSeabathy').onclick();
+    assert.equal(element('command').value,'');
+    element('seabathySettings').onclick();
+    assert.equal(element('seabathyExe').value,'');
+    element('seabathyExe').value='C:/sat2at5.exe';
+    seaResponse={error:'missing'};await element('saveSeabathy').onclick();
+    assert.equal(element('command').value,'');
+    seaResponse={seabathyExe:'C:/sat2at5.exe'};await element('saveSeabathy').onclick();
     assert.match(element('command').value, /'--backend' 'seabathy'/);
     element('mapName').value=oldName;
     element('backend').value='imc';element('backend').onchange();
     assert.match(element('command').value, /'--imc-exe'/);
+    assert.doesNotMatch(element('command').value, /'--(?:seabathy|decoder)-exe'/);
+    assert.equal(element('imcPanel').hidden,false);
+    assert.equal(element('seabathyPanel').hidden,true);
+    await element('openAt5Viewer').onclick();
+    assert.equal(viewerCalls,1);
 
     if(testMode){
         assert.match(html, /id="testModeBanner"/);

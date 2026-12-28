@@ -118,7 +118,7 @@ def main(argv=None):
     a = p.parse_args(argv)
     report = {"status":"ERROR","device_compatibility":"NOT_TESTED"}
     try:
-        exe = ("native" if a.native else verifier_path(a.decoder_exe))
+        exe = (verifier_path(a.decoder_exe) if a.decoder_exe else "native")
         expected = json.loads(a.expected.read_text(encoding="utf-8")) if a.expected else None
         report.update(validate(files_for(a.input),exe,expected,a.source_dir,a.finest,a.coarsest))
         report["status"] = "PASS"

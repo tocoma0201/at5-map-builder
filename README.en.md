@@ -2,7 +2,7 @@
 
 **[Changelog](./CHANGELOG.en.md)** | [日本語の変更履歴](./CHANGELOG.md)
 
-This Windows tool downloads map tiles and uses Insight Map Creator (IMC) to build AT5 raster maps for compatible Lowrance devices. Select an area in the browser-based map interface, configure the output, and run the generated PowerShell command. Even if you do not normally use Python or command-line tools, you can follow the setup instructions below.
+This Windows tool downloads map tiles and uses the experimental native Python engine (default), Insight Map Creator (IMC), or SeaBathy to build AT5 raster maps for compatible Lowrance devices. Select an area in the browser-based map interface, configure the output, and run the generated PowerShell command. Even if you do not normally use Python or command-line tools, you can follow the setup instructions below.
 
 [日本語のREADMEはこちら](./README.md)
 
@@ -10,7 +10,7 @@ This Windows tool downloads map tiles and uses Insight Map Creator (IMC) to buil
 
 > If you have verified another model, please share the model name, software version and display results in the [Facebook user community](https://www.facebook.com/groups/4632475730403699/) or [GitHub Discussions](https://github.com/tocoma0201/at5-map-builder/discussions).
 
-> **Operating system:** Windows 10/11 only. IMC is a Windows application, so this workflow does not run on macOS or Linux.
+> **Operating system:** Windows 10/11 only. The browser-based launcher and PowerShell workflow target Windows.
 
 ## Getting started
 
@@ -50,7 +50,7 @@ On startup, the tool checks the published version (GitHub's `main/VERSION`) in t
 
 1. Windows 10 or 11.
 2. Python 3.9 or later for Windows, available via `py`, `python` or `python3`.
-3. Insight Map Creator (IMC) for Windows x64.
+3. Insight Map Creator (IMC) for Windows x64 (only when selecting IMC).
 4. Internet connection for retrieving map tiles.
 5. A microSD card if transferring maps to the fish finder.
 
@@ -84,7 +84,7 @@ The script detects Python on Windows and installs Pillow, which is needed for ma
 
 ### 4. Prepare Insight Map Creator
 
-IMC is not included in this repository. Obtain it from the distribution source, extract the application ZIP, and **keep the Sample ZIP unextracted near the IMC application (recommended).** The tool reads the Raster Mode configuration automatically. If the Sample ZIP has already been extracted, keep the IMC_Sample folder in a detectable location.
+This step is only required for IMC. IMC is not included in this repository. Obtain it from the distribution source, extract the application ZIP, and **keep the Sample ZIP unextracted near the IMC application (recommended).** The tool reads the Raster Mode configuration automatically. If the Sample ZIP has already been extracted, keep the IMC_Sample folder in a detectable location.
 
 See the [English IMC installation guide](./IMC_INSTALL.en.md) for download links, extraction and configuration instructions.
 
@@ -98,8 +98,10 @@ If installation is difficult, you can share the repository URL (https://github.c
 2. Drag the map to pan. Turn on **Select area** and drag to select the area to build.
 3. Alternatively, enter four decimal-degree values in **Area (south, west, north, east)** and press Enter. Either method updates the selected map rectangle and PowerShell command. Choose DDM or DMS in the center-coordinate display to match your fish finder; expand the corner coordinates if needed.
 4. Select the background map and output zoom. Review the estimated size (actual output may differ). Enter a unique alphanumeric name in **Map name shown on the fish finder / AT5 filename prefix (optional)**, for example `TestUSGS16`. It is used as the AT5 filename prefix and Atlas Description.
-5. On first launch, **Set IMC location** opens. In File Explorer, right-click `InsightMapCreator.exe`, choose **Copy as path**, paste it into the field and save, or use **Browse...**. You do not need to select a Raster Mode configuration file. If the Sample settings cannot be found, see the [IMC installation guide](./IMC_INSTALL.en.md) and check that the Sample ZIP or extracted IMC_Sample folder is near the IMC application.
+5. Native Python is the default. If using IMC, select IMC in the conversion engine menu to open **Set IMC location**. In File Explorer, right-click `InsightMapCreator.exe`, choose **Copy as path**, paste it into the field and save, or use **Browse...**. You do not need to select a Raster Mode configuration file. If the Sample settings cannot be found, see the [IMC installation guide](./IMC_INSTALL.en.md) and check that the Sample ZIP or extracted IMC_Sample folder is near the IMC application.
 6. Enter the output folder. The generated PowerShell command at the bottom may be edited if needed. Select **Run in PowerShell** to build the map in a separate window, where progress and details are displayed.
+
+Native Python and SeaBathy require a chart name (up to 24 ASCII letters, digits or hyphens, including a letter). Only the selected external engine shows its settings. After conversion, all engines use the native validator by default. Choose **Open existing AT5 (AT5 Map Viewer)** to view generated charts. See [AT5_VALIDATION.md](./AT5_VALIDATION.md). The native engine and viewer have not yet been verified on the device.
 
 The IMC location, area, output folder and other settings are saved on this PC and restored on the next launch. If the IMC path is incorrect or the application has moved, open **IMC settings** to register the correct executable. Raster Mode settings are read from the nearby Sample ZIP or extracted Sample folder; the tool does not search the entire PC.
 

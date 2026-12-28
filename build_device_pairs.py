@@ -66,7 +66,7 @@ def main():
                     if engine == "SB":
                         mbtiles = make_mbtiles(raster / "chart.mbtiles", raster / "imc-input", metadata, name)
                         files = convert(exe, mbtiles, raster / "sb-at5", name, preset["zoom"])
-                        validate_at5_output(raster / "sb-at5", raster / "source-metadata.json", raster / "imc-input", 1, 8192, exe)
+                        validate_at5_output(raster / "sb-at5", raster / "source-metadata.json", raster / "imc-input", 1, 8192, "native")
                         copy_outputs(files, dest, name)
                     else:
                         # 準備済みラスタとキャッシュをそのまま複製する。
@@ -76,7 +76,7 @@ def main():
                         shutil.copytree(raster / "_tile_cache", imc_raster / "_tile_cache")
                         shutil.copy2(raster / "source-metadata.json", imc_raster)
                         cmd = [sys.executable, str(ROOT / "build_at5_map.py"),
-                               "--imc-exe", str(exe), "--decoder-exe", str(a.sb), "--output-dir", str(imc_raster),
+                               "--backend", "imc", "--imc-exe", str(exe), "--output-dir", str(imc_raster),
                                "--copy-to", str(dest), "--at5-prefix", name,
                                "--base-map", source, "--zoom", str(preset["zoom"]),
                                "--bbox", *map(str, preset["bbox"]), "--confirm-imagery-rights"]

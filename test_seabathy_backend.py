@@ -100,7 +100,7 @@ class SeaBathyTests(unittest.TestCase):
     def test_build_without_imc(self):
         exe = self.root / "sat2at5.exe"
         exe.touch()
-        with patch("build_at5_map.run"), patch("build_at5_map.find_raster_template") as imc, patch("build_at5_map.make_keyhole_pgws") as pgw, patch("seabathy_backend.convert") as cv:
+        with patch("build_at5_map.run") as run, patch("build_at5_map.find_raster_template") as imc, patch("build_at5_map.make_keyhole_pgws") as pgw, patch("seabathy_backend.convert") as cv:
             def conversion(exe, mbtiles, out, *args):
                 out.mkdir()
                 p = out / "TestSB_3DTexture_1.at5"
@@ -111,6 +111,9 @@ class SeaBathyTests(unittest.TestCase):
             imc.assert_not_called()
             pgw.assert_not_called()
             cv.assert_called_once()
+            validation = next(c.args[0] for c in run.call_args_list if Path(c.args[0][1]).name == "at5_validator.py")
+            self.assertIn("--native", validation)
+            self.assertNotIn("--decoder-exe", validation)
         self.assertTrue(list(self.raster.glob("seabathy-*/at5/TestSB_SOURCE_NOTICES.txt")))
 
     def test_native_build_without_external_converter(self):
@@ -121,7 +124,7 @@ class SeaBathyTests(unittest.TestCase):
         def offline_run(command, **kwargs):
             if Path(command[1]).name != "build_map_raster.py":
                 real_run(command, **kwargs)
-        args = ["--backend","native","--at5-prefix","TestNative",
+        args = ["--at5-prefix","TestNative",
                 "--bbox",*map(str,BBOX),"--zoom",str(ZOOM),
                 "--output-dir",str(self.raster),"--copy-to",str(dest),
                 "--min-resolution","1","--max-resolution","8","--view-at5"]

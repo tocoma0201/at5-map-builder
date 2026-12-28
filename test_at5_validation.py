@@ -105,7 +105,7 @@ class Tests(unittest.TestCase):
 
     def test_no_verifier_nonzero(self):
         with patch("at5_validator.verifier_path",side_effect=Unsupported("not available")):
-            code=main(["--input",str(self.p),"--report",str(self.root/"report.json")])
+            code=main(["--input",str(self.p),"--decoder-exe","missing.exe","--report",str(self.root/"report.json")])
         self.assertEqual(code,2)
         self.assertIn("UNSUPPORTED",(self.root/"report.json").read_text())
 

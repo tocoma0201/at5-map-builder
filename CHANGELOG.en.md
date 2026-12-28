@@ -12,6 +12,7 @@ Experimental implementations on the development branch; not yet included in a pu
 
 ### Added and improved
 
+- Default to the native Python engine and validator; show IMC or SeaBathy settings only for the selected engine, with consistent dialogs. Open existing AT5 charts directly from the builder UI.
 - Added a country/region menu using full country names. Selecting a country switches to its first map source in the existing list, retaining direct map selection and startup restoration.
 - Experimental AT5 conversion using SeaBathy, retaining the existing IMC conversion path.
 - Standardized SeaBathy and native Python AT5 output filenames to the existing IMC chart-name-first convention; device-test output checks for naming collisions.

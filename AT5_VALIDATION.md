@@ -2,33 +2,28 @@
 
 ## 日本語
 
-内製AT5エンジンでは外部EXE不要の `--native` 検証モードを使用する。
-既存のIMC/SeaBathy経路では従来の外部検証器を保持する。
-独立CLIのValidator/Viewerは `--native` で内製モードを選べる。
-対応は非制限Atlas v12ラスタの確認済み構造に限定する。
-
-IMC / SeaBathy / 将来の内製コンバーターから独立した、ラスタAT5の読み戻し・検証を追加。
-このブランチでは、別途インストールした SeaBathy AT5 Chart Maker **v1.5.0** の
-`program/sat2at5.exe` を、ヘッダー・キー種別・構造の外部検証器として利用する。
-AT5のタイル索引の解析、BC1画像の復号、座標・画像の検証、ブラウザ表示は Python 側。
-SeaBathyのソースコードやバイナリは同梱しない。非制限形式
-(UnrestrictedUse) と確認できないファイルは拒否し、復号や解除は行わない。
+全変換エンジンのビルド後検証と独立CLIのValidator/Viewerは、既定で外部EXE不要の
+内製Pythonデコーダーを使う。対応は確認済みの非制限Atlas v12ラスタ形式に限定する。
+必要な場合だけCLIの `--decoder-exe` で別途インストールした SeaBathy AT5 Chart Maker
+v1.5.0 の `sat2at5.exe` を外部診断器として明示指定できる。
+タイル索引の解析、BC1画像の復号、座標・画像の検証、ブラウザ表示は Python 側。
+SeaBathyのソースコードやバイナリは同梱しない。非制限形式と確認できないファイルは拒否する。
 
 ### Builder から使う
 
-- IMC・SeaBathyいずれを選ぶ場合も、画面で sat2at5.exe を設定する。
+- 変換エンジンの既定は内製Python。IMC設定・SeaBathy設定は選択したエンジンでのみ表示し、sat2at5.exe はSeaBathy変換時のみ必要。
 - 変換後、コピー前に CLI Validator が自動実行される。失敗・未対応時はビルド失敗。
   既存のSDカード向け出力を検証失敗で更新しない。作業フォルダーには JSON を保存。
 - 「検証後にAT5 Map Viewerを開く」をチェックすると、AT5から読み戻した画像を
   解像度別に表示するブラウザ用 index.html を作業フォルダー内に生成する。
   Viewer の作成失敗は警告とし、Validatorの合格結果とは区別する。
-- IMCでsat2at5が受理しない形式を生成した場合は未対応または不合格となる。
+- 「既存AT5を開く（AT5 Map Viewer）」から生成済みAT5を開ける。同じ先頭文字の既知のファイル名は同じフォルダーから自動選択される。明示的な複数選択も可能。
+- IMCで内製Validatorが受理しない形式を生成した場合は未対応または不合格となる。
   当面は従来の生成済み地図を実機で別途確認し、結果を記録する。
 
 ### 単独利用（PowerShell）
 
 ```powershell
-$env:SEABATHY_EXE = 'C:\SeaBathy\program\sat2at5.exe'
 python at5_map_viewer.py --input 'D:\maps\one-chart' --out 'D:\maps\viewer'
 python at5_validator.py --input 'D:\maps\one-chart' --report 'D:\maps\structure.json'
 python at5_validator.py --input 'D:\maps\one-chart' --expected 'D:\build\source-metadata.json' --source-dir 'D:\build\imc-input' --finest 1 --coarsest 8192 --report 'D:\maps\validation.json'
@@ -59,12 +54,14 @@ Viewerは北が上、解像度の切替、スクロール・拡大縮小、カ�
 ## English
 
 The shared viewer/validator reads generated unrestricted Atlas v12 raster
-files. It uses a separately installed SeaBathy v1.5.0 `sat2at5` executable
-for integrity/usage verification, then independently indexes and decodes BC1
-tiles in Python. No third-party executable or source is bundled.
+files. It uses the independent Python integrity checker and decoder by default.
+An external SeaBathy v1.5.0 `sat2at5` verifier is optional via explicit
+`--decoder-exe` for diagnostics. No third-party executable or source is bundled.
 All builder backends call the validator before copying maps; unsupported
 or invalid output fails the build. The optional viewer is an offline
-overview with selectable resolutions, zoom and cursor coordinates.
+overview with selectable resolutions, zoom and cursor coordinates. The builder
+can also open existing AT5 files without running a conversion. Selecting one
+recognized prefixed file includes its same-chart siblings in the folder.
 See the commands above. The full build checks requested resolution levels,
 tile coverage and sampled opaque RGB at the finest level. It is not exhaustive
 pixel equality, alpha validation, or proof of device compatibility.

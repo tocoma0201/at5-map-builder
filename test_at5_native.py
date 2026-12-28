@@ -70,6 +70,28 @@ class NativeTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"length"):
             read_index(path,"native")
 
+    def test_existing_viewer_and_validator_default(self):
+        import at5_map_builder_ui as ui
+        from at5_writer import export_at5
+        from at5_validator import main
+        from unittest.mock import patch
+        convert(self.plan, self.root, self.output, 1, 2)
+        files = export_at5(self.output, self.root / "at5", "ViewTest")
+        other = self.root / "at5" / "Other_3DTexture_1.at5"
+        other.touch()
+        self.assertEqual(set(ui.chart_selection([files[0]])), set(files))
+        with patch("at5_validator.verifier_path", side_effect=AssertionError("External verifier used")):
+            self.assertEqual(main(["--input", str(files[0])]), 0)
+        with patch.object(ui, "select_at5_files", return_value=(str(files[0]),)), \
+             patch.object(ui.tempfile, "mkdtemp", return_value=str(self.root / "preview")), \
+             patch.object(ui.webbrowser, "open", return_value=True) as browser:
+            self.assertEqual(ui.open_existing_at5({}), {"opened": True})
+            browser.assert_called_once()
+            self.assertTrue((self.root / "preview/viewer/level-1.png").is_file())
+            self.assertTrue((self.root / "preview/viewer/level-2.png").is_file())
+        with patch.object(ui, "select_at5_files", return_value=()):
+            self.assertEqual(ui.open_existing_at5({}), {"cancelled": True})
+
     def test_block_coordinates(self):
         from at5_writer import block_plan, GRID
         with self.assertRaisesRegex(ValueError,"Invalid block"):
