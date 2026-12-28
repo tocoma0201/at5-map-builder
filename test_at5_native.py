@@ -70,6 +70,52 @@ class NativeTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"length"):
             read_index(path,"native")
 
+    def test_imc_names_in_native_decoder(self):
+        from at5_decoder import open_chart, read_index, raster_description, Unsupported
+        from at5_validator import validate
+        from at5_writer import atlas_bytes, export_at5, string
+        from unittest.mock import patch
+        convert(self.plan, self.root, self.output, 1, 2)
+        # IMCの内部名と空の説明を、独自に生成した人工データで再現する。
+        # 実ファイル本体の整合性検査は模擬しない。
+        def imc_atlas(name, chart, level, *args):
+            raw = f"_3DTexture_{level}.at5"
+            atlas, end = atlas_bytes(raw, chart, level, *args)
+            date_prefix = string(raw) + string(args[-1])
+            desc = "" if level == 1 else "M=" + chart
+            return date_prefix + string(desc) + atlas[len(date_prefix)+len(string("M="+chart)):], end
+        with patch("at5_writer.atlas_bytes", side_effect=imc_atlas):
+            files = export_at5(self.output, self.root/"imc", "ImcTest")
+        report = validate(files, "native", self.plan, self.root, 1, 2)
+        self.assertEqual(len(report["levels"]), 2)
+        self.assertTrue(export_viewer(open_chart(files, "native"), self.root/"imc-viewer").is_file())
+        for path in files:
+            level, desc, _ = read_index(path, "native")
+            self.assertEqual(desc, "M=ImcTest")
+            raw = path.with_name(f"_3DTexture_{level}.at5")
+            raw.write_bytes(path.read_bytes())
+            self.assertEqual(read_index(raw, "native")[0], level)
+        self.assertEqual(raster_description("_3DTexture_work_8_0.at5", "M=ImcTest",
+                                            "ImcTest_3DTexture_8_0.at5", 8), "M=ImcTest")
+        self.assertEqual(raster_description("_3DTexture_8.at5", "", "_3DTexture_8.at5", 8), "")
+        for name, desc, filename, level in [
+            ("_3DTexture_8.at5", "M=Other", "ImcTest_3DTexture_8.at5", 8),
+            ("_3DTexture_8.at5", "", "ImcTest_3DTexture_16.at5", 8),
+            ("_3DTexture_8_0.at5", "", "ImcTest_3DTexture_8_1.at5", 8),
+        ]:
+            with self.assertRaisesRegex(ValueError, "filename/description"):
+                raster_description(name, desc, filename, level)
+        # 対応した命名でもヘッダー不正や整合性未確認を拒否する。
+        path = files[0]
+        damaged = bytearray(path.read_bytes())
+        damaged[28] ^= 1
+        from at5_integrity import header_checksum
+        import struct
+        struct.pack_into("<H", damaged, 24, header_checksum(damaged[:44]))
+        path.write_bytes(damaged)
+        with self.assertRaises(Unsupported):
+            read_index(path, "native")
+
     def test_existing_viewer_and_validator_default(self):
         import at5_map_builder_ui as ui
         from at5_writer import export_at5
@@ -130,3 +176,4 @@ class NativeTests(unittest.TestCase):
 
 if __name__=="__main__":
     unittest.main()
+

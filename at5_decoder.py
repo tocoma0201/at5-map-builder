@@ -96,6 +96,35 @@ class Tile:
         return decode_bc1(payload)
 
 
+def raster_description(name, description, filename, level):
+    """実測済みの内製・SeaBathy・IMCの命名規則を照合する。"""
+    # IMCは内部名をコピー時に書き換えない。先頭文字なしで生成される場合もある。
+    # Work Directory名の挿入と分割番号は、実際の解像度で照合する。
+    suffix = str(level) + r"(?:_(\d+))?\.at5"
+    raw = (re.fullmatch(r"_3DTexture_" + suffix, name)
+           or re.fullmatch(r"_3DTexture_(?=[^/\\]*[^0-9_/\\])[^/\\]+_" + suffix, name))
+    if raw and (description == "" or re.fullmatch(r"M=[A-Za-z0-9-]{1,32}", description)):
+        if name == filename:
+            return description
+        copied = re.fullmatch(r"([A-Za-z0-9-]{1,32})?_3DTexture_"
+                              + str(level) + r"(?:_(\d+))?\.at5", filename)
+        if copied and (raw[1] is None) == (copied[2] is None):
+            same_index = raw[1] is None or int(raw[1]) == int(copied[2])
+            prefix = copied[1] or ""
+            if same_index and (not description or description == "M=" + prefix):
+                # 内部の地図名が空でも別の先頭文字の地図と混ぜない。
+                return description or ("M=" + prefix if prefix else "")
+    if description.startswith("M="):
+        from at5_output import prefixed_raster_name
+        try:
+            normalized = prefixed_raster_name(name, description[2:])
+        except ValueError:
+            normalized = None
+        if name == filename or normalized == filename:
+            return description
+    raise ValueError(f"Atlas filename/description mismatch: {filename}")
+
+
 def read_index(path, exe):
     path = Path(path).resolve()
     native = exe == "native"
@@ -120,17 +149,6 @@ def read_index(path, exe):
             if base-r.tell()!=22*4:
                 raise Unsupported("Unsupported atlas raster metadata")
             fields=fields+r.unpack("22I")
-            if not description.startswith("M="):
-                raise ValueError("Atlas filename/description mismatch")
-            if name != path.name:
-                # SeaBathy内部名は保持し、実機用のIMC形式への正規化だけを許す。
-                from at5_output import prefixed_raster_name
-                try:
-                    normalized = prefixed_raster_name(name, description[2:])
-                except ValueError:
-                    normalized = None
-                if normalized != path.name:
-                    raise ValueError("Atlas filename/description mismatch")
             if (fields[12]+195 != size-base or fields[31]!=fields[12]+189
                     or fields[32]!=1 or fields[33]!=fields[12]+190 or fields[34]!=5):
                 raise Unsupported("Unsupported raster footer")
@@ -153,6 +171,8 @@ def read_index(path, exe):
         level = int(match[1])
         if not 1 <= level <= 8192 or level & (level-1):
             raise Unsupported(f"Unsupported resolution: {level}")
+        if native:
+            description = raster_description(name, description, path.name, level)
         cell_size = level * TILE
         index = base + fields[10] - 1
         end = base + fields[12]
@@ -264,4 +284,5 @@ def files_for(path):
     if not paths or any(not p.is_file() or p.suffix.lower() != ".at5" for p in paths):
         raise ValueError("No AT5 files")
     return paths
+
 

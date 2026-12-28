@@ -12,6 +12,7 @@ Experimental implementations on the development branch; not yet included in a pu
 
 ### Added and improved
 
+- Fixed native Viewer/Validator reading IMC raster output whose original embedded filename differs from the chart-prefixed copied filename.
 - Default to the native Python engine and validator; show IMC or SeaBathy settings only for the selected engine, with consistent dialogs. Open existing AT5 charts directly from the builder UI.
 - Added a country/region menu using full country names. Selecting a country switches to its first map source in the existing list, retaining direct map selection and startup restoration.
 - Experimental AT5 conversion using SeaBathy, retaining the existing IMC conversion path.
@@ -25,7 +26,7 @@ Experimental implementations on the development branch; not yet included in a pu
 
 ### Limitations and pre-release checks
 
-- IMC remains the default converter. Device compatibility of SeaBathy and native AT5 output is still being verified.
+- Native Python is the default converter. Device compatibility of SeaBathy and native AT5 output is still being verified.
 - Viewer/Validator checks supported raster structures and imagery; it does not guarantee device-specific rendering, Genesis Live overlays or navigational safety.
 - The licensing independence of the native engine requires review before official release.
 - See [AT5_NATIVE.md](./AT5_NATIVE.md) and [AT5_VALIDATION.md](./AT5_VALIDATION.md) for details.
@@ -136,3 +137,4 @@ Experimental implementations on the development branch; not yet included in a pu
 ---
 
 Record future changes under Unreleased and, at release time, finalize the version and date in both languages. Add the newest public release at the top of the release list, immediately below Unreleased.
+
