@@ -9,7 +9,7 @@ from tempfile import NamedTemporaryFile
 
 from PIL import Image
 from map_raster_source import TILE_SIZE, inverse_world_pixel
-from at5_output import copy_outputs, validate_chart_name
+from at5_output import copy_outputs, validate_chart_name, prefixed_raster_name
 
 
 def make_mbtiles(path, source_folder, metadata, name):
@@ -73,7 +73,7 @@ def validate_project_name(name):
 
 
 def convert(exe, mbtiles, out, name, zoom, finest=1, coarsest=8192, *, runner=None):
-    """公開CLIを使い、AT5内部名とファイル名を変更せず保持する。"""
+    """公開CLIで生成・検証し、外部ファイル名だけIMC形式に揃える。"""
     validate_project_name(name)
     out.mkdir(exist_ok=False, parents=True)
     runner = runner or subprocess.run
@@ -102,6 +102,15 @@ def convert(exe, mbtiles, out, name, zoom, finest=1, coarsest=8192, *, runner=No
             raise RuntimeError(f"Invalid AT5 split sequence: {level}")
     for file in files:
         runner([str(exe), "verify", str(file)], cwd=exe.parent, check=True)
+    # SeaBathy内部の地図名・整合性情報は変更しない。
+    # 実機用の外部ファイル名を従来のIMCと同じ形式に揃える。
+    renamed = []
+    for file in files:
+        target = file.with_name(prefixed_raster_name(file.name, name))
+        if target.exists():
+            raise FileExistsError(target)
+        file.rename(target)
+        renamed.append(target)
     print(f"SeaBathy: {len(files)} structurally verified AT5 files")
-    return files
+    return sorted(renamed)
 

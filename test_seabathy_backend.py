@@ -61,13 +61,32 @@ class SeaBathyTests(unittest.TestCase):
         files = convert(exe, self.mbtiles, out, "TestSB", ZOOM, runner=runner)
         self.assertIn("--project", calls[0])
         self.assertIn("--zoom", calls[0])
-        self.assertEqual(calls[1], [str(exe),"verify",str(files[0])])
+        self.assertEqual(calls[1], [str(exe),"verify",str(out / "_3DTexture_TestSB_1.at5")])
+        self.assertEqual(files[0].name, "TestSB_3DTexture_1.at5")
         dest = self.root / "dest"
         dest.mkdir()
         copy_outputs(files, dest, "TestSB")
         self.assertEqual((dest / files[0].name).read_bytes(), b"mock")
         with self.assertRaises(RuntimeError):
             copy_outputs(files, dest, "TestSB")
+
+    def test_prefixed_copy_multiple_maps(self):
+        dest = self.root / "flat"
+        dest.mkdir()
+        for name in ("TestA", "TestB"):
+            src = self.root / f"_3DTexture_{name}_1_0.at5"
+            src.write_bytes(name.encode())
+            copy_outputs([src], dest, name)
+            self.assertEqual((dest / f"{name}_3DTexture_1_0.at5").read_bytes(), name.encode())
+        with self.assertRaises(RuntimeError):
+            copy_outputs([src], dest, "TestB")
+        old = dest / "_3DTexture_TestC_1.at5"
+        old.write_bytes(b"old")
+        src = self.root / "TestC_3DTexture_1.at5"
+        src.write_bytes(b"new")
+        with self.assertRaises(RuntimeError):
+            copy_outputs([src], dest, "TestC")
+        self.assertEqual(old.read_bytes(), b"old")
 
     def test_failed_verify(self):
         out = self.root / "at5"
@@ -84,7 +103,7 @@ class SeaBathyTests(unittest.TestCase):
         with patch("build_at5_map.run"), patch("build_at5_map.find_raster_template") as imc, patch("build_at5_map.make_keyhole_pgws") as pgw, patch("seabathy_backend.convert") as cv:
             def conversion(exe, mbtiles, out, *args):
                 out.mkdir()
-                p = out / "_3DTexture_TestSB_1.at5"
+                p = out / "TestSB_3DTexture_1.at5"
                 p.write_bytes(b"mock")
                 return [p]
             cv.side_effect = conversion
@@ -155,7 +174,7 @@ class SeaBathyTests(unittest.TestCase):
             reference = Path(os.environ["AT5_REFERENCE_DIR"])
             reference.mkdir(parents=True,exist_ok=True)
             for p in files:
-                if p.name in ("_3DTexture_TestSB_1.at5","_3DTexture_TestSB_8192.at5"):
+                if p.name in ("TestSB_3DTexture_1.at5","TestSB_3DTexture_8192.at5"):
                     shutil.copy2(p,reference/p.name)
             (reference/"source-metadata.json").write_text(
                 __import__("json").dumps(self.plan,indent=2),encoding="utf-8")

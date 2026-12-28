@@ -182,7 +182,7 @@ def export_at5(stage, destination, chart, *, split_bytes=MAX_PART_BYTES, date_te
                     part_size+=block[3]+16
                 for n,blocks in enumerate(parts):
                     suffix=f"_{n}" if len(parts)>1 else ""
-                    filename=f"_3DTexture_{chart}_{level}{suffix}.at5"
+                    filename=f"{chart}_3DTexture_{level}{suffix}.at5"
                     write_part(work/filename,chart,level,blocks,db,top,date_text)
                     if (work/filename).stat().st_size>split_bytes:
                         raise ValueError("File exceeds split limit")

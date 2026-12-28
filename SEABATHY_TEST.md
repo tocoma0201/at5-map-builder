@@ -4,6 +4,8 @@ This branch adds an optional external raster AT5 converter. IMC remains the defa
 SeaBathy is installed separately; no SeaBathy binaries or GPL source are bundled.
 現行のIMCは既定のままです。SeaBathyの本体は別途導入してください。
 
+SeaBathy・内製Pythonの出力ファイル名もIMCと同じ `<地図名>_3DTexture_<解像度>[_分割番号].at5` に統一します。SeaBathyのAT5内部は変更しません。異なる地図名のセットを同一フォルダーに置けますが、同一地図名の異なる変換エンジンの結果は混在させないでください。実機での認識は未検証です。
+
 ## Windows test / Windowsでの試験
 
 1. Download and extract [AT5 Chart Maker v1.5.0](https://github.com/SeaBathy/AT5-Chart-Maker/releases/tag/v1.5.0). Keep the whole extracted directory.

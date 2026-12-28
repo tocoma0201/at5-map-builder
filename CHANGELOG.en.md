@@ -14,6 +14,7 @@ Experimental implementations on the development branch; not yet included in a pu
 
 - Added a country/region menu using full country names. Selecting a country switches to its first map source in the existing list, retaining direct map selection and startup restoration.
 - Experimental AT5 conversion using SeaBathy, retaining the existing IMC conversion path.
+- Standardized SeaBathy and native Python AT5 output filenames to the existing IMC chart-name-first convention; device-test output checks for naming collisions.
 - Device-test tools to generate comparable IMC and SeaBathy AT5 maps from the same source imagery.
 - AT5 Map Viewer: reads generated AT5 files and displays the decoded maps in a browser by resolution level.
 - AT5 Validator: automatically checks structure, required resolutions, area coverage and sampled source imagery after conversion and before copying; failed validation prevents copying.

@@ -27,6 +27,7 @@ def main():
     out = a.out.resolve()
     out.mkdir(parents=True, exist_ok=False)
     rows = []
+    used_names = {"IMC": set(), "SB": set()}
     for engine in ("IMC", "SB"):
         (out / engine).mkdir()
     with tempfile.TemporaryDirectory(prefix="at5-pairs-") as temp:
@@ -87,10 +88,16 @@ def main():
                     files = sorted(dest.glob("*.at5"))
                     if not files or any(not f.stat().st_size for f in files):
                         raise ValueError("No or empty AT5")
+                    # 地図セットを同一フォルダーに集約できることを確認する。
+                    names = {f.name.casefold() for f in files}
+                    if (len(names) != len(files) or names & used_names[engine]
+                            or any(not f.name.startswith(f"{name}_3DTexture_") for f in files)):
+                        raise ValueError("AT5 names cannot be combined without collision")
                     write_source_notice(dest, name, {**metadata, "conversion_backend": engine})
                     row[engine] = {"status": "PASS", "files": [
                         {"name": f.name, "bytes": f.stat().st_size, "sha256": sha(f.read_bytes())}
                         for f in files]}
+                    used_names[engine].update(names)
                 except Exception as exc:
                     shutil.rmtree(dest, ignore_errors=True)
                     row[engine] = {"status": "FAIL", "error": str(exc)}

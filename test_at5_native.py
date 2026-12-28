@@ -52,6 +52,7 @@ class NativeTests(unittest.TestCase):
         from at5_validator import validate
         convert(self.plan,self.root,self.output,1,8192)
         files=export_at5(self.output,self.root/"at5","NativeTest")
+        self.assertTrue(all(p.name.startswith("NativeTest_3DTexture_") for p in files))
         report=validate(files,"native",self.plan,self.root,1,8192)
         self.assertEqual(len(report["levels"]),14)
         self.assertLess(report["image_comparison"]["mean_rgb_absolute_error"],10)

@@ -120,8 +120,17 @@ def read_index(path, exe):
             if base-r.tell()!=22*4:
                 raise Unsupported("Unsupported atlas raster metadata")
             fields=fields+r.unpack("22I")
-            if name != path.name or not description.startswith("M="):
+            if not description.startswith("M="):
                 raise ValueError("Atlas filename/description mismatch")
+            if name != path.name:
+                # SeaBathy内部名は保持し、実機用のIMC形式への正規化だけを許す。
+                from at5_output import prefixed_raster_name
+                try:
+                    normalized = prefixed_raster_name(name, description[2:])
+                except ValueError:
+                    normalized = None
+                if normalized != path.name:
+                    raise ValueError("Atlas filename/description mismatch")
             if (fields[12]+195 != size-base or fields[31]!=fields[12]+189
                     or fields[32]!=1 or fields[33]!=fields[12]+190 or fields[34]!=5):
                 raise Unsupported("Unsupported raster footer")

@@ -10,17 +10,34 @@ def validate_chart_name(chart):
     return chart
 
 
+def prefixed_raster_name(filename, name):
+    """SeaBathyの旧名をIMCと同じ地図名先頭の形式へ正規化する。"""
+    validate_chart_name(name)
+    pattern = re.escape(name) + r"_3DTexture_(\d+(?:_\d+)?\.at5)"
+    legacy = r"_3DTexture_" + re.escape(name) + r"_(\d+(?:_\d+)?\.at5)"
+    match = re.fullmatch(pattern, filename) or re.fullmatch(legacy, filename)
+    if not match:
+        raise ValueError(f"Unexpected AT5 raster name: {filename}")
+    return f"{name}_3DTexture_{match[1]}"
+
+
 def copy_outputs(files, destination, name):
-    """検証済みのAT5を改名せずコピーし、失敗時は今回の出力だけを削除する。"""
+    """IMCと同じ名前で排他的にコピーし、失敗時は今回の出力だけを削除する。"""
     files = list(files)
-    if list(destination.glob(f"_3DTexture_{name}_*.at5")):
+    names = [prefixed_raster_name(p.name, name) for p in files]
+    if len(set(n.casefold() for n in names)) != len(names):
+        raise RuntimeError("Duplicate AT5 raster names")
+    # Windowsのファイル名比較と旧命名の地図セットも考慮する。
+    prefixes = (f"{name}_3DTexture_".casefold(), f"_3DTexture_{name}_".casefold())
+    if any(p.name.casefold().startswith(prefixes) and p.suffix.casefold() == ".at5"
+           for p in destination.iterdir()):
         raise RuntimeError("AT5 chart name already exists. Choose a different name or manually remove the old chart.")
     if shutil.disk_usage(destination).free < sum(p.stat().st_size for p in files):
         raise OSError("Not enough space for AT5 output")
     copied = []
     try:
-        for file in files:
-            target = destination / file.name
+        for file, target_name in zip(files, names):
+            target = destination / target_name
             # 排他的に新規作成し、事前確認後に同名ファイルが作られても上書きしない。
             with target.open("xb") as stream:
                 copied.append(target)
