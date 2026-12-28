@@ -41,14 +41,46 @@ footer{padding:10px 18px}small{color:#c1d2dd}
 </style><header><h1>AT5 Map Viewer</h1><label>Resolution <select id="level"></select></label>
 <button id="minus">−</button><button id="plus">+</button><button id="fit">Fit</button><span id="info"></span></header>
 <main id="view"><img id="map" alt="Decoded AT5 raster (north up)"></main><footer><div id="coords">Move cursor over map</div>
-<small>AT5 raster overview, north up. Not for navigation. Device rendering not verified.</small></footer>
+<small>Scroll wheel: zoom / resolution. AT5 raster overview, north up. Not for navigation. Device rendering not verified.</small></footer>
 <script>const levels=DATA;const R=6356752.3142;
 const choice=document.querySelector('#level'),img=document.querySelector('#map'),view=document.querySelector('#view');
 let scale=1;for(const row of levels){const o=new Option(row.level+' m/px',row.level);choice.add(o)}
 function current(){return levels.find(r=>r.level==Number(choice.value))}
-function resize(){img.style.width=Math.round(current().width*scale)+'px'}
+function resize(){const r=current();img.style.width=Math.max(1,Math.round(r.width*scale))+'px';img.style.height=Math.max(1,Math.round(r.height*scale))+'px'}
 function fit(){scale=Math.min(1,view.clientWidth/current().width,view.clientHeight/current().height);resize()}
-function change(){const r=current();img.src=r.src;document.querySelector('#info').textContent=r.tiles+' tiles / '+r.width+' × '+r.height+' overview';fit()}
+function loadLevel(){const r=current();img.src=r.src;document.querySelector('#info').textContent=r.tiles+' tiles / '+r.width+' × '+r.height+' overview'}
+function change(){loadLevel();fit();view.scrollLeft=0;view.scrollTop=0}
+// ホイールで実AT5の解像度を切り替え、可能な範囲でカーソル下の投影座標を維持する。
+function wheelZoom(e){
+    if(e.ctrlKey || !e.deltaY)return;
+    e.preventDefault();
+    const old=current(),b=img.getBoundingClientRect();
+    const [w,s,E,n]=old.bounds;
+    const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
+    const x=w+clamp((e.clientX-b.left)/b.width,0,1)*(E-w);
+    const y=n-clamp((e.clientY-b.top)/b.height,0,1)*(n-s);
+    const direction=e.deltaY<0?-1:1;
+    const next=clamp(choice.selectedIndex+direction,0,levels.length-1);
+    if(next===choice.selectedIndex){
+        // 最細・最粗、または単一解像度では同じ画像を拡大縮小する。
+        scale=clamp(scale*(direction<0?1.5:1/1.5),.05,8);
+    }else{
+        choice.selectedIndex=next;
+        const r=current();
+        // 表示幅ではなく投影座標当たりの表示倍率でズームを引き継ぐ。
+        const factor=old.level/r.level;
+        const nextWidth=b.width*factor*(r.bounds[2]-r.bounds[0])/(E-w);
+        scale=clamp(nextWidth/r.width,.05,8);
+        loadLevel();
+    }
+    resize();
+    const r=current(),a=img.getBoundingClientRect();
+    const u=clamp((x-r.bounds[0])/(r.bounds[2]-r.bounds[0]),0,1);
+    const v=clamp((r.bounds[3]-y)/(r.bounds[3]-r.bounds[1]),0,1);
+    view.scrollLeft+=a.left+u*a.width-e.clientX;
+    view.scrollTop+=a.top+v*a.height-e.clientY;
+}
+view.addEventListener('wheel',wheelZoom,{passive:false});
 choice.onchange=change;document.querySelector('#fit').onclick=fit;document.querySelector('#plus').onclick=()=>{scale=Math.min(8,scale*1.5);resize()};document.querySelector('#minus').onclick=()=>{scale=Math.max(.05,scale/1.5);resize()};
 img.onmousemove=e=>{const b=img.getBoundingClientRect(),r=current(),[w,s,E,n]=r.bounds,x=w+(e.clientX-b.left)/b.width*(E-w),y=n-(e.clientY-b.top)/b.height*(n-s);document.querySelector('#coords').textContent='Lat '+(Math.atan(Math.sinh(y/R))*180/Math.PI).toFixed(6)+'°, Lon '+(x/R*180/Math.PI).toFixed(6)+'°'};
 change();</script></html>"""
