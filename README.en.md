@@ -2,7 +2,7 @@
 
 **[Changelog](./CHANGELOG.en.md)** | [日本語の変更履歴](./CHANGELOG.md)
 
-This Windows tool downloads map tiles and uses the experimental native Python engine (default), Insight Map Creator (IMC), or SeaBathy to build AT5 raster maps for compatible Lowrance devices. Select an area in the browser-based map interface, configure the output, and run the generated PowerShell command. Even if you do not normally use Python or command-line tools, you can follow the setup instructions below.
+This Windows tool downloads map tiles and uses the experimental native Python engine (default) to build AT5 raster maps for compatible Lowrance devices. Insight Map Creator (IMC) and SeaBathy are available as optional conversion engines. Select an area in the browser-based map interface, configure the output, and run the generated PowerShell command. Even if you do not normally use Python or command-line tools, you can follow the setup instructions below.
 
 [日本語のREADMEはこちら](./README.md)
 
@@ -15,6 +15,8 @@ This Windows tool downloads map tiles and uses the experimental native Python en
 ## Getting started
 
 The following steps are the same for Japan, the United States, Canada, Australia, Argentina and Uruguay. Start with setup.
+
+**The default native Python engine does not require Insight Map Creator (IMC) or SeaBathy.** This tool handles conversion and validation itself. The native engine is experimental and has not yet been verified on the device; start with an empty output folder on your PC and check the result on your device. If you specifically want to try IMC or SeaBathy, see [Optional conversion engines](#optional-conversion-engines).
 
 1. [Requirements and setup](#requirements)
 2. [Launch and build a map](#launch-and-build-a-map)
@@ -50,9 +52,8 @@ On startup, the tool checks the published version (GitHub's `main/VERSION`) in t
 
 1. Windows 10 or 11.
 2. Python 3.9 or later for Windows, available via `py`, `python` or `python3`.
-3. Insight Map Creator (IMC) for Windows x64 (only when selecting IMC).
-4. Internet connection for retrieving map tiles.
-5. A microSD card if transferring maps to the fish finder.
+3. Internet connection for retrieving map tiles and initially installing dependencies.
+4. A microSD card if transferring maps to the fish finder.
 
 ## Setup
 
@@ -80,15 +81,13 @@ Open PowerShell in the extracted tool folder and run:
 
     powershell -ExecutionPolicy Bypass -File .\setup.ps1
 
-The script detects Python on Windows and installs Pillow, which is needed for map image processing. It uses whichever supported Python command is available.
+The script detects Python on Windows and runs `pip install --user -r requirements.txt` to install Pillow and other required libraries. Pillow is separate from Python itself, but you do not need to install it individually. The native conversion engine also uses Pillow. The script does not install IMC or SeaBathy.
 
-### 4. Prepare Insight Map Creator
-
-This step is only required for IMC. IMC is not included in this repository. Obtain it from the distribution source, extract the application ZIP, and **keep the Sample ZIP unextracted near the IMC application (recommended).** The tool reads the Raster Mode configuration automatically. If the Sample ZIP has already been extracted, keep the IMC_Sample folder in a detectable location.
-
-See the [English IMC installation guide](./IMC_INSTALL.en.md) for download links, extraction and configuration instructions.
+**This completes the standard setup.** Continue to [Launch and build a map](#launch-and-build-a-map).
 
 ## Troubleshooting setup
+
+If the native engine reports `Pillow DDS BC1 encoder unavailable; upgrade Pillow` in an existing Python environment, upgrade Pillow in the Python installation used by setup. See [AT5_NATIVE.md](./AT5_NATIVE.md) for the native engine's tested environment.
 
 If installation is difficult, you can share the repository URL (https://github.com/tocoma0201/at5-map-builder) with an AI assistant for help. Before sharing screenshots or logs, check that they do not reveal usernames or personal folder names.
 
@@ -97,13 +96,13 @@ If installation is difficult, you can share the repository URL (https://github.c
 1. Double-click `Start_AT5_Map_Builder.bat`. The area selection interface opens in your browser.
 2. Drag the map to pan. Turn on **Select area** and drag to select the area to build.
 3. Alternatively, enter four decimal-degree values in **Area (south, west, north, east)** and press Enter. Either method updates the selected map rectangle and PowerShell command. Choose DDM or DMS in the center-coordinate display to match your fish finder; expand the corner coordinates if needed.
-4. Select the background map and output zoom. Review the estimated size (actual output may differ). Enter a unique alphanumeric name in **Map name shown on the fish finder / AT5 filename prefix (optional)**, for example `TestUSGS16`. It is used as the AT5 filename prefix and Atlas Description.
-5. Native Python is the default. If using IMC, select IMC in the conversion engine menu to open **Set IMC location**. In File Explorer, right-click `InsightMapCreator.exe`, choose **Copy as path**, paste it into the field and save, or use **Browse...**. You do not need to select a Raster Mode configuration file. If the Sample settings cannot be found, see the [IMC installation guide](./IMC_INSTALL.en.md) and check that the Sample ZIP or extracted IMC_Sample folder is near the IMC application.
+4. Select the background map and output zoom. Review the estimated size (actual output may differ). Enter a unique alphanumeric name in **Chart name / AT5 filename prefix (required)**, for example `TestUSGS16`. It is used as the AT5 filename prefix and Atlas Description.
+5. Leave **Conversion engine** set to **Native Python (experimental)**, the default. No IMC or SeaBathy configuration is needed.
 6. Enter the output folder. The generated PowerShell command at the bottom may be edited if needed. Select **Run in PowerShell** to build the map in a separate window, where progress and details are displayed.
 
-Native Python and SeaBathy require a chart name (up to 24 ASCII letters, digits or hyphens, including a letter). Only the selected external engine shows its settings. After conversion, all engines use the native validator by default. Choose **Open existing AT5 (AT5 Map Viewer)** to view generated charts. See [AT5_VALIDATION.md](./AT5_VALIDATION.md). The native engine and viewer have not yet been verified on the device.
+Native Python requires a chart name (1–24 ASCII letters, digits or hyphens, including at least one letter). After conversion, all engines use the native validator by default. Choose **Open existing AT5 (AT5 Map Viewer)** to view generated charts. See [AT5_VALIDATION.md](./AT5_VALIDATION.md). The native engine and viewer have not yet been verified on the device.
 
-The IMC location, area, output folder and other settings are saved on this PC and restored on the next launch. If the IMC path is incorrect or the application has moved, open **IMC settings** to register the correct executable. Raster Mode settings are read from the nearby Sample ZIP or extracted Sample folder; the tool does not search the entire PC.
+The area, output folder, selected conversion engine and other settings are saved on this PC and restored on the next launch.
 
 The output zoom is ZL15–17, except USGS aerial imagery which is limited to ZL16. Coverage depends on the source. GSI lake contours cover only surveyed lakes; tiles outside that coverage are transparent. Give each map set a different name so the fish finder can distinguish them.
 
@@ -114,6 +113,31 @@ The selected output folder receives the generated AT5 files and a `<map-name>_SO
 To save directly to an SD card, choose the `ShadedRelief` folder at the root of the card used by the fish finder as the output folder. Existing AT5 files with the same names will be replaced. Use different map names for different regions on the same card and keep the source-notice file with the AT5 files.
 
 On the fish finder, select the map name specified during the build from **Chart source**. Menu names and operations vary by model. See the [English Elite Ti2 display guide](./TI2_DISPLAY_GUIDE.en.md) for display settings and troubleshooting.
+
+## Optional conversion engines
+
+Normally, use the native Python engine. Expand the relevant instructions only if you want to convert using IMC or SeaBathy, for example to compare outputs or check compatibility. There is no need to install both. All engines use the built-in validator by default. The built-in AT5 Map Viewer is also available; neither tool requires another external engine.
+
+<details>
+<summary>Using Insight Map Creator (IMC)</summary>
+
+1. Obtain the Windows x64 version from its distributor and extract the application ZIP as described in the [English IMC installation guide](./IMC_INSTALL.en.md). IMC is not bundled with this repository.
+2. **Keep the Sample ZIP unextracted near the application (recommended).** If already extracted, keep the IMC_Sample folder near the application.
+3. Select IMC under **Conversion engine**, open **IMC settings**, and use **Browse...** to select `InsightMapCreator.exe`, or paste its path from File Explorer and save.
+4. The Raster Mode configuration is read automatically from the nearby Sample. No need to select a separate configuration file. If the application is moved, register its new path.
+
+</details>
+
+<details>
+<summary>Using SeaBathy (experimental)</summary>
+
+1. Download and extract [AT5 Chart Maker v1.5.0](https://github.com/SeaBathy/AT5-Chart-Maker/releases/tag/v1.5.0), keeping the entire directory. SeaBathy is not bundled with this repository. IMC is not required.
+2. Select **SeaBathy (experimental)** under **Conversion engine**, open **SeaBathy settings**, select `program\sat2at5.exe` in the extracted directory and save.
+3. Enter a chart name of 1–24 ASCII letters, digits or hyphens, including at least one letter. Device compatibility has not yet been verified, so build a small area into an empty PC folder first and inspect the output on your device.
+
+See the [SeaBathy test guide (English and Japanese)](./SEABATHY_TEST.md) for details.
+
+</details>
 
 ## Screenshots
 

@@ -2,7 +2,7 @@
 
 **[変更履歴（CHANGELOG）](./CHANGELOG.md)** | [English changelog](./CHANGELOG.en.md)
 
-地図タイルから地図画像を取得し、内製Pythonエンジン（実験的、既定）またはInsight Map Creator（IMC）・SeaBathyでLowrance機器向けのAT5ラスター地図を作成するWindows用ツールです。地図範囲はブラウザー画面で選べます。Pythonやコマンドを普段使わない方も、手順に沿ってセットアップできます。
+地図タイルから地図画像を取得し、内製Pythonエンジン（実験的、既定）でLowrance機器向けのAT5ラスター地図を作成するWindows用ツールです。Insight Map Creator（IMC）とSeaBathyも任意の変換エンジンとして利用できます。地図範囲はブラウザー画面で選べます。Pythonやコマンドを普段使わない方も、手順に沿ってセットアップできます。
 
 English documentation: [README.en.md](./README.en.md)
 
@@ -15,6 +15,8 @@ English documentation: [README.en.md](./README.en.md)
 ## 初めて使う方へ
 
 以下の手順は日本・米国・カナダ・オーストラリア・アルゼンチン・ウルグアイで共通です。まずセットアップから始めてください。
+
+**既定の内製Pythonエンジンを使う場合、Insight Map Creator（IMC）もSeaBathyもインストール不要です。** 変換と検証は本ツールで行います。内製エンジンは実験的で実機互換性は未確認のため、最初はPC内の空フォルダーに出力し、機器上でも確認してください。従来のIMCやSeaBathyを試したい場合だけ、[任意の変換エンジン](#任意の変換エンジン)を参照してください。
 
 1. [必要なもの・セットアップ](#必要なもの)
 2. [起動と地図作成](#起動と地図作成)
@@ -49,9 +51,8 @@ English documentation: [README.en.md](./README.en.md)
 
 1. Windows 10/11
 2. Python 3.9以降 for Windows（py、python、python3 のいずれかで起動できること）
-3. Insight Map Creator（IMC）Windows x64版（IMCを選択するときのみ）
-4. 地図タイル取得時のインターネット接続
-5. microSDカード（魚探へデータを移す場合）
+3. 地図タイル取得時と依存ライブラリーの初回インストール時のインターネット接続
+4. microSDカード（魚探へデータを移す場合）
 
 ## セットアップ
 
@@ -79,13 +80,13 @@ Pythonをインストールした直後は、開いているPowerShellやエク�
 
     powershell -ExecutionPolicy Bypass -File .\setup.ps1
 
-このスクリプトはWindows上で利用可能なPythonを自動検出し、地図画像処理に必要なPillowを設定します。既存の環境に応じて py、python、python3 を使い分けます。
+このスクリプトはWindows上で利用可能なPythonを自動検出し、`pip install --user -r requirements.txt` でPillowなど必要なライブラリーをインストールします。PillowはPython本体とは別のライブラリーですが、個別にインストールする必要はありません。内製変換エンジンもPillowを使用します。IMC・SeaBathyはインストールしません。
 
-### 4. Insight Map Creatorを用意
-
-IMCを選択する場合のみ以下の準備が必要です。IMCはこのリポジトリに同梱していません。配布元から取得し、READMEの案内に沿って展開してください。IMC本体ZIPを展開し、**Sample ZIPは展開せず、IMC本体の近くに残すことを推奨します。** ツールがRaster Mode設定を自動で読み取ります。すでにSample ZIPを展開した場合は、検出できる場所にIMC_Sampleフォルダーを残してください。詳しくは [IMC_INSTALL.md](./IMC_INSTALL.md) を参照してください。
+**これで通常のセットアップは完了です。** [起動と地図作成](#起動と地図作成)へ進んでください。
 
 ## 困ったとき
+
+既存のPython環境で内製エンジンが `Pillow DDS BC1 encoder unavailable; upgrade Pillow` と表示する場合は、セットアップで使用したPythonのPillowを更新してください。内製エンジンの試験環境などは [AT5_NATIVE.md](./AT5_NATIVE.md) を参照してください。
 
 インストールで困った場合は、このREADMEのURL（https://github.com/tocoma0201/at5-map-builder）をAIサービスに伝えて相談する方法もあります。エラー画面やログを共有する場合は、ユーザー名や個人のフォルダー名などが含まれていないか確認してください。
 
@@ -95,12 +96,12 @@ IMCを選択する場合のみ以下の準備が必要です。IMCはこのリ�
 2. 地図をドラッグして移動します。「範囲選択」をONにしてドラッグすると、作成範囲を指定できます。
 3. 地図をドラッグして範囲を選ぶか、「範囲（南, 西, 北, 東）」欄へ4つの数値を入力してEnterを押します。どちらで指定しても、最後に設定した範囲が地図とPowerShellコマンドに反映されます。
 4. 「魚探で選ぶ地図名／AT5先頭文字」に、他の地図セットと重ならない英数字名を入力します（例：KanagawaNanbu）。この名前はAT5ファイル名とAtlas Descriptionに設定されます。
-5. 既定は内製Pythonです。IMCを使う場合のみ変換エンジンでIMCを選び、「IMCの場所を設定」を開きます。InsightMapCreator.exeをエクスプローラーで右クリックして「パスのコピー」を選び、入力欄へ貼り付けて保存します。Raster Mode設定ファイルを選ぶ必要はありません。Sampleの設定が見つからない場合は、[IMC導入手順](./IMC_INSTALL.md)に従い、Sample ZIPまたは展開済みのIMC_SampleフォルダーがIMC本体の近くにあるか確認してください。
+5. 「変換エンジン」は既定の「内製Python（実験的）」のまま使用できます。IMC・SeaBathyの設定は不要です。
 6. 出力先フォルダーを入力します。画面下部に生成されたPowerShellコマンドは、必要に応じて編集できます。「PowerShellで実行」を押すと別ウィンドウで地図を作成します。進行状況と詳細はPowerShell側で確認できます。
 
-内製PythonおよびSeaBathyの地図名（AT5先頭文字）は英字を含む半角24文字以内で必須です。SeaBathyを選択した場合だけ「SeaBathy設定」でsat2at5.exeを登録します。変換後の検証は全エンジンで既定の内製Validatorが行い、外部EXEは不要です。「既存AT5を開く（AT5 Map Viewer）」から生成済みAT5を表示できます。詳細は [AT5_VALIDATION.md](./AT5_VALIDATION.md) を参照してください。内製エンジンとViewerの実機互換性は未確認です。
+内製Pythonでは地図名（AT5先頭文字）が必須です（英字を1文字以上含む半角英数字・ハイフン、1～24文字）。変換後の検証は全エンジンで既定の内製Validatorが行い、外部EXEは不要です。「既存AT5を開く（AT5 Map Viewer）」から生成済みAT5を表示できます。詳細は [AT5_VALIDATION.md](./AT5_VALIDATION.md) を参照してください。内製エンジンとViewerの実機互換性は未確認です。
 
-IMC・SeaBathyの場所、範囲、出力先、選択した変換エンジンなどはこのPCのアプリ設定として保存され、次回から再入力は不要です。パスを間違えた場合やIMCの展開先を変えた場合は、画面の「IMC設定」から正しいInsightMapCreator.exeの場所を再登録してください。Raster Mode設定は同じフォルダーにあるSample ZIPから取得し、PC全体の自動検索は行いません。
+範囲、出力先、選択した変換エンジンなどはこのPCのアプリ設定として保存され、次回から再入力は不要です。
 
 出力ズームはZL15～17です。USGS航空写真はZL16までです。背景地図や湖沼図の提供範囲は地図提供元によって異なります。湖沼図（等深線）は日本とマニトバ州の調査済み湖沼のみが対象です。地図セットを複数作る場合は、魚探で区別できるよう、それぞれ異なる地図名を指定してください。
 
@@ -109,6 +110,31 @@ IMC・SeaBathyの場所、範囲、出力先、選択した変換エンジンな
 指定した出力先には、ビルドで生成したAT5と、その地図の出典・利用上の注意を記録した `<地図名>_SOURCE_NOTICES.txt` がコピーされます。地図名を指定しない場合は、背景地図・ズーム・範囲を含むファイル名になります。SDカードへコピーする場合は、魚探で使うカードの ShadedRelief フォルダーを出力先に指定します。既存の同名AT5は置き換わります。別地域の地図を同じカードへ入れる場合は、地図名をそれぞれ異なる値にしてください。出典記録もAT5と一緒に保管してください。
 
 魚探ではChart source一覧から、作成時に指定した地図名を選びます。メニュー名や操作方法は機種により異なります。Ti2での表示設定手順は [TI2_DISPLAY_GUIDE.md](./TI2_DISPLAY_GUIDE.md) を参照してください。
+
+## 任意の変換エンジン
+
+通常は内製Pythonエンジンを使います。以下は従来方式との比較や互換性確認など、IMCまたはSeaBathyで変換したい方のみ参照してください。両方を導入する必要はありません。変換後の検証にはどのエンジンでも既定の内製Validatorを用います。AT5 Map Viewerも内製機能であり、別の外部エンジンは不要です。
+
+<details>
+<summary>Insight Map Creator（IMC）を使用する場合</summary>
+
+1. Windows x64版のIMCを配布元から取得し、[IMC導入手順](./IMC_INSTALL.md)に従って本体ZIPを展開します。IMCは本リポジトリに同梱していません。
+2. **Sample ZIPは展開せず、IMC本体の近くに残すことを推奨します。** すでに展開済みなら、IMC_Sampleフォルダーを本体の近くに残してください。
+3. ツールの「変換エンジン」でIMCを選び、「IMC設定」を開きます。「参照…」から `InsightMapCreator.exe` を選択するか、エクスプローラーでコピーしたパスを貼り付けて保存します。
+4. Raster Mode設定は付属Sampleから自動取得されます。個別に設定ファイルを選ぶ必要はありません。本体を移動した場合はパスを再登録してください。
+
+</details>
+
+<details>
+<summary>SeaBathy（実験的）を使用する場合</summary>
+
+1. [AT5 Chart Maker v1.5.0](https://github.com/SeaBathy/AT5-Chart-Maker/releases/tag/v1.5.0) を取得し、フォルダー全体を展開します。本体は本リポジトリに同梱していません。IMCは不要です。
+2. ツールの「変換エンジン」で「SeaBathy（実験的）」を選び、「SeaBathy設定」を開きます。展開したフォルダーの `program\sat2at5.exe` を指定して保存します。
+3. 英字を1文字以上含む半角英数字・ハイフン1～24文字の地図名を指定します。実機互換性は未確認のため、最初は小さな範囲をPC内の空フォルダーに出力し、機器上で確認してください。
+
+詳細は [SeaBathy試験手順（日本語・英語）](./SEABATHY_TEST.md) を参照してください。
+
+</details>
 
 ## 画面イメージ
 

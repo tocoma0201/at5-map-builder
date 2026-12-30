@@ -56,4 +56,5 @@ if ($LASTEXITCODE -ne 0) {
 
 Write-Host ""
 Write-Host "Setup complete. Start the tool with Start_AT5_Map_Builder.bat."
-Write-Host "Insight Map Creator must be installed separately; see IMC_INSTALL.md."
+Write-Host "The default native Python engine does not require IMC or SeaBathy."
+Write-Host "Optional engines: see IMC_INSTALL.md or SEABATHY_TEST.md only if you want to use them."
