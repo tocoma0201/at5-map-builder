@@ -147,3 +147,30 @@ if(process.env.AT5_VIEWER_HTML){
         assert.deepEqual(v.rect(),before);
     });
 }
+
+test('タッチのピンチとドラッグで解像度・座標を操作し、指を離してもジャンプしない',()=>{
+    const v=viewer(rows);
+    v.click('minus');v.click('minus');
+    const event=(id,x,y)=>({pointerId:id,pointerType:'touch',button:0,clientX:x,clientY:y});
+    v.listeners.pointerdown(event(1,365,300));
+    v.listeners.pointerdown(event(2,435,300));
+    v.listeners.pointermove(event(1,315,300));
+    v.listeners.pointermove(event(2,485,300));
+    assert.ok(v.choice.selectedIndex<2,'pinch out must select finer resolution');
+    v.listeners.pointerup(event(2,485,300));
+    const before=v.rect();
+    v.listeners.pointermove(event(1,315,300));
+    assert.deepEqual(v.rect(),before,'lifting one finger must not jump');
+    v.listeners.pointermove(event(1,310,295));
+    assert.notDeepEqual(v.rect(),before,'remaining finger pans');
+    v.listeners.pointercancel(event(1,310,295));
+    const stopped=v.rect();
+    v.listeners.pointermove(event(1,280,260));
+    assert.deepEqual(v.rect(),stopped,'cancel stops gesture');
+    v.listeners.pointerdown(event(3,355,300));v.listeners.pointerdown(event(4,445,300));
+    const prior=v.choice.selectedIndex;
+    v.listeners.pointermove(event(3,390,300));v.listeners.pointermove(event(4,410,300));
+    assert.ok(v.choice.selectedIndex>prior,'pinch in selects coarser');
+    v.listeners.pointerup(event(3,390,300));v.listeners.pointerup(event(4,410,300));
+    assert.equal(viewer(rows,v.location.hash).choice.value,v.choice.value);
+});

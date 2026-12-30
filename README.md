@@ -10,7 +10,7 @@ English documentation: [README.en.md](./README.en.md)
 >
 > 他機種で表示を確認できた方は、機種名・ソフトウェアバージョン・表示結果を[Facebookユーザーコミュニティ](https://www.facebook.com/groups/4632475730403699/)または[GitHub Discussions](https://github.com/tocoma0201/at5-map-builder/discussions)でお知らせください。
 
-> **対応環境：Windows 10/11のみ。** GUIおよびPowerShell起動はWindows向けです。
+> **対応環境：Windows 10/11のみ。** GUIおよびPowerShell起動はWindows向けです。スマホサイズのブラウザー表示にも対応しましたが、Android/iOSアプリ化は未実装です。[スマホ表示対応と確認手順](MOBILE_LAYOUT.md)
 
 ## 初めて使う方へ
 

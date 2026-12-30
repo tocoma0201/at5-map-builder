@@ -10,7 +10,7 @@ This Windows tool downloads map tiles and uses the experimental native Python en
 
 > If you have verified another model, please share the model name, software version and display results in the [Facebook user community](https://www.facebook.com/groups/4632475730403699/) or [GitHub Discussions](https://github.com/tocoma0201/at5-map-builder/discussions).
 
-> **Operating system:** Windows 10/11 only. The browser-based launcher and PowerShell workflow target Windows.
+> **Operating system:** Windows 10/11 only. The browser-based launcher and PowerShell workflow target Windows. The responsive phone layout is available, but native Android/iOS apps are not implemented. See [Phone layout and testing](MOBILE_LAYOUT.md).
 
 ## Getting started
 

@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import argparse
 from copy import deepcopy
+from collections import deque
 import ctypes
 import json
 import locale
@@ -118,13 +119,65 @@ textarea{height:62px;resize:vertical} button{cursor:pointer;background:#eef4f7} 
 dialog{border:1px solid #aab6bf;border-radius:8px;width:min(480px,calc(100vw - 32px));padding:18px;box-shadow:0 12px 32px #0003}dialog::backdrop{background:#0006}dialog h2{margin:0 0 8px;font-size:19px}dialog .actions{margin-top:12px}
 #status.error{background:#fde8e8;color:#8b2020;border:1px solid #dc9b9b}
 #status{white-space:pre-wrap;background:#f4f6f8;padding:9px;min-height:42px;margin-top:10px}
-@media(max-width:800px){main{display:flex;flex-direction:column}aside{border:0}#map{height:55vh;min-height:380px}}
+/* PC/iPadのスタイルを変更せず、電話サイズの表示だけを切り替える。 */
+.phone-only{display:none}
+.phone-help-row{display:contents}
+#map.phone-range-select{touch-action:none}
+@media (max-width:600px), (max-width:1100px) and (max-height:600px) and (orientation:landscape){
+ body{display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden}
+ header{padding:6px 10px;gap:6px;flex-wrap:wrap;flex-shrink:0;justify-content:space-between}
+ h1{font-size:15px;line-height:1.25;flex:1 1 160px;min-width:0;overflow-wrap:anywhere}
+ .header-tools{gap:6px;flex-wrap:wrap;min-width:0}
+ .header-tools label{display:none}.header-tools select{font-size:16px;min-height:44px}
+ .version,.version-notice{font-size:11px;white-space:normal}
+ main{position:relative;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);flex:1;min-height:0;overflow:hidden}
+ #map{grid-row:2;grid-column:1;height:100%;min-height:0;min-width:0;z-index:0}
+ #phoneMapTools{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 8px;grid-row:1;grid-column:1;background:#f4f6f8}
+ #phoneMapTools button{flex:1 1 0;width:auto;min-width:0;min-height:44px;font-size:14px;line-height:1.2}
+ #phoneRangeHint{flex-basis:100%;margin:0;font-size:12px;line-height:1.25}
+ aside,#phoneLogPanel{grid-column:1;grid-row:1 / span 2;background:white;z-index:2;min-height:0;min-width:0;border:0;overflow:auto;overscroll-behavior:contain;padding:12px}
+ aside{display:none}
+ body[data-phone-view="menu"] aside{display:block}
+ body[data-phone-view="log"] #phoneLogPanel{display:flex}
+ body[data-phone-view="menu"] #map,body[data-phone-view="menu"] #phoneMapTools,
+ body[data-phone-view="log"] #map,body[data-phone-view="log"] #phoneMapTools{visibility:hidden;pointer-events:none}
+ #phoneTabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:5px 8px calc(5px + env(safe-area-inset-bottom,0px));flex-shrink:0;background:#e7eef2;border-top:1px solid #b7c8d4}
+ #phoneTabs button{min-height:44px;width:100%;padding:6px;line-height:1.15;font-size:14px;color:#173c58}
+ #phoneTabs button[aria-pressed="true"]{background:#173c58;color:#fff;border-color:#173c58}
+ .phone-only{display:block}
+ .phone-help-row{display:flex;gap:6px;align-items:center}
+ .phone-help-row>label{flex:1;min-width:0}
+ .phone-help{display:inline-flex!important;align-items:center;justify-content:center;min-width:44px;min-height:44px;width:44px;flex-shrink:0;font-weight:700}
+ aside input:not([type=checkbox]),aside select,aside textarea,aside button,dialog input,dialog button{font-size:16px;min-height:44px}
+ input[type=checkbox]{width:22px;height:22px;margin:0 8px 0 0}
+ aside label:has(input[type=checkbox]){min-height:44px;display:flex;align-items:center}
+ aside summary{min-height:44px;padding-block:10px}
+ #coordinateReadout{overflow-wrap:anywhere}.coordinate-heading{flex-wrap:wrap}.coordinate-heading strong{flex:1 1 145px}
+ .coordinate-heading select{min-width:78px;font-size:16px}
+ .path-picker button{min-width:70px;white-space:normal}.actions{flex-wrap:wrap}.actions button{min-width:120px}
+ dialog{max-height:calc(100dvh - 24px);overflow:auto;overscroll-behavior:contain}
+ #phoneHelpDialog{margin:12px auto auto;line-height:1.5}
+ #phoneHelpText{white-space:pre-wrap;overflow-wrap:anywhere}
+ #phoneLogPanel{display:none;flex-direction:column;gap:9px}
+ #phoneLogPanel h2{margin:0;font-size:18px}
+ #phoneLogStatus{margin:0;white-space:pre-wrap;overflow-wrap:anywhere} #phoneLogStatus.log-error{color:#8b2020;background:#fde8e8;padding:6px}
+ #phoneLogText{flex:1;min-height:80px;margin:0;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;background:#f4f6f8;border:1px solid #ccd4da;border-radius:6px;padding:10px;font:13px/1.5 ui-monospace,monospace;user-select:text;-webkit-user-select:text}
+ #phoneCopyLog{min-height:44px}
+ #selectMode,#commandLabel,#command,#runPowerShell,#windowsOnlyNote,#backend{display:none}
+ #phoneEngine{padding:8px 10px;border:1px solid #ccd4da;border-radius:5px;background:#f4f6f8}
+ #phoneBuild{min-height:48px;margin-top:10px}
+ #phoneBoxError{margin:4px 0;color:#8b2020}
+ #status{overflow-wrap:anywhere}
+ .leaflet-control-zoom a{width:44px!important;height:44px!important;line-height:44px!important}
+ /* 著作権表示は隠さず、幅を制限して折り返す。 */
+ .leaflet-control-attribution{max-width:calc(100vw - 8px);white-space:normal;font-size:10px;line-height:1.25}
+}
 </style>
 </head>
 <body>
 <header><h1 data-i18n="title">Lowrance魚群探知機用 AT5地図作成ツール</h1><div class="header-tools"><label for="language" data-i18n="languageLabel">Language</label><select id="language" aria-label="Language"><option value="en">English</option><option value="ja">日本語</option></select><span class="version">v__TOOL_VERSION__</span><span id="versionNotice" class="version-notice" hidden></span></div></header>
 <main>
-<aside>
+<aside id="settingsPanel">
 __TEST_MODE_BANNER__
 <p class="note" data-i18n="mapInstructions">地図は通常ドラッグで移動できます。「範囲選択」をONにした間だけドラッグで範囲を囲めます。座標は「南 西 北 東」の順で入力します。最後に使った範囲は次回も保持されます。</p>
 <button id="selectMode" data-i18n="selectOff">範囲選択: OFF（ドラッグで地図移動）</button>
@@ -145,8 +198,8 @@ __MAP_OPTIONS__
 <button id="scanLocal" type="button" data-i18n="scanLocal">読み込み・プレビュー</button>
 <p class="note" id="localInfo" aria-live="polite"></p>
 </div>
-<label id="lakeContoursLabel" data-i18n-title="lakeContoursTip" title="オンにすると、国土地理院の湖沼図に収録されている湖の等深線が作成する地図に含まれます。湖沼図の等深線は背景地図に焼き込まれるため、魚探上で湖沼図の等深線だけを個別に表示・非表示にはできません。海や未調査の湖沼の等深線は含まれません。"><input id="lakeContours" type="checkbox"><span data-i18n="lakeContours">湖沼図（湖の等深線）を重ねる</span></label>
-<label for="mapZoom" data-i18n="zoomLabel">出力ズームレベル</label>
+<div class="phone-help-row"><label id="lakeContoursLabel" data-i18n-title="lakeContoursTip" title="オンにすると、国土地理院の湖沼図に収録されている湖の等深線が作成する地図に含まれます。湖沼図の等深線は背景地図に焼き込まれるため、魚探上で湖沼図の等深線だけを個別に表示・非表示にはできません。海や未調査の湖沼の等深線は含まれません。"><input id="lakeContours" type="checkbox"><span data-i18n="lakeContours">湖沼図（湖の等深線）を重ねる</span></label><button class="phone-only phone-help" type="button" data-phone-help="lakeContoursLabel" data-help-label="lakeContours" aria-haspopup="dialog">?</button></div>
+<div class="phone-help-row"><label for="mapZoom" data-i18n="zoomLabel">出力ズームレベル</label><button class="phone-only phone-help" type="button" data-phone-help="mapZoom" data-help-label="zoomLabel" aria-haspopup="dialog">?</button></div>
 <select id="mapZoom" data-i18n-title="zoomTip" title="ZLを1段上げると、地図の細かさ（地上解像度）は約2倍になります。同じ範囲で必要なタイル数・画像データ量は約4倍が目安です。完成容量は写真の内容や圧縮率で変わります。ブラウザーの表示倍率は変わりません。">
 <option value="15">ZL 15</option>
 <option value="16">ZL 16</option>
@@ -154,10 +207,11 @@ __MAP_OPTIONS__
 </select>
 <p class="note" id="mapAvailability" data-i18n="mapAvailability">湖沼図は国土地理院が公開する調査済み湖沼の範囲で利用できます。航空写真・湖沼図の取得範囲は地図上で確認してください。</p>
 </div>
-<label for="bbox" data-i18n="bboxLabel">範囲（南, 西, 北, 東）</label>
+<div class="phone-help-row"><label for="bbox" data-i18n="bboxLabel">範囲（南, 西, 北, 東）</label><button class="phone-only phone-help" type="button" data-phone-help="bbox" data-help-label="bboxLabel" aria-haspopup="dialog">?</button></div>
 <textarea id="bbox" spellcheck="false" placeholder="35.140, 139.130, 35.330, 139.590" data-i18n-title="bboxTip" title="南, 西, 北, 東の順に入力し、Enterで地図上の選択範囲へ反映します。"></textarea>
+<button id="phoneApplyBox" class="phone-only" type="button" data-i18n="phoneApplyBox">地図に反映</button><p id="phoneBoxError" class="phone-only note" role="alert" hidden></p>
 <div id="coordinateReadout" class="coordinate-readout note" aria-live="polite">
-<div class="coordinate-heading"><strong data-i18n="centerCoordinateLabel">魚探で確認する中心座標</strong><select id="coordinateFormat" aria-label="Coordinate format" data-i18n-title="coordinateFormatTip"><option value="DDM">DDM</option><option value="DMS">DMS</option></select></div>
+<div class="coordinate-heading"><strong data-i18n="centerCoordinateLabel">魚探で確認する中心座標</strong><select id="coordinateFormat" aria-label="Coordinate format" data-i18n-title="coordinateFormatTip"><option value="DDM">DDM</option><option value="DMS">DMS</option></select><button class="phone-only phone-help" type="button" data-phone-help="coordinateFormat" data-help-label="centerCoordinateLabel" aria-haspopup="dialog">?</button></div>
 <div id="centerCoordinate"></div>
 <details><summary data-i18n="cornerCoordinatesLabel">四隅の座標を表示</summary><ul class="coordinate-corners">
 <li><span data-i18n="southwestLabel">南西</span>: <span id="southwestCoordinate"></span></li>
@@ -169,10 +223,11 @@ __MAP_OPTIONS__
 <div id="estimate" class="note"></div>
 <label id="mapNameLabel" for="mapName" data-i18n="mapNameRequired">Ti2で選ぶ地図名／AT5先頭文字（必須）</label>
 <input id="mapName" placeholder="例: Map01" data-i18n-placeholder="mapNamePlaceholder" maxlength="32">
-<label for="copyTo" data-i18n="outputLabel">出力先フォルダー</label>
+<div class="phone-help-row"><label for="copyTo" data-i18n="outputLabel">出力先フォルダー</label><button class="phone-only phone-help" type="button" data-phone-help="copyTo" data-help-label="outputLabel" aria-haspopup="dialog">?</button></div>
 <div class="path-picker"><input id="copyTo" placeholder="例: F:\ShadedRelief" data-i18n-placeholder="outputPlaceholder" data-i18n-title="outputTip" title="SDカードに保存する場合は、カード直下の ShadedRelief フォルダーを指定してください。例：F:\ShadedRelief。PCに保存する場合は任意のフォルダーを指定できます。"><button id="browseOutput" type="button" data-i18n="browse">参照…</button></div>
 <label for="backend" data-i18n="backendLabel">変換エンジン</label>
 <select id="backend"><option value="native" data-i18n="nativeOption">内製Python（実験的）</option><option value="imc">IMC</option><option value="seabathy" data-i18n="seabathyOption">SeaBathy（実験的）</option></select>
+<div id="phoneEngine" class="phone-only" data-i18n="nativeOption">内製Python（実験的）</div>
 <div id="seabathyPanel" class="actions" hidden><button id="seabathySettings" type="button" data-i18n="seabathySettings">SeaBathy設定</button><span id="seabathyStatus" class="note" data-i18n="checking">確認中…</span></div>
 <dialog id="seabathyDialog">
 <h2 data-i18n="seabathySettings">SeaBathy設定</h2>
@@ -199,14 +254,29 @@ __MAP_OPTIONS__
 
 <p id="buildNotes" class="note" data-i18n="buildNotes">生成条件：Min 1〜Max 8192 / Filter Alpha 0。容量1,000 MB・タイル数1,000枚は目安です。超えても警告のみで作成を続けます。名前を入力すると、AT5ファイル名の先頭と魚探の地図名に使われます。</p>
 <details class="note"><summary data-i18n="legalSummary">出典・安全上の注意</summary><p data-i18n="legalBody">生成地図は正式な航海用海図ではありません。利用前に出典・地域ごとの利用条件と、機器上での表示を確認してください。ビルドで使った出典と注意事項はAT5と一緒に保存されます。</p></details>
-<label for="command" data-i18n="commandLabel">PowerShellコマンド（編集できます）</label>
+<label id="commandLabel" for="command" data-i18n="commandLabel">PowerShellコマンド（編集できます）</label>
 <textarea id="command" rows="4" spellcheck="false"></textarea>
 <button id="runPowerShell" class="primary" data-i18n="runPowerShell">PowerShellで実行</button>
+<button id="phoneBuild" class="phone-only primary" type="button" data-i18n="phoneBuild">地図を作成</button>
+<p class="phone-only note" data-i18n="phoneBuildNote">画面の設定からバックグラウンドで実行し、ログ画面に結果を表示します。</p>
 <div id="status" data-i18n="starting">起動しています…</div>
-<p class="note" data-i18n="windowsOnly">本ツールはWindows専用です。実行状況と詳細はPowerShellで確認できます。</p>
+<p id="windowsOnlyNote" class="note" data-i18n="windowsOnly">本ツールはWindows専用です。実行状況と詳細はPowerShellで確認できます。</p>
 </aside>
+<div id="phoneMapTools" class="phone-only">
+<button id="phoneSelectMode" type="button" aria-pressed="false">範囲選択: OFF</button><button id="phoneFit" type="button" data-i18n="phoneFit">選択範囲へ</button>
+<p id="phoneRangeHint" class="note" aria-live="polite"></p></div>
 <div id="map"></div>
+<section id="phoneLogPanel" class="phone-only" aria-labelledby="phoneLogTitle">
+<h2 id="phoneLogTitle" data-i18n="phoneLogTitle">実行ログ</h2><p id="phoneLogStatus" role="status"></p>
+<small class="note" data-i18n="phoneLogTail">最新500行のログ</small><pre id="phoneLogText" tabindex="0"></pre><button id="phoneCopyLog" type="button" data-i18n="phoneCopyLog">ログをコピー</button><span id="phoneCopyStatus" class="note" role="status"></span>
+</section>
 </main>
+<nav id="phoneTabs" class="phone-only" aria-label="View">
+<button id="phoneMapTab" type="button" aria-controls="map" aria-pressed="true" data-i18n="phoneMapTab">地図</button>
+<button id="phoneMenuTab" type="button" aria-controls="settingsPanel" aria-pressed="false" data-i18n="phoneMenuTab">メニュー</button>
+<button id="phoneLogTab" type="button" aria-controls="phoneLogPanel" aria-pressed="false" data-i18n="phoneLogTab">ログ</button>
+</nav>
+<dialog id="phoneHelpDialog" aria-labelledby="phoneHelpTitle"><h2 id="phoneHelpTitle"></h2><p id="phoneHelpText"></p><button id="phoneHelpClose" type="button" data-i18n="phoneClose">閉じる</button></dialog>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 // 範囲入力と地図描画の連携を行うクライアント側処理。
@@ -280,9 +350,11 @@ messages.en.mapCountryLabel='Country / region';
 const languageBox=document.getElementById('language');
 const coordinateFormatBox=document.getElementById('coordinateFormat');
 function t(key,...args){const value=messages[language]?.[key]??messages.en[key]??key;return typeof value==='function'?value(...args):value}
+Object.assign(messages.ja,{phoneMapTab:'地図',phoneMenuTab:'メニュー',phoneLogTab:'ログ',phoneFit:'選択範囲へ',phoneSelectOff:'範囲選択: OFF',phoneSelectOn:'範囲選択: ON',phonePanHint:'指で移動・ピンチで拡大縮小',phoneSelectHint:'指1本で囲んで範囲指定。地図移動は選択をOFFに。',phoneApplyBox:'地図に反映',phoneHelp:'説明',phoneClose:'閉じる',phoneBuild:'地図を作成',phoneBuildNote:'設定からバックグラウンド実行し、ログ画面に結果を表示します（変換処理は現在のPC上で実行）。',phoneLogTitle:'実行ログ',phoneCopyLog:'ログをコピー',phoneCopied:'コピーしました。',phoneCopyFailed:'コピーできませんでした。ログを長押しして選択してください。',phoneNoLog:'実行ログはまだありません。',phoneTerminalLog:'PCのPowerShellで開始した処理の詳細は、そのターミナルをご確認ください。',phoneBuildRunning:'変換処理を実行中…',phoneBuildDone:'地図作成が完了しました。',phoneBuildFailed:'地図作成に失敗しました。ログを確認してください。',phoneBuildEnded:'処理が終了しました。',phoneLogTail:'最新のログ（最大500行）',phoneConnecting:'実行ログの通信に失敗しました。再接続しています…'});
+Object.assign(messages.en,{phoneMapTab:'Map',phoneMenuTab:'Menu',phoneLogTab:'Log',phoneFit:'Fit selected area',phoneSelectOff:'Select area: OFF',phoneSelectOn:'Select area: ON',phonePanHint:'Drag to pan · Pinch to zoom',phoneSelectHint:'Drag with one finger to select. Turn selection off to pan.',phoneApplyBox:'Apply to map',phoneHelp:'Help',phoneClose:'Close',phoneBuild:'Build map',phoneBuildNote:'Runs in the background from the form settings; see the Log view (conversion currently runs on the host PC).',phoneLogTitle:'Build log',phoneCopyLog:'Copy log',phoneCopied:'Copied.',phoneCopyFailed:'Unable to copy. Long press the log to select text.',phoneNoLog:'No build log yet.',phoneTerminalLog:'This build was started in the PC PowerShell; check that terminal for details.',phoneBuildRunning:'Building map…',phoneBuildDone:'Build completed.',phoneBuildFailed:'Build failed. Check the log.',phoneBuildEnded:'Process ended.',phoneLogTail:'Recent log (up to 500 lines)',phoneConnecting:'Unable to retrieve build log. Reconnecting…'});
 Object.assign(messages.ja,{localFolderLabel:'航空写真フォルダー',localCreditLabel:'航空写真の出典（任意）',scanLocal:'読み込み・プレビュー',localScan:'GeoTIFFを確認中…',localRequired:'フォルダーを指定し、読み込み・プレビューを実行してください。',localConfirm:'画像の変換・使用に必要な権利を確認しましたか？\n欠落・透明部分は黒背景になります（実機未検証）。',localFailed:'航空写真を読み込めませんでした。'});
 Object.assign(messages.en,{localFolderLabel:'Aerial imagery folder',localCreditLabel:'Imagery attribution (optional)',scanLocal:'Load and preview',localScan:'Reading GeoTIFF metadata…',localRequired:'Select a folder and load its preview first.',localConfirm:'Have you confirmed the rights to convert and use these images?\nMissing/transparent areas will be black (device unverified).',localFailed:'Unable to load local imagery.'});
-function applyLanguage(){renderVersionNotice();document.documentElement.lang=language;document.title=t('title');document.querySelectorAll('[data-i18n]').forEach(el=>el.textContent=t(el.dataset.i18n));document.querySelectorAll('[data-i18n-title]').forEach(el=>el.title=t(el.dataset.i18nTitle));document.querySelectorAll('[data-i18n-placeholder]').forEach(el=>el.placeholder=t(el.dataset.i18nPlaceholder));for(const option of baseMapBox.options)option.textContent=localized(providerMaps[option.value].ui_label);for(const option of mapCountryBox.options)option.textContent=localized(providers.regions[option.value].ui_label);languageBox.value=language;coordinateFormatBox.setAttribute('aria-label',t('coordinateFormatTip'));refreshMapLayers();updateCoordinateReadout();updateEstimate();renderImcMessage();}
+function applyLanguage(){renderVersionNotice();document.documentElement.lang=language;document.title=t('title');document.querySelectorAll('[data-i18n]').forEach(el=>el.textContent=t(el.dataset.i18n));document.querySelectorAll('[data-i18n-title]').forEach(el=>el.title=t(el.dataset.i18nTitle));document.querySelectorAll('[data-i18n-placeholder]').forEach(el=>el.placeholder=t(el.dataset.i18nPlaceholder));for(const option of baseMapBox.options)option.textContent=localized(providerMaps[option.value].ui_label);for(const option of mapCountryBox.options)option.textContent=localized(providers.regions[option.value].ui_label);languageBox.value=language;coordinateFormatBox.setAttribute('aria-label',t('coordinateFormatTip'));refreshMapLayers();updateCoordinateReadout();updateEstimate();renderImcMessage();renderPhoneText();}
 const pythonExecutable = __PYTHON_EXECUTABLE_JSON__;
 const toolRoot = __TOOL_ROOT_JSON__;
 const commandBox = document.getElementById('command');
@@ -388,12 +460,88 @@ function refreshMapLayers(){
 }
 let rect=null, dragStart=null, dragEnd=null, bbox=null, running=false, selectMode=false;
 const box=document.getElementById('bbox'), copyTo=document.getElementById('copyTo'), mapName=document.getElementById('mapName');
+// 画面幅のみで電話レイアウトを選び、開発者ツールでの回転・リサイズにも対応。
+const phoneMedia=typeof window!=='undefined'&&window.matchMedia?window.matchMedia('(max-width:600px), (max-width:1100px) and (max-height:600px) and (orientation:landscape)'):null;
+const phoneIsActive=()=>Boolean(phoneMedia?.matches);
+let phoneView='map',buildSubmitting=false,phoneLaunchError=false,phoneLogData={running:false,log:'',resultKey:'',logMode:''};
+const phoneEl=id=>document.getElementById(id);
+function renderPhoneText(){
+ phoneEl('phoneSelectMode').textContent=t(selectMode?'phoneSelectOn':'phoneSelectOff');
+ phoneEl('phoneRangeHint').textContent=t(selectMode?'phoneSelectHint':'phonePanHint');
+ for(const button of document.querySelectorAll('[data-phone-help]'))button.setAttribute('aria-label',t('phoneHelp')+': '+t(button.dataset.helpLabel));
+ renderPhoneLog();
+ // 言語切り替え時に選択状態を既定文言に戻さない。
+ phoneEl('selectMode').textContent=t(selectMode?'selectOn':'selectOff');
+}
+function renderPhoneLog(data){
+ if(data)phoneLogData=data;
+ const j=phoneLogData,log=phoneEl('phoneLogText'),statusEl=phoneEl('phoneLogStatus');
+ const key=j.running?'phoneBuildRunning':({buildDone:'phoneBuildDone',buildFailed:'phoneBuildFailed',buildEnded:'phoneBuildEnded'}[j.resultKey]||'phoneNoLog');
+ statusEl.textContent=t(key);
+ const next=j.log||(j.logMode==='terminal'?t('phoneTerminalLog'):t('phoneNoLog'));
+ if(log.textContent!==next){
+  const follow=!log.textContent||log.scrollHeight-log.scrollTop-log.clientHeight<60;
+  log.textContent=next;if(follow)log.scrollTop=log.scrollHeight;
+ }
+ phoneEl('phoneBuild').disabled=Boolean(j.running||running||buildSubmitting);
+ statusEl.classList.toggle('log-error',j.resultKey==='buildFailed');
+ phoneEl('phoneCopyLog').disabled=!j.log;
+}
+function showPhoneView(next,refresh=true){
+ if(!['map','menu','log'].includes(next))return;
+ if(next!=='map')cancelTouchRange();
+ phoneView=next;
+ if(!phoneIsActive()||!document.body)return;
+ document.body.dataset.phoneView=next;
+ for(const [key,id] of [['map','phoneMapTab'],['menu','phoneMenuTab'],['log','phoneLogTab']])
+  phoneEl(id).setAttribute('aria-pressed',String(key===next));
+ if(next==='map')requestAnimationFrame(()=>map.invalidateSize({animate:false}));
+ else if(next==='log'&&refresh)refreshPhoneLog();
+}
+function applyPhoneLayout(){
+ if(!document.body)return;
+ if(phoneIsActive()){
+  showPhoneView(phoneView);
+  if(imcDialog.open)imcDialog.close();
+  if(seabathyDialog.open)seabathyDialog.close();
+ }
+ else{delete document.body.dataset.phoneView;if(phoneEl('phoneHelpDialog').open)phoneEl('phoneHelpDialog').close();}
+ refreshBackend();
+ updateSelectionMode();
+ requestAnimationFrame(()=>{map.invalidateSize({animate:false});if(bbox&&phoneIsActive())map.fitBounds([[bbox[0],bbox[1]],[bbox[2],bbox[3]]],{padding:[12,12],animate:false});});
+}
+async function refreshPhoneLog(){
+ if(phoneLaunchError)return;
+ try{const r=await fetch('/log',{cache:'no-store'});if(!r.ok)throw Error(r.status);renderPhoneLog(await r.json())}
+ catch(e){phoneEl('phoneLogStatus').textContent=t('phoneConnecting');}
+}
+phoneEl('phoneMapTab').onclick=()=>showPhoneView('map');
+phoneEl('phoneMenuTab').onclick=()=>showPhoneView('menu');
+phoneEl('phoneLogTab').onclick=()=>showPhoneView('log');
+phoneEl('phoneFit').onclick=()=>{if(bbox)map.fitBounds([[bbox[0],bbox[1]],[bbox[2],bbox[3]]],{padding:[12,12],animate:false})};
+phoneEl('phoneApplyBox').onclick=()=>{
+ const a=parseBox(box.value),err=phoneEl('phoneBoxError');
+ if(!valid(a)){err.textContent=t('rangeInvalid');err.hidden=false;return}
+ err.hidden=true;setBox(a,true,true);showPhoneView('map');
+};
+for(const button of document.querySelectorAll('[data-phone-help]'))button.onclick=()=>{
+ const source=phoneEl(button.dataset.phoneHelp);
+ phoneEl('phoneHelpTitle').textContent=t(button.dataset.helpLabel);
+ phoneEl('phoneHelpText').textContent=source.title;
+ phoneEl('phoneHelpDialog').showModal();
+};
+phoneEl('phoneHelpClose').onclick=()=>phoneEl('phoneHelpDialog').close();
+phoneEl('phoneCopyLog').onclick=async()=>{
+ try{await navigator.clipboard.writeText(phoneLogData.log);phoneEl('phoneCopyStatus').textContent=t('phoneCopied')}
+ catch(e){phoneEl('phoneCopyStatus').textContent=t('phoneCopyFailed')}
+};
 const imcDialog=document.getElementById('imcDialog'), imcPath=document.getElementById('imcPath');
 const imcStatus=document.getElementById('imcStatus'), imcPathError=document.getElementById('imcPathError');
 let imcExePath='', imcTemplatePath='', imcConfigured=false;
 const backendBox=document.getElementById('backend'), seabathyExeBox=document.getElementById('seabathyExe');
-function seaSelected(){return backendBox.value==='seabathy'}
-function nativeSelected(){return backendBox.value==='native'}
+// 電話では内製のみ。PCの選択値自体は変更せず、リサイズで復元できるようにする。
+function seaSelected(){return !phoneIsActive()&&backendBox.value==='seabathy'}
+function nativeSelected(){return phoneIsActive()||backendBox.value==='native'}
 function namedBackend(){return seaSelected()||nativeSelected()}
 function seaNameValid(name){return /^[A-Za-z0-9-]{1,24}$/.test(name)&&/[A-Za-z]/.test(name)}
 let seabathyExePath='', seabathyConfigured=false;
@@ -501,11 +649,12 @@ function updateEstimate(){
 // 現在の入力値からPowerShellコマンド欄を再生成する。
 function updateCommand(){
  const a=parseBox(box.value),dest=copyTo.value.trim(),name=mapName.value.trim();
- if((localSelected()&&(!localPreview||!localIntersects(a,localPreview.bounds)))||!valid(a)||!dest||(seaSelected()&&!seabathyConfigured)||(namedBackend()?(!seaNameValid(name)):!imcConfigured)){commandBox.value='';return}
+ const desktopNative=backendBox.value==='native',desktopSea=backendBox.value==='seabathy',desktopNamed=desktopNative||desktopSea;
+ if((localSelected()&&(!localPreview||!localIntersects(a,localPreview.bounds)))||!valid(a)||!dest||(desktopSea&&!seabathyConfigured)||(desktopNamed?(!seaNameValid(name)):!imcConfigured)){commandBox.value='';return}
  const q=v=>"'"+String(v).replace(/'/g,"''")+"'";
  const args=[pythonExecutable,toolRoot.replace(/\\/g,'/')+'/build_at5_map.py',
   '--bbox',...a.map(v=>String(Number(v).toFixed(6))),
-  ...(nativeSelected()?['--backend','native']:seaSelected()?['--backend','seabathy','--seabathy-exe',seaExe()]:['--backend','imc','--imc-exe',imcExePath,'--template-sap',imcTemplatePath]),
+  ...(desktopNative?['--backend','native']:desktopSea?['--backend','seabathy','--seabathy-exe',seaExe()]:['--backend','imc','--imc-exe',imcExePath,'--template-sap',imcTemplatePath]),
   ...(localSelected()?['--local-imagery',localFolder.value.trim(),...(localCredit.value.trim()?['--imagery-credit',localCredit.value.trim()]:[])]:['--base-map',baseMapBox.value]),'--zoom',mapZoomBox.value,
   '--output-dir',outputDirectory(a),
   '--min-resolution','1','--max-resolution','8192','--filter-alpha','0','--copy-to',dest];
@@ -523,7 +672,7 @@ function persist(){
   status(t('nameError'),true,true);
   return Promise.resolve(false);
  }
- const body=JSON.stringify({bbox,copyTo:copyTo.value.trim(),at5Prefix:mapName.value.trim(),imcExe:imcExePath,templateSap:imcTemplatePath,backend:backendBox.value,seabathyExe:seaExe(),baseMap:baseMapBox.value,localFolder:localFolder.value.trim(),localCredit:localCredit.value.trim(),zoom:Number(mapZoomBox.value),lakeContours:lakeContoursBox.checked,language,coordinateFormat:coordinateFormatBox.value});
+ const body=JSON.stringify({bbox,copyTo:copyTo.value.trim(),at5Prefix:mapName.value.trim(),...(phoneIsActive()?{}:{imcExe:imcExePath,templateSap:imcTemplatePath,backend:backendBox.value,seabathyExe:seaExe()}),baseMap:baseMapBox.value,localFolder:localFolder.value.trim(),localCredit:localCredit.value.trim(),zoom:Number(mapZoomBox.value),lakeContours:lakeContoursBox.checked,language,coordinateFormat:coordinateFormatBox.value});
  saveQueue=saveQueue.then(async()=>{const r=await fetch('/state',{method:'POST',headers:{'Content-Type':'application/json'},body});if(!r.ok){const j=await r.json();status(j.error||String(r.status),true,true);return false}return true}).catch(e=>{status(connectionError(e),true,true);return false});
  return saveQueue;
 }
@@ -599,7 +748,28 @@ document.getElementById('saveImc').onclick=async()=>{
  }catch(e){setImcMessage('imcCommunicationFailed')}
  finally{button.disabled=false}
 };
-document.getElementById('selectMode').onclick=e=>{selectMode=!selectMode;e.currentTarget.textContent=t(selectMode?'selectOn':'selectOff');e.currentTarget.classList.toggle('primary',selectMode);map.dragging[selectMode?'disable':'enable']()};
+// デスクトップのマウス操作は維持。電話の選択モード中だけタッチ操作を矩形指定に切り替える。
+let savedTouchHandlers=null;
+function updateSelectionMode(){
+ const desktop=phoneEl('selectMode'),phone=phoneEl('phoneSelectMode');
+ desktop.textContent=t(selectMode?'selectOn':'selectOff');desktop.classList.toggle('primary',selectMode);
+ phone.textContent=t(selectMode?'phoneSelectOn':'phoneSelectOff');phone.classList.toggle('primary',selectMode);
+ phone.setAttribute('aria-pressed',String(selectMode));phoneEl('phoneRangeHint').textContent=t(selectMode?'phoneSelectHint':'phonePanHint');
+ map.dragging?.[selectMode?'disable':'enable']();
+ const coarse=typeof window!=='undefined'&&window.matchMedia?.('(pointer:coarse)').matches;
+ const touchSelecting=Boolean((phoneIsActive()||coarse)&&selectMode);
+ if(touchSelecting&&!savedTouchHandlers){
+  savedTouchHandlers=[map.touchZoom,map.doubleClickZoom].filter(Boolean).map(handler=>[handler,handler.enabled()]);
+  for(const [handler] of savedTouchHandlers)handler.disable();
+ }else if(!touchSelecting&&savedTouchHandlers){
+  for(const [handler,enabled] of savedTouchHandlers)if(enabled)handler.enable();
+  savedTouchHandlers=null;
+ }
+ phoneEl('map').classList.toggle('phone-range-select',touchSelecting);
+}
+function toggleSelection(){cancelTouchRange();selectMode=!selectMode;updateSelectionMode()}
+phoneEl('selectMode').onclick=toggleSelection;
+phoneEl('phoneSelectMode').onclick=toggleSelection;
 // 範囲選択中だけ、地図ドラッグを矩形指定として扱う。
 map.on('mousedown',e=>{if(!selectMode||e.originalEvent.button!==0)return;dragStart=e.latlng;dragEnd=e.latlng;if(rect)map.removeLayer(rect);rect=L.rectangle([dragStart,dragStart],{color:'#d23636',weight:2,fillOpacity:.10}).addTo(map)});
 map.on('mousemove',e=>{if(dragStart&&rect){dragEnd=e.latlng;rect.setBounds(L.latLngBounds(dragStart,dragEnd))}});
@@ -618,9 +788,51 @@ function finishRange(end){
 map.on('mouseup',e=>finishRange(e.latlng));
 // 地図の外でマウスを離した場合は、地図内で最後に取得した地点を範囲の終点にする。
 document.addEventListener('mouseup',()=>{if(dragStart)finishRange(dragEnd||dragStart)});
+let touchRangeId=null;
+function restoreRangeRectangle(){
+ if(!bbox)return;
+ const bounds=[[bbox[0],bbox[1]],[bbox[2],bbox[3]]];
+ if(rect)rect.setBounds(bounds);else rect=L.rectangle(bounds,{color:'#d23636',weight:2,fillOpacity:.10}).addTo(map);
+}
+function cancelTouchRange(){
+ if(touchRangeId===null)return;
+ touchRangeId=null;dragStart=null;dragEnd=null;restoreRangeRectangle();
+}
+const mapElement=phoneEl('map');
+function touchRangePoint(e){
+ const b=mapElement.getBoundingClientRect();
+ return map.containerPointToLatLng([Math.max(0,Math.min(b.width,e.clientX-b.left)),Math.max(0,Math.min(b.height,e.clientY-b.top))]);
+}
+mapElement.addEventListener('pointerdown',e=>{
+ if(!selectMode||!['touch','pen'].includes(e.pointerType)||e.target.closest('.leaflet-control'))return;
+ e.preventDefault();e.stopPropagation();
+ if(touchRangeId!==null){cancelTouchRange();return}
+ if(!e.isPrimary)return;
+ touchRangeId=e.pointerId;dragStart=touchRangePoint(e);dragEnd=dragStart;
+ if(rect)map.removeLayer(rect);
+ rect=L.rectangle([dragStart,dragStart],{color:'#d23636',weight:2,fillOpacity:.10}).addTo(map);
+ mapElement.setPointerCapture(e.pointerId);
+},{capture:true,passive:false});
+mapElement.addEventListener('pointermove',e=>{
+ if(e.pointerId!==touchRangeId)return;
+ e.preventDefault();e.stopPropagation();dragEnd=touchRangePoint(e);
+ if(rect)rect.setBounds(L.latLngBounds(dragStart,dragEnd));
+},{capture:true,passive:false});
+mapElement.addEventListener('pointerup',e=>{
+ if(e.pointerId!==touchRangeId)return;
+ e.preventDefault();e.stopPropagation();const end=touchRangePoint(e);touchRangeId=null;
+ finishRange(end);restoreRangeRectangle();
+},{capture:true,passive:false});
+for(const name of ['pointercancel','lostpointercapture'])mapElement.addEventListener(name,e=>{if(e.pointerId===touchRangeId)cancelTouchRange()});
+if(phoneMedia){
+ if(phoneMedia.addEventListener)phoneMedia.addEventListener('change',()=>{cancelTouchRange();applyPhoneLayout()});
+ else phoneMedia.addListener(()=>{cancelTouchRange();applyPhoneLayout()});
+ applyPhoneLayout();
+}
+
 // 必須項目を確認してから、ローカルサーバー経由でPowerShellを起動する。
-document.getElementById('runPowerShell').onclick=async()=>{
- if(running)return;
+async function runBuild(inBackground=false){
+ if(running||buildSubmitting)return;
  let a=parseBox(box.value),dest=copyTo.value.trim(),name=mapName.value.trim(),imc=imcExePath,command=commandBox.value.trim();
  if(!valid(a)){status(t('bboxError'));return}
  if(localSelected()&&(!localPreview||!localIntersects(a,localPreview.bounds))){status(t('localRequired'),true,true);return}
@@ -630,30 +842,56 @@ document.getElementById('runPowerShell').onclick=async()=>{
  if(namedBackend()){if(!seaNameValid(name)){status(t('seabathyNameError'));return}}
  else if(!imcConfigured){document.getElementById('imcSettings').onclick();return}
  if(name&&!/^[A-Za-z0-9-]{1,32}$/.test(name)){status(t('nameError'));return}
- if(!command){status(t('commandError'));return}
+ if(!inBackground&&!command){status(t('commandError'));return}
  const info=selectedSource();
  if(info.rights_confirmation){
   if(info.restricted_bounds&&!withinBounds(a,info.restricted_bounds)){status(localized(info.ui_restricted),true,true);return}
   if(!confirm(localized(info.ui_confirm)))return;
-  if(command.includes("; if ($LASTEXITCODE"))command=command.replace("; if ($LASTEXITCODE", " '--confirm-imagery-rights'; if ($LASTEXITCODE");
-  else if(!command.includes('--confirm-imagery-rights')){status(language==='ja'?'編集したコマンドに --confirm-imagery-rights を指定してください。':'Add --confirm-imagery-rights to the edited build command.',true);return}
+  if(!inBackground){
+   if(command.includes("; if ($LASTEXITCODE"))command=command.replace("; if ($LASTEXITCODE", " '--confirm-imagery-rights'; if ($LASTEXITCODE");
+   else if(!command.includes('--confirm-imagery-rights')){status(language==='ja'?'編集したコマンドに --confirm-imagery-rights を指定してください。':'Add --confirm-imagery-rights to the edited build command.',true);return}
+  }
  }
- try{if(!await persist())return;const r=await fetch('/powershell',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({bbox:a,copyTo:dest,at5Prefix:name,imcExe:imc,backend:backendBox.value,seabathyExe:seaExe(),command,confirmImageryRights:!!info.rights_confirmation,baseMap:baseMapBox.value,localFolder:localFolder.value.trim(),localCredit:localCredit.value.trim(),zoom:Number(mapZoomBox.value),lakeContours:lakeContoursBox.checked,language,coordinateFormat:coordinateFormatBox.value})});const j=await r.json();if(!r.ok)throw Error(j.error||t('powershellError'));running=true;document.getElementById('runPowerShell').disabled=true;status(t('buildRunning'),true);poll()}catch(e){status(connectionError(e),true,true)}
-};
+ buildSubmitting=true;phoneLaunchError=false;phoneEl('phoneBuild').disabled=true;
+ try{
+  if(!await persist())return;
+  const payload={bbox:a,copyTo:dest,at5Prefix:name,backend:inBackground?'native':backendBox.value,...(inBackground?{}:{imcExe:imc,seabathyExe:seaExe()}),confirmImageryRights:!!info.rights_confirmation,baseMap:baseMapBox.value,localFolder:localFolder.value.trim(),localCredit:localCredit.value.trim(),zoom:Number(mapZoomBox.value),lakeContours:lakeContoursBox.checked,language,coordinateFormat:coordinateFormatBox.value};
+  if(inBackground)payload.viewAt5=document.getElementById('viewAt5').checked;
+  else payload.command=command;
+  const r=await fetch(inBackground?'/build':'/powershell',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+  const j=await r.json();if(!r.ok)throw Error(j.error||t('powershellError'));
+  running=true;phoneEl('runPowerShell').disabled=true;phoneEl('phoneBuild').disabled=true;
+  if(inBackground){renderPhoneLog({running:true,log:'',resultKey:'buildRunning',logMode:'background'});showPhoneView('log',false);status(t('phoneBuildRunning'),true)}
+  else status(t('buildRunning'),true);
+  poll();
+ }catch(e){
+  status(connectionError(e),true,true);
+  if(inBackground){phoneLaunchError=true;renderPhoneLog({running:false,log:String(e),resultKey:'buildFailed',logMode:'background'});showPhoneView('log',false);}
+ }finally{buildSubmitting=false;phoneEl('phoneBuild').disabled=running;}
+}
+phoneEl('runPowerShell').onclick=()=>runBuild(false);
+phoneEl('phoneBuild').onclick=()=>{if(phoneIsActive())runBuild(true)};
 async function poll(){
  try{const r=await fetch('/log');const j=await r.json();
- if(j.running){setTimeout(poll,1200)}else{running=false;document.getElementById('runPowerShell').disabled=false;status(j.resultKey?t(j.resultKey):t('buildEnded'))}
- }catch(e){setTimeout(poll,2000)}
+ if(j.running){renderPhoneLog(j);setTimeout(poll,1200)}else{
+  running=false;phoneEl('runPowerShell').disabled=false;phoneEl('phoneBuild').disabled=false;
+  renderPhoneLog(j);
+  const key=j.logMode==='background'?({buildDone:'phoneBuildDone',buildFailed:'phoneBuildFailed',buildEnded:'phoneBuildEnded'}[j.resultKey]||'phoneBuildEnded'):(j.resultKey||'buildEnded');
+  status(t(key));
+ }
+ }catch(e){if(phoneIsActive())phoneEl('phoneLogStatus').textContent=t('phoneConnecting');setTimeout(poll,2000)}
 }
 checkVersion();
 (async()=>{try{const s=await (await fetch('/state')).json();language=s.language==='ja'||s.language==='en'?s.language:__DEFAULT_LANGUAGE_JSON__;coordinateFormatBox.value=s.coordinateFormat==='DMS'?'DMS':'DDM';copyTo.value=s.copyTo||copyTo.value;mapName.value=s.at5Prefix||'';baseMapBox.value=providerMaps[s.baseMap]?s.baseMap:'standard';localFolder.value=s.localFolder||'';localCredit.value=s.localCredit||'';mapZoomBox.value=String(s.zoom||15);lakeContoursBox.checked=Boolean(s.lakeContours)&&supportsContours(s.baseMap||'standard');backendBox.value=['imc','seabathy','native'].includes(s.backend)?s.backend:'native';seabathyExePath=s.seabathyExe||'';seabathyConfigured=Boolean(s.seabathyValid);refreshSeaStatus();refreshBackend();imcExePath=s.imcExe||'';imcTemplatePath=s.templateSap||'';imcConfigured=Boolean(s.imcValid);imcStatus.dataset.i18n=s.imcValid?'imcValid':'imcMissing';imcStatus.textContent=t(imcStatus.dataset.i18n);let initialBox=s.bbox||providers.regions.JP.default_bbox;const region=selectedRegion();const resetArea=!plausibleArea(baseMapBox.value,initialBox);if(resetArea)initialBox=region.default_bbox;map.setView([(initialBox[0]+initialBox[2])/2,(initialBox[1]+initialBox[3])/2],10);applyLanguage();setBox(initialBox,resetArea,true);status(resetArea?localized(region.reset):t('rangeLoaded'));if(!namedBackend()&&!s.imcValid)document.getElementById('imcSettings').onclick();if(seaSelected()&&!seabathyConfigured)showSeabathySettings();if(localSelected()&&localFolder.value.trim())await loadLocal(false)}catch(e){language=__DEFAULT_LANGUAGE_JSON__;map.setView([35.24,139.36],10);applyLanguage();setBox([35.140,139.130,35.330,139.590],false,true);imcStatus.dataset.i18n='imcUnset';imcStatus.textContent=t('imcUnset');backendBox.value='native';refreshBackend();refreshSeaStatus();updateCommand();status(connectionError(e),true,true)}})();
 async function restoreBuildStatus(){
  try{
   const j=await (await fetch('/log')).json();
+  renderPhoneLog(j);
   if(j.running){
    running=true;
    document.getElementById('runPowerShell').disabled=true;
-   status(t('buildRunning'),true);
+   phoneEl('phoneBuild').disabled=true;
+   status(t(j.logMode==='background'?'phoneBuildRunning':'buildRunning'),true);
    poll();
   }
  }catch(e){}
@@ -674,6 +912,7 @@ class AppState:
         self.settings_lock = threading.RLock()
         self.running = False
         self.log = ""
+        self.log_mode = ""
         self.result = ""
         self.run_id = None
         self.local_preview = None
@@ -872,8 +1111,10 @@ class AppState:
         settings = {"backend": backend, "imcExe": str(exe), "templateSap": str(template)}
         return settings, args
 
-    # ブラウザーから受け取った設定を確認し、ビルドをバックグラウンドで開始する。
+    # 電話レイアウト専用ビルド。PCの変換エンジン設定とは独立させる。
     def start_build(self, data):
+        if data.get("backend", "native") != "native":
+            raise ValueError("Phone builds support only the native Python backend")
         with self.lock:
             if self.running:
                 raise RuntimeError("Buildはすでに実行中です")
@@ -890,26 +1131,35 @@ class AppState:
             if not local_args:
                 validate_ui_zoom(base_map, zoom)
                 validate_area(base_map, bbox)
+                info = TILE_SOURCES[base_map]
+                if info.get("rights_confirmation") and data.get("confirmImageryRights") is not True:
+                    raise ValueError(info["rights_error"])
+                if info.get("restricted_bounds"):
+                    from map_providers import validate_raster
+                    validate_raster(base_map, bbox, zoom)
             saved = self.read_saved()
             if not copy_to:
                 raise ValueError("出力先パスを指定してください")
             if not Path(copy_to).is_dir():
                 raise ValueError(f"出力先フォルダーがありません: {copy_to}")
-            converter_settings, converter_args = self.resolve_converter(data, saved, at5_prefix)
+            _, converter_args = self.resolve_converter({**data, "backend": "native"}, saved, at5_prefix)
             if not BUILDER.is_file():
                 raise FileNotFoundError(f"Buildスクリプトがありません: {BUILDER}")
             self.save({"bbox": bbox, "copyTo": copy_to, "at5Prefix": at5_prefix,
-                       **converter_settings,
                        "baseMap": base_map, "zoom": zoom, "lakeContours": lake_contours,
-                       "localFolder": data.get("localFolder", ""), "localCredit": data.get("localCredit", "")})
+                       "localFolder": data.get("localFolder", ""), "localCredit": data.get("localCredit", ""),
+                       "language": data.get("language", saved.get("language", DEFAULT_LANGUAGE)),
+                       "coordinateFormat": data.get("coordinateFormat", saved.get("coordinateFormat", "DDM"))})
             self.running = True
             self.log = ""
+            self.log_mode = "background"
+            self.run_id = None
             self.result = "buildRunning"
 
         # 変換スクリプトを実行し、進行ログと終了結果を状態へ反映する。
         def worker():
             command = [
-                sys.executable, str(BUILDER),
+                sys.executable, "-u", str(BUILDER),
                 "--bbox", *[str(v) for v in bbox],
                 "--zoom", str(zoom), *(local_args or ["--base-map", base_map]),
                 *(["--lake-contours"] if lake_contours else []),
@@ -920,6 +1170,10 @@ class AppState:
                 "--filter-alpha", "0",
                 "--copy-to", copy_to,
             ]
+            if not local_args and TILE_SOURCES[base_map].get("rights_confirmation"):
+                command.append("--confirm-imagery-rights")
+            if data.get("viewAt5") is True:
+                command.append("--view-at5")
             if at5_prefix:
                 command.extend(["--at5-prefix", at5_prefix])
             try:
@@ -927,13 +1181,16 @@ class AppState:
                     command, cwd=ROOT, stdout=subprocess.PIPE,
                     stderr=subprocess.STDOUT, text=True, encoding="utf-8",
                     errors="replace", bufsize=1,
+                    env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1", "PYTHONUNBUFFERED": "1"},
+                    creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0) if os.name == "nt" else 0,
                 )
-                chunks = []
+                chunks = deque(maxlen=500)
                 assert proc.stdout is not None
-                for line in proc.stdout:
-                    chunks.append(line)
-                    with self.lock:
-                        self.log = "".join(chunks[-500:])
+                with proc.stdout:
+                    for line in proc.stdout:
+                        chunks.append(line[-16384:])
+                        with self.lock:
+                            self.log = "".join(chunks)[-200000:]
                 code = proc.wait()
                 with self.lock:
                     self.result = "buildDone" if code == 0 else "buildFailed"
@@ -1008,9 +1265,12 @@ try {{
 }}
 """
         with self.lock:
+            if self.running:
+                raise RuntimeError("Buildはすでに実行中です")
             self.running = True
             self.run_id = run_id
             self.log = ""
+            self.log_mode = "terminal"
             self.result = "buildRunning"
         try:
             proc = subprocess.Popen(
@@ -1313,7 +1573,7 @@ class Handler(BaseHTTPRequestHandler):
         elif path == "/log":
             with state.lock:
                 self.send_json(200, {"running": state.running, "log": state.log,
-                                     "resultKey": state.result})
+                                     "resultKey": state.result, "logMode": state.log_mode})
         else:
             self.send_error(404)
 
