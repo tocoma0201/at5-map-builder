@@ -7,6 +7,12 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
+from unittest.mock import patch
+
+from at5_native import convert as convert_native
+from at5_writer import export_at5
+from test_provider_regression import fake_open
 
 from build_at5_map import write_source_notice, validate_at5_output
 from build_map_raster import generate_images, plan_data
@@ -16,23 +22,40 @@ from seabathy_backend import make_mbtiles, convert, copy_outputs
 ROOT = Path(__file__).resolve().parent
 
 
-def main():
+ENGINES = ("IMC", "SB", "Native")
+
+
+def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--imc", type=Path)
     p.add_argument("--sb", type=Path)
     p.add_argument("--sources", required=True)
     p.add_argument("--out", type=Path, required=True)
-    a = p.parse_args()
+    p.add_argument("--engines", default=",".join(ENGINES))
+    p.add_argument("--synthetic", action="store_true", help="人工画像のみ。実機用ではない")
+    p.add_argument("--large-jp", action="store_true", help="標準地図の大きめの比較範囲を追加")
+    a = p.parse_args(argv)
+    engines = tuple(a.engines.split(","))
+    if not engines or set(engines) - set(ENGINES) or len(set(engines)) != len(engines):
+        p.error("--engines: IMC,SB,Native の組み合わせを指定")
+    if a.synthetic and "IMC" in engines:
+        p.error("人工画像の試験はNative/SBのみ。IMCの再取得を避けるため")
+    if a.large_jp and "standard" not in a.sources.split(",") and a.sources != "all":
+        p.error("--large-jp requires standard in --sources")
     sources = selected_sources("online", a.sources)
     out = a.out.resolve()
     out.mkdir(parents=True, exist_ok=False)
     rows = []
-    used_names = {"IMC": set(), "SB": set()}
-    for engine in ("IMC", "SB"):
+    used_names = {e: set() for e in engines}
+    for engine in engines:
         (out / engine).mkdir()
     with tempfile.TemporaryDirectory(prefix="at5-pairs-") as temp:
-        for case, preset in cases(sources):
-            source = source_for(case)
+        matrix = list(cases(sources))
+        if a.large_jp:
+            matrix.append(("standard-large", {"bbox":[35.285,139.28,35.315,139.33],
+                "zoom":17, "lakeContours":False, "at5Prefix":"TestJPLarge17"}))
+        for case, preset in matrix:
+            source = "standard" if case == "standard-large" else source_for(case)
             raster = Path(temp) / case
             plan = plan_data(preset["bbox"], preset["zoom"], 8, source, preset["lakeContours"])
             s,w,n,e = preset["bbox"]
@@ -41,9 +64,13 @@ def main():
             rows.append(row)
             print(f"=== {case}: {row['center_dms']} ===", flush=True)
             try:
-                if plan["tile_count"] > 150:
+                if plan["tile_count"] > (350 if case == "standard-large" else 150):
                     raise ValueError("Tile budget exceeded")
-                generate_images(raster, plan, refresh=True)
+                if a.synthetic:
+                    with patch("map_raster_source.urllib.request.urlopen", side_effect=fake_open), patch("map_raster_source.time.sleep"):
+                        generate_images(raster, plan, refresh=True)
+                else:
+                    generate_images(raster, plan, refresh=True)
                 metadata = json.loads((raster / "source-metadata.json").read_text(encoding="utf-8"))
                 summary = metadata["tile_summary"]
                 if not metadata["complete"] or summary["alternate_source"]:
@@ -56,14 +83,24 @@ def main():
                 row["raster_error"] = str(exc)
                 print(f"Raster failed: {exc}", flush=True)
                 continue
-            for engine, exe in (("SB", a.sb), ("IMC", a.imc)):
+            for engine in engines:
+                exe = {"SB":a.sb, "IMC":a.imc, "Native":None}[engine]
+                started = time.perf_counter()
                 dest = out / engine / case
                 try:
-                    if not exe or not exe.is_file():
+                    if engine != "Native" and (not exe or not exe.is_file()):
                         raise RuntimeError(f"{engine} executable unavailable")
                     dest.mkdir()
                     name = preset["at5Prefix"]
-                    if engine == "SB":
+                    if engine == "Native":
+                        stage = raster / "native.at5stage"
+                        convert_native(metadata, raster / "imc-input", stage)
+                        export_at5(stage, raster / "native-at5", name)
+                        validate_at5_output(raster / "native-at5", raster / "source-metadata.json",
+                                            raster / "imc-input", 1, 8192, "native")
+                        for f in (raster / "native-at5").glob("*.at5"):
+                            shutil.copy2(f, dest)
+                    elif engine == "SB":
                         mbtiles = make_mbtiles(raster / "chart.mbtiles", raster / "imc-input", metadata, name)
                         files = convert(exe, mbtiles, raster / "sb-at5", name, preset["zoom"])
                         validate_at5_output(raster / "sb-at5", raster / "source-metadata.json", raster / "imc-input", 1, 8192, "native")
@@ -94,7 +131,9 @@ def main():
                             or any(not f.name.startswith(f"{name}_3DTexture_") for f in files)):
                         raise ValueError("AT5 names cannot be combined without collision")
                     write_source_notice(dest, name, {**metadata, "conversion_backend": engine})
-                    row[engine] = {"status": "PASS", "files": [
+                    if a.synthetic:
+                        (dest / "SYNTHETIC-NOT-A-MAP.txt").write_text("Synthetic test pixels. Never use for navigation.", encoding="utf-8")
+                    row[engine] = {"status": "PASS", "device_compatibility":"NOT_TESTED", "files": [
                         {"name": f.name, "bytes": f.stat().st_size, "sha256": sha(f.read_bytes())}
                         for f in files]}
                     used_names[engine].update(names)
@@ -103,33 +142,43 @@ def main():
                     row[engine] = {"status": "FAIL", "error": str(exc)}
                     print(f"{engine} failed: {exc}", flush=True)
                 finally:
+                    row[engine]["elapsed_seconds"] = round(time.perf_counter()-started,3)
                     reports = out / engine / "validation"
                     reports.mkdir(exist_ok=True)
-                    candidates = [raster / "sb-at5-validation.json"] if engine == "SB" else sorted((raster.parent / (case + "-imc")).glob("imc-output-*-validation.json"))
+                    candidates = (sorted((raster.parent / (case + "-imc")).glob("imc-output-*-validation.json"))
+                                  if engine == "IMC" else [raster / ({"SB":"sb","Native":"native"}[engine] + "-at5-validation.json")])
                     for report_path in candidates:
                         if report_path.is_file():
                             shutil.copy2(report_path, reports / (case + ".json"))
-    lines = ["# IMC / SeaBathy device map comparison", "",
+    lines = ["# AT5 engine device map comparison", "",
+             "SYNTHETIC: NOT REAL MAPS; do not use on waterways." if a.synthetic else "Real map inputs; local device tests only unless redistribution is permitted.",
              "Test only; not navigational charts. Use one engine at a time, on a spare card.",
              "Copy all AT5 files for a selected case to the card root without renaming.",
-             "Same map names for both engines: do not mix them on one card.",
+             "Same map names across engines: do not mix them on one card.",
              "PASS includes raster validation (coverage and sampled RGB), NOT device rendering or exact pixel equivalence.", "",
-             "| Case | Center (DMS) | IMC | SB |", "|---|---|---|---|"]
+             "| Case | Center (DMS) | " + " | ".join(engines) + " |",
+             "|---|---|" + "---|"*len(engines)]
     for r in rows:
         def status(engine):
             v = r.get(engine, {})
             return v.get("status", "FAIL") + (f" ({len(v['files'])} AT5)" if "files" in v else "")
-        lines.append(f"| {r['case']} | {r['center_dms']} | {status('IMC')} | {status('SB')} |")
+        lines.append(f"| {r['case']} | {r['center_dms']} | " + " | ".join(status(e) for e in engines) + " |")
     report = "\n".join(lines) + "\n"
-    for engine in ("IMC", "SB"):
+    revision = os.getenv("GITHUB_SHA")
+    if not revision:
+        try:
+            revision = subprocess.check_output(["git","rev-parse","HEAD"], cwd=ROOT, text=True, stderr=subprocess.DEVNULL).strip()
+        except (OSError, subprocess.CalledProcessError):
+            revision = "unknown"
+    for engine in engines:
         (out / engine / "REPORT.md").write_text(report, encoding="utf-8")
-        (out / engine / "report.json").write_text(json.dumps({"commit": os.getenv("GITHUB_SHA", "local"),
-            "cases": rows}, ensure_ascii=False, indent=2), encoding="utf-8")
+        (out / engine / "report.json").write_text(json.dumps({"commit": revision, "mode":"synthetic" if a.synthetic else "online",
+            "engines":engines, "device_compatibility":"NOT_TESTED", "cases": rows}, ensure_ascii=False, indent=2), encoding="utf-8")
     print(report)
     if os.getenv("GITHUB_STEP_SUMMARY"):
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
             f.write(report)
-    return int(any(r.get(e, {}).get("status") != "PASS" for r in rows for e in ("IMC", "SB")))
+    return int(any(r.get(e, {}).get("status") != "PASS" for r in rows for e in engines))
 
 
 if __name__ == "__main__":

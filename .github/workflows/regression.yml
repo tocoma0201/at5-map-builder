@@ -38,3 +38,4 @@ jobs:
         run: |
           node test_provider_ui.js
           node test_provider_ui.js --test
+          node --test test_at5_viewer.js

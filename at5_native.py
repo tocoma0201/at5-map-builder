@@ -15,7 +15,7 @@ import time
 
 from PIL import Image
 from at5_raster import RADIUS, TILE, PAYLOAD, decode_bc1, grid, levels_for, source_layout
-from at5_validator import compare_pixels, coverage
+from at5_validator import compare_all_levels, coverage
 
 FORMAT = "at5-raster-stage-v1"
 
@@ -130,7 +130,7 @@ def verify_stage(path, source_dir=None, expected=None):
     report = {"status":"STAGE_PASS","format":FORMAT,"device_compatible":False,
               "levels":{str(k):len(v) for k,v in levels.items()}}
     if source_dir is not None:
-        report["image_comparison"] = compare_pixels(levels[finest],finest,plan,Path(source_dir))
+        report["image_comparison"], report["image_comparison_by_level"] = compare_all_levels(levels,finest,plan,Path(source_dir))
     return report
 
 

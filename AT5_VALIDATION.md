@@ -34,7 +34,8 @@ python at5_validator.py --input 'D:\maps\one-chart' --expected 'D:\build\source-
 2=未対応、3=実行エラー。期待値なしの単独検査は構造・索引のみ。
 ビルド時は期待値に基づいた全要求解像度、選択領域のタイル網羅性、
 余分な領域の検出（元XYZ範囲とAT5の端部パディングを許容）、
-最細解像度の元画像との複数点RGB比較を実行。BC1の非可逆圧縮・再サンプリング
+最細解像度の元画像との複数点RGB比較と、粗い全解像度の均一・不透明なBC1ブロックの色範囲比較を実行。
+粗いレベルで比較可能な画素がない場合は、JSONの image_comparison_by_level に NOT_SAMPLED と理由を記録する。構造・網羅性の検査は省略しない。BC1の非可逆圧縮・再サンプリング
 を考慮した暫定閾値（平均誤差32/255以下、65超または透明化した点10%以下）を
 使用する。画素全数の一致・不透明以外の入力・ベクター・他Atlasバージョンは
 保証しない。透明な入力サンプルは未対応とする。
@@ -70,7 +71,7 @@ including padding from the tile grid. Redraw and reload retain resolution and ce
 can also open existing AT5 files without running a conversion. Selecting one
 recognized prefixed file includes its same-chart siblings in the folder.
 See the commands above. The full build checks requested resolution levels,
-tile coverage and sampled opaque RGB at the finest level. It is not exhaustive
+tile coverage and sampled opaque RGB at the finest level, plus stable opaque BC1 block color-range checks at coarser levels. Levels without eligible samples are explicitly marked NOT_SAMPLED in image_comparison_by_level; structural and coverage checks still apply. It is not exhaustive
 pixel equality, alpha validation, or proof of device compatibility.
 
 Format reference: [SeaBathy technical reference v1.5.0](https://github.com/SeaBathy/AT5-Chart-Maker/blob/v1.5.0/docs/TECHNICAL.md)

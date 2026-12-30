@@ -55,6 +55,12 @@ class NativeTests(unittest.TestCase):
         self.assertTrue(all(p.name.startswith("NativeTest_3DTexture_") for p in files))
         report=validate(files,"native",self.plan,self.root,1,8192)
         self.assertEqual(len(report["levels"]),14)
+        by_level=report["image_comparison_by_level"]
+        self.assertEqual(set(by_level),set(report["levels"]))
+        self.assertEqual(by_level["2"]["status"],"PASS")
+        self.assertGreater(by_level["2"]["samples"],0)
+        self.assertEqual(by_level["8192"]["status"],"NOT_SAMPLED")
+        self.assertEqual(by_level["8192"]["reason"],"NO_FULL_SOURCE_PIXEL")
         self.assertLess(report["image_comparison"]["mean_rgb_absolute_error"],10)
         self.assertTrue(export_viewer(open_chart(files,"native"),self.root/"at5-viewer",512).is_file())
         with self.assertRaises(FileExistsError):
@@ -69,6 +75,21 @@ class NativeTests(unittest.TestCase):
         path.write_bytes(data[:-1])
         with self.assertRaisesRegex(ValueError,"length"):
             read_index(path,"native")
+
+    def test_coarse_pixels_corrupted_but_fine_correct(self):
+        # 索引・CRC・中間ハッシュが正しくても粗い画像だけ誤っていれば拒否する。
+        import hashlib
+        from at5_writer import export_at5
+        from at5_validator import validate
+        convert(self.plan,self.root,self.output,1,8)
+        wrong=encode_bc1(Image.new("RGB",(256,256),"magenta"))
+        with closing(sqlite3.connect(self.output)) as db, db:
+            db.execute("UPDATE tiles SET payload=?,sha256=? WHERE level=4",
+                       (wrong,hashlib.sha256(wrong).hexdigest()))
+        files=export_at5(self.output,self.root/"bad-coarse","CoarseTest")
+        self.assertEqual(validate(files,"native")["scope"],"structure_and_index")
+        with self.assertRaisesRegex(ValueError,"4 m/px: .*coarse"):
+            validate(files,"native",self.plan,self.root,1,8)
 
     def test_imc_names_in_native_decoder(self):
         from at5_decoder import open_chart, read_index, raster_description, Unsupported
@@ -137,6 +158,27 @@ class NativeTests(unittest.TestCase):
             self.assertTrue((self.root / "preview/viewer/level-2.png").is_file())
         with patch.object(ui, "select_at5_files", return_value=()):
             self.assertEqual(ui.open_existing_at5({}), {"cancelled": True})
+
+    def test_coarse_levels_with_large_uniform_area(self):
+        # 8192m/pxでも4×4ブロックが収まる広域の人工地図を使う。
+        from map_raster_source import inverse_world_pixel
+        from at5_writer import export_at5
+        from at5_validator import validate
+        z, x, y = 7, 64, 64
+        west, north = inverse_world_pixel(x*256,y*256,z)
+        east, south = inverse_world_pixel((x+1)*256,(y+1)*256,z)
+        Image.new("RGB",(256,256),(40,150,190)).save(self.root/"wide.png")
+        plan = {"complete":True,"zoom":z,
+                "requested_bbox":[south+1e-8,west+1e-8,north-1e-8,east-1e-8],
+                "tile_range":{"start":[x,y],"end":[x,y]},"tile_count":1,
+                "chunks":[{"start":[x,y],"end":[x,y],"png":"wide.png"}]}
+        convert(plan,self.root,self.output,256,8192)
+        files = export_at5(self.output,self.root/"wide-at5","Wide")
+        report = validate(files,"native",plan,self.root,256,8192)
+        self.assertEqual(set(report["image_comparison_by_level"]), {"256","512","1024","2048","4096","8192"})
+        for result in report["image_comparison_by_level"].values():
+            self.assertEqual(result["status"],"PASS")
+            self.assertGreater(result["samples"],0)
 
     def test_block_coordinates(self):
         from at5_writer import block_plan, GRID

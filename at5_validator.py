@@ -85,6 +85,109 @@ def compare_pixels(tiles, level, metadata, source_dir):
     return result
 
 
+def compare_coarse_levels(levels, metadata, source_dir):
+    """粗いレベルの安定した画素を、出力画素の投影範囲に基づき比較する。
+
+    異なるエンジンの最近傍・平均化等の差を誤検出しないよう、
+    元画像が十分均一で、画素全体が要求領域に、BC1の4×4画素ブロックが
+    同一チャンクに収まる点に限定する。
+    小領域や高周波画像で比較できないレベルは明示的に記録し、画像合格とはしない。
+    """
+    if not levels:
+        return {}
+    from at5_raster import RADIUS
+    zoom = metadata["zoom"]
+    scale = TILE * (1 << zoom) / (2 * math.pi * RADIUS)
+    half = TILE * (1 << zoom) / 2
+    south, west, north, east = metadata["requested_bbox"]
+    left, bottom = projected(west, south)
+    right, top = projected(east, north)
+    stats = {level: {"candidates": 0, "samples": 0, "varying_source_samples": 0,
+                     "transparent_source_samples": 0, "edge_block_samples": 0, "error_sum": 0.0, "bad": 0}
+             for level in levels}
+    for (a,b,c,d), png in source_layout(metadata, source_dir):
+        with Image.open(png) as f:
+            img = f.convert("RGBA")
+        if img.size != (c-a,d-b):
+            raise ValueError("Unexpected source dimensions")
+        w,n = world_pixel_to_projected(a,b,zoom)
+        e,s = world_pixel_to_projected(c,d,zoom)
+        for level, tiles in levels.items():
+            st = stats[level]
+            # 1画素全体が元画像と指定範囲に収まる整数画素座標。
+            x0 = math.ceil(max(w,left)/level)
+            x1 = math.floor(min(e,right)/level)
+            y0 = math.ceil(max(s,bottom)/level)
+            y1 = math.floor(min(n,top)/level)
+            if x0 >= x1 or y0 >= y1:
+                continue
+            for ty in range(y0//TILE,(y1-1)//TILE+1):
+                for tx in range(x0//TILE,(x1-1)//TILE+1):
+                    key = (tx,ty)
+                    if key not in tiles:
+                        raise ValueError(f"{level} m/px: missing sampled AT5 tile")
+                    lo,hi = max(x0,tx*TILE),min(x1,(tx+1)*TILE)-1
+                    low,high = max(y0,ty*TILE),min(y1,(ty+1)*TILE)-1
+                    decoded = None
+                    for iy in sorted({low,(low+high)//2,high}):
+                        for ix in sorted({lo,(lo+hi)//2,hi}):
+                            st["candidates"] += 1
+                            # BC1は4×4画素で色の端点を共有するため、ブロック全体の
+                            # 参照範囲が均一な場合だけ比較する。端の黒パディングも避ける。
+                            bx,by = ix//4*4,iy//4*4
+                            if not (w <= bx*level and (bx+4)*level <= e and
+                                    s <= by*level and (by+4)*level <= n):
+                                st["edge_block_samples"] += 1
+                                continue
+                            l = max(0,math.floor(half+bx*level*scale-a))
+                            r = min(img.width,math.ceil(half+(bx+4)*level*scale-a))
+                            t = max(0,math.floor(half-(by+4)*level*scale-b))
+                            q = min(img.height,math.ceil(half-by*level*scale-b))
+                            if l >= r or t >= q:
+                                continue
+                            region = img.crop((l,t,r,q))
+                            extrema = region.getextrema()
+                            if extrema[3] != (255,255):
+                                st["transparent_source_samples"] += 1
+                                continue
+                            if any(high-low > 48 for low,high in extrema[:3]):
+                                st["varying_source_samples"] += 1
+                                continue
+                            if decoded is None:
+                                decoded = tiles[key].image()
+                            actual = decoded.getpixel((ix%TILE,TILE-1-iy%TILE))
+                            # 均一領域の色の範囲からの逸脱を測る。再サンプリング方式差を許容。
+                            error = sum(max(lo-v,v-hi,0) for v,(lo,hi) in zip(actual[:3],extrema[:3]))/3
+                            st["samples"] += 1
+                            st["error_sum"] += error
+                            st["bad"] += actual[3] < 128 or error > 65
+    results = {}
+    for level,st in sorted(stats.items()):
+        total = st["samples"]
+        mean = st.pop("error_sum")/total if total else None
+        bad = st.pop("bad")/total if total else None
+        result = {**st, "status":"PASS" if total else "NOT_SAMPLED",
+                  "mean_rgb_range_error":round(mean,3) if total else None,
+                  "bad_fraction":bad, "threshold_mean":32, "threshold_bad_fraction":.10}
+        if not total:
+            result["reason"] = ("NO_FULL_SOURCE_PIXEL" if not st["candidates"]
+                                else "NO_STABLE_OPAQUE_BLOCK")
+        if total and (mean > 32 or bad > .10):
+            result["status"] = "FAIL"
+            raise ValueError(f"{level} m/px: decoded AT5 differs from coarse source samples: {result}")
+        results[str(level)] = result
+    return results
+
+
+def compare_all_levels(levels, finest, metadata, source_dir):
+    """既存の最細比較に加え、比較可能な粗いレベルも検査する。"""
+    fine = compare_pixels(levels[finest],finest,metadata,source_dir)
+    by_level = {str(finest): {"status":"PASS", **fine}}
+    by_level.update(compare_coarse_levels({k:v for k,v in levels.items() if k != finest},
+                                           metadata,source_dir))
+    return fine, by_level
+
+
 def validate(paths, exe, expected=None, source_dir=None, finest=None, coarsest=None):
     levels = open_chart(paths, exe)
     result = {"levels": {str(k):len(v) for k,v in sorted(levels.items())},
@@ -99,7 +202,7 @@ def validate(paths, exe, expected=None, source_dir=None, finest=None, coarsest=N
         if set(levels) != required:
             raise ValueError(f"Resolution levels: missing={sorted(required-set(levels))}, unexpected={sorted(set(levels)-required)}")
         result["coverage_tiles"] = {str(k):coverage(v,k,expected["requested_bbox"],expected) for k,v in levels.items()}
-        result["image_comparison"] = compare_pixels(levels[finest],finest,expected,source_dir)
+        result["image_comparison"], result["image_comparison_by_level"] = compare_all_levels(levels,finest,expected,source_dir)
         result["scope"] = "raster_structure_coverage_sampled_opaque_rgb"
     return result
 
