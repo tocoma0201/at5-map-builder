@@ -41,7 +41,10 @@ python at5_validator.py --input 'D:\maps\one-chart' --expected 'D:\build\source-
 
 Viewerは北が上、解像度の切替、スクロール・拡大縮小、カーソルの緯度経度を
 表示するオフラインの概要表示（各レベル最大2048px）。地図上のホイールで
-細かい／粗い解像度に切り替え、解像度の端では画像の拡大縮小を行う。元PNGや外部地図を
+細かい／粗い解像度に切り替え、利用可能な上下限で停止する。通常表示は最細レベルを
+基準とする地理座標中心の拡大縮小、ドラッグで移動する。Fitは選択中の生タイル
+全体を表示する（黒い余白内での地図の位置は解像度別のタイル格子による）。
+RedrawとF5は解像度・表示位置を保持する。元PNGや外部地図を
 代替表示しない。全精細タイルのオンデマンド表示は後続課題。
 
 ### 未検証事項
@@ -61,7 +64,9 @@ An external SeaBathy v1.5.0 `sat2at5` verifier is optional via explicit
 All builder backends call the validator before copying maps; unsupported
 or invalid output fails the build. The optional viewer is an offline
 overview with selectable resolutions, zoom and cursor coordinates. The mouse
-wheel switches raster levels and zooms the image at the finest/coarsest level. The builder
+wheel switches raster levels and stops at the available limits. Normal zoom preserves
+the projected center; drag pans the map. Fit displays the selected raw tile extent,
+including padding from the tile grid. Redraw and reload retain resolution and center. The builder
 can also open existing AT5 files without running a conversion. Selecting one
 recognized prefixed file includes its same-chart siblings in the folder.
 See the commands above. The full build checks requested resolution levels,

@@ -12,7 +12,7 @@ Experimental implementations on the development branch; not yet included in a pu
 
 ### Added and improved
 
-- AT5 Map Viewer supports mouse-wheel zoom and resolution switching over the map, retaining the cursor location where possible.
+- AT5 Map Viewer switches actual AT5 resolutions via mouse wheel or +/- buttons, calculates scale from projected coordinates without accumulation, and stops at the available limits. Redraw and reload retain the view; Fit displays the selected raw tile extent.
 - Fixed native Viewer/Validator reading IMC raster output whose original embedded filename differs from the chart-prefixed copied filename.
 - Default to the native Python engine and validator; show IMC or SeaBathy settings only for the selected engine, with consistent dialogs. Open existing AT5 charts directly from the builder UI.
 - Added a country/region menu using full country names. Selecting a country switches to its first map source in the existing list, retaining direct map selection and startup restoration.
