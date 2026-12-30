@@ -1,9 +1,18 @@
 name: IMC Windows synthetic diagnostic
 on:
-  push:
-    branches: [test/imc-sb-device-maps]
-    paths:
-      - 'build_device_pairs.py'
+  workflow_dispatch:
+    inputs:
+      approve_imc_eula:
+        description: 'Explicit authorization for the verified initial IMC EULA in this run only'
+        type: boolean
+        default: false
+        required: true
+      comparison_coarsest:
+        description: 'USGS comparison resolution (m/px)'
+        type: choice
+        options: ['8192', '4096', '2048', '1024']
+        default: '8192'
+        required: true
 permissions:
   contents: read
 jobs:
@@ -36,9 +45,22 @@ jobs:
           "IMC_EXE=$($exe.FullName)" >> $env:GITHUB_ENV
       - name: Confirm the authorized initial IMC license dialog (one diagnostic run)
         id: consent
+        if: inputs.approve_imc_eula == true
         shell: pwsh
         run: |
           python imc_ci_license.py --imc $env:IMC_EXE --authorized-once
+      - name: Isolate Keyhole and Raster stages using synthetic input
+        shell: pwsh
+        run: |
+          python diagnose_imc.py --imc $env:IMC_EXE --work (Join-Path $env:RUNNER_TEMP 'imc-diagnostic-work') --reports imc-diagnostic-report --timeout 90
+      - name: Upload only diagnostic reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: imc-diagnostic-report
+          path: imc-diagnostic-report/
+          retention-days: 7
+          if-no-files-found: warn
       - name: Download and verify SeaBathy v1.5.0
         id: sb
         if: always() && steps.consent.conclusion == 'success'
@@ -54,9 +76,11 @@ jobs:
           "SB_EXE=$($exe.FullName)" >> $env:GITHUB_ENV
       - name: Compare all three engines using approved USGS Topo only
         if: always() && steps.consent.conclusion == 'success' && steps.sb.conclusion == 'success'
+        env:
+          COMPARISON_COARSEST: ${{ inputs.comparison_coarsest }}
         shell: pwsh
         run: |
-          python build_device_pairs.py --sources usgs_topo --coarsest 1024 --out device-pairs --imc $env:IMC_EXE --sb $env:SB_EXE
+          python build_device_pairs.py --sources usgs_topo --coarsest $env:COMPARISON_COARSEST --out device-pairs --imc $env:IMC_EXE --sb $env:SB_EXE
       - name: Upload comparison reports only
         if: always()
         uses: actions/upload-artifact@v4
