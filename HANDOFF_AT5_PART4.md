@@ -60,3 +60,11 @@
 - [全14層要求の再試験](https://github.com/tocoma0201/at5-map-builder/actions/runs/52759233658) で人工画像は2048/4096/8192、USGS実地図は4096/8192 m/pxをIMCが生成せずFAIL。人工画像の実在11層は独立検証PASS。粗い層を省く条件は未確定。
 - **[同じUSGS実地図の共通1〜1024 m/px、3エンジン比較](https://github.com/tocoma0201/at5-map-builder/actions/runs/52759553715) 全PASS、11 AT5ずつ。** 最細79点RGB平均絶対誤差IMC 1.118／SeaBathy 1.426／内製1.266、bad fraction全て0。2〜128 m/px抽出色PASS、256〜1024は色NOT_SAMPLED。詳細は [比較結果](AT5_ENGINE_COMPARISON_RESULT.md)、[検証報告artifact](https://github.com/tocoma0201/at5-map-builder/actions/runs/52759553715/artifacts/18245155491)。地図本体は新規アップロードなし。
 - `build_device_pairs.py --coarsest 1024` で同一解像度の比較を再現可能。既定8192の厳格検証は維持。次工程はIMC粗い解像度欠落の仕様・条件を追跡し、共通範囲の実機テストセットを準備すること。Elite Ti2実機とCade氏のローカル実データはまだ未検証。実験的表示・バージョン・ブランチ名は変更せず、マージ／公開もしない。
+
+## 2026-12-30 IMC従来動作との判定不整合解消
+
+- 公開main/developのBuilderは元々IMCの解像度省略を警告・コピーしていた。新しい共通Validatorが誤って全要求解像度必須としたことが原因。IMC自体の問題ではない。
+- 修正 `634fd5c88e7ba75a8f7ee353995e75ceee7729a1` でIMCだけ明示の `imc-max-bound` を使い最細から連続する生成層をすべて検証、粗い末尾のみ省略可。JSONの resolution_validation に要求・実生成・省略層・全範囲の有無を記録。最細・途中・範囲外・破損・網羅性・色の不一致は引き続き拒否。内製Python・SeaBathy・独立CLI既定はstrict。比較報告には各エンジンの実生成層、省略層、共通範囲を明記。
+- [通常1〜8192のIMC・3エンジン再試験](https://github.com/tocoma0201/at5-map-builder/actions/runs/52761382251) 全PASS。IMC人工11層合格、USGS実地図IMC12層（4096/8192省略）・SeaBathy14層・内製14層合格、共通1〜2048。レポートのみ、実機用の新規地図配布なし。Python PGW直接入力はAT5なし、既存Keyhole経路は正常。
+- 開発者指示「IMCを使わない環境で不具合が出ないか注意」への確認：[独立したIMC未導入Windows smoke](https://github.com/tocoma0201/at5-map-builder/actions/runs/52761382260) 40/40合格。Linux80件（67成功、13任意依存・外部EXEスキップ）、対象18件（16成功、2外部EXEスキップ）、通常・テストモードUI、Viewer4件も合格。
+- IMC粗解像度の追加調査を実機試験の前提にしない。Maxの詳細な内部条件は未確定だが、従来の許容動作と保守的な検証を両立できた。次はElite Ti2実機の同一地図比較、Cade氏の実データをPCで確認。実験的表示・バージョン・ブランチ名を維持。今回の自動起動は終了、マージ・公開なし。
