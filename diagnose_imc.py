@@ -64,15 +64,13 @@ def process_windows(pid, report_dir, name):
     # ランナーのデスクトップ全体は撮らない。ウィンドウへの入力も行わない。
     if os.environ.get("GITHUB_ACTIONS") == "true":
         from PIL import ImageGrab
-        from base64 import b64encode
         for i, hwnd in enumerate(visible_handles[:3]):
             try:
                 img = ImageGrab.grab(window=hwnd)
                 img.thumbnail((1100, 850))
                 target = report_dir / f"{name}-window-{i}.jpg"
                 img.convert("RGB").save(target, quality=70)
-                print("IMC_WINDOW_IMAGE_BASE64 " + target.name + " " +
-                      b64encode(target.read_bytes()).decode("ascii"), flush=True)
+                print("Captured target IMC window: " + target.name, flush=True)
             except Exception as exc:
                 print(f"IMC window capture unavailable: {exc}", flush=True)
         # QtがUI Automationを公開していれば、ダイアログのテキストも取得できる。
