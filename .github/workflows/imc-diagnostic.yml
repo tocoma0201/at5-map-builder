@@ -39,7 +39,7 @@ jobs:
       - name: Isolate Keyhole and Raster stages using synthetic input
         shell: pwsh
         run: |
-          python diagnose_imc.py --imc $env:IMC_EXE --work (Join-Path $env:RUNNER_TEMP 'imc-diagnostic-work') --reports imc-diagnostic-report
+          python diagnose_imc.py --imc $env:IMC_EXE --work (Join-Path $env:RUNNER_TEMP 'imc-diagnostic-work') --reports imc-diagnostic-report --timeout 25
       - name: Upload only diagnostic reports
         if: always()
         uses: actions/upload-artifact@v4

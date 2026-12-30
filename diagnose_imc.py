@@ -33,7 +33,7 @@ def prepare(out):
     return plan, hashes
 
 
-def process_windows(pid):
+def process_windows(pid, report_dir, name):
     """停止時の対象プロセスのウィンドウ名を読む。入力や操作はしない。"""
     if os.name != "nt":
         return []
@@ -42,6 +42,7 @@ def process_windows(pid):
     user32 = ctypes.windll.user32
     callback = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
     result = []
+    visible_handles = []
     def title(hwnd):
         buf = ctypes.create_unicode_buffer(512)
         user32.GetWindowTextW(hwnd, buf, len(buf))
@@ -53,10 +54,41 @@ def process_windows(pid):
         if owner.value == pid:
             buf = ctypes.create_unicode_buffer(256)
             user32.GetClassNameW(hwnd, buf, len(buf))
-            result.append({"title": title(hwnd), "class": buf.value,
-                           "visible": bool(user32.IsWindowVisible(hwnd))})
+            visible = bool(user32.IsWindowVisible(hwnd))
+            result.append({"title": title(hwnd), "class": buf.value, "visible": visible})
+            if visible:
+                visible_handles.append(int(hwnd))
         return True
     user32.EnumWindows(capture, 0)
+    # CIの人工試験に限り、対象EXE自身が表示しているウィンドウだけを保存する。
+    # ランナーのデスクトップ全体は撮らない。ウィンドウへの入力も行わない。
+    if os.environ.get("GITHUB_ACTIONS") == "true":
+        from PIL import ImageGrab
+        from base64 import b64encode
+        for i, hwnd in enumerate(visible_handles[:3]):
+            try:
+                img = ImageGrab.grab(window=hwnd)
+                img.thumbnail((1100, 850))
+                target = report_dir / f"{name}-window-{i}.jpg"
+                img.convert("RGB").save(target, quality=70)
+                print("IMC_WINDOW_IMAGE_BASE64 " + target.name + " " +
+                      b64encode(target.read_bytes()).decode("ascii"), flush=True)
+            except Exception as exc:
+                print(f"IMC window capture unavailable: {exc}", flush=True)
+        # QtがUI Automationを公開していれば、ダイアログのテキストも取得できる。
+        for hwnd in visible_handles[:3]:
+            try:
+                script = ("Add-Type -AssemblyName UIAutomationClient; "
+                          "Add-Type -AssemblyName UIAutomationTypes; "
+                          f"$e=[System.Windows.Automation.AutomationElement]::FromHandle([IntPtr]{hwnd}); "
+                          "$e.FindAll([System.Windows.Automation.TreeScope]::Descendants,"
+                          "[System.Windows.Automation.Condition]::TrueCondition) | Select-Object -First 80 | "
+                          "ForEach-Object { $_.Current.ControlType.ProgrammaticName + ': ' + $_.Current.Name }")
+                uia=subprocess.run(["powershell", "-NoProfile", "-Command", script],
+                                   capture_output=True, text=True, errors="replace", timeout=10)
+                print("IMC UI Automation: " + uia.stdout[:4000], flush=True)
+            except Exception as exc:
+                print(f"IMC UI Automation unavailable: {exc}", flush=True)
     return result[:30]
 
 
@@ -74,7 +106,7 @@ def run_imc(exe, sap, log, report_dir, name, timeout):
             report["status"] = "EXITED" if report["exit_code"] == 0 else "FAILED"
         except subprocess.TimeoutExpired:
             report["status"] = "TIMEOUT"
-            report["windows"] = process_windows(proc.pid)
+            report["windows"] = process_windows(proc.pid, report_dir, name)
             # 子プロセスが残って次の比較に影響しないよう、対象PIDのツリーだけ終了。
             if os.name == "nt":
                 cleanup = subprocess.run(["taskkill", "/PID", str(proc.pid), "/T", "/F"],
