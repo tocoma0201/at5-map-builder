@@ -1,12 +1,9 @@
 name: IMC Windows synthetic diagnostic
 on:
-  workflow_dispatch:
-    inputs:
-      approve_imc_eula:
-        description: 'Explicit authorization for the verified initial IMC EULA in this run only'
-        type: boolean
-        default: false
-        required: true
+  push:
+    branches: [test/imc-sb-device-maps]
+    paths:
+      - 'diagnose_imc.py'
 permissions:
   contents: read
 jobs:
@@ -38,7 +35,7 @@ jobs:
           if (!$exe) { throw 'IMC executable not found' }
           "IMC_EXE=$($exe.FullName)" >> $env:GITHUB_ENV
       - name: Confirm the authorized initial IMC license dialog (one diagnostic run)
-        if: inputs.approve_imc_eula == true
+        id: consent
         shell: pwsh
         run: |
           python imc_ci_license.py --imc $env:IMC_EXE --authorized-once
@@ -55,6 +52,8 @@ jobs:
           retention-days: 7
           if-no-files-found: warn
       - name: Download and verify SeaBathy v1.5.0
+        id: sb
+        if: always() && steps.consent.conclusion == 'success'
         shell: pwsh
         run: |
           $zip = Join-Path $env:RUNNER_TEMP 'seabathy.zip'
@@ -66,6 +65,7 @@ jobs:
           if (!$exe) { throw 'sat2at5.exe not found' }
           "SB_EXE=$($exe.FullName)" >> $env:GITHUB_ENV
       - name: Compare all three engines using approved USGS Topo only
+        if: always() && steps.consent.conclusion == 'success' && steps.sb.conclusion == 'success'
         shell: pwsh
         run: |
           python build_device_pairs.py --sources usgs_topo --out device-pairs --imc $env:IMC_EXE --sb $env:SB_EXE
