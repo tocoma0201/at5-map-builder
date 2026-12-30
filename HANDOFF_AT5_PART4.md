@@ -77,3 +77,10 @@
 - Linux回帰86件中73件成功、13件任意依存・外部EXEをスキップ。追加のモバイルバックグラウンド6件（実サブプロセスで標準出力・標準エラー、既存保存設定維持、権利、外部エンジン拒否、成功/失敗）全合格。通常・テストモードUIとViewer5件合格。
 - Chromium 131による人工画像・APIモックのUI試験：320×568、390×844、412×915、844×390、iPad相当768×1024/1024×768/834×1194、PC1366×900。PCの修正前後比較はBuilder 99画素（最大色差2/255、レイアウト差なし）、Viewer完全一致。タッチ範囲選択、ピンチ、ログ失敗表示、日英ヘルプ、外部エンジン設定の保持、PCへリサイズ復帰を確認。実ブラウザーのJS例外なし。
 - [スマホ表示対応と確認手順](MOBILE_LAYOUT.md)と任意の再現試験 `check_mobile_layout.py` を追加。Android/iOSのネイティブアプリ・端末側のファイル管理・実機ブラウザーは未対応／未検証。実ブラウザー試験は地図生成APIモック、ホストPC本番変換・魚探実機は引き続き開発者確認。バージョン・ブランチ名・実験的表示は変更なし、マージ／公開なし。
+
+## 2026-12-31 実機確認用3エンジンZIP作成 / Verified Ti2 test chart ZIPs
+
+- 開発者のIMC実機確認用AT5の再準備依頼により、既存のUSGS Topo限定範囲（Florida / Islamorada、ZL16、bbox 24.92,-80.64,24.94,-80.62、中心 DMS N 24°55′48.0″ / W 080°37′48.0″）で再生成。他の地図提供元は対象外。元画像・EXEは配布しない。
+- [Actions run 52834965357](https://github.com/tocoma0201/at5-map-builder/actions/runs/52834965357)、実行コミット `cd7bfdb08b863e355ebbe265242e560266f22b6d`、全工程 success。元PNG画素SHA256 `a0761ddc51528931935e59b6dd00b9525b0fbf226c0eed0b3d8a686a4b4f9644` は初回と完全一致。IMC 12 AT5（8,216,169 bytes、4096/8192 m/px省略）、SB 14 AT5（8,284,448 bytes）、Native 14 AT5（5,793,138 bytes）すべてPASS。共通1–2048 m/px。各ZIPを取得しCRCおよび全AT5 SHA256がレポートと一致することを確認。
+- 実機用ZIP（有効期限 2027-01-07 05:36 JST頃）：[IMC](https://github.com/tocoma0201/at5-map-builder/actions/runs/52834965357/artifacts/18275718364) / [SeaBathy](https://github.com/tocoma0201/at5-map-builder/actions/runs/52834965357/artifacts/18275302410) / [Native](https://github.com/tocoma0201/at5-map-builder/actions/runs/52834965357/artifacts/18275733426)。[検証レポート](https://github.com/tocoma0201/at5-map-builder/actions/runs/52834965357/artifacts/18276670013)。Ti2ではSDのShadedReliefに `usgs_topo` 内のAT5一式と出典を入れ、同じTestUSGS16名の別エンジンを混ぜない。航海用ではない。Ti2実機互換性は未確認。
+- 一度限りのpush起動は `ae209d34137a76400f10f426460739e25d6ab93e` で解除。今後の手動 `export_usgs_test_maps` 既定false、IMC初回同意入力も既定false。生成エンジン・PC UIコードの変更なし、develop/mainマージ・公開リリースなし。
