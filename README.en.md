@@ -135,8 +135,6 @@ Normally, use the native Python engine. Expand the relevant instructions only if
 2. Select **SeaBathy (experimental)** under **Conversion engine**, open **SeaBathy settings**, select `program\sat2at5.exe` in the extracted directory and save.
 3. Enter a chart name of 1–24 ASCII letters, digits or hyphens, including at least one letter. Device compatibility has not yet been verified, so build a small area into an empty PC folder first and inspect the output on your device.
 
-See the [SeaBathy test guide (English)](./SEABATHY_TEST.en.md) for details.
-
 </details>
 
 ## Screenshots
