@@ -110,7 +110,7 @@ The output zoom is ZL15–17, except USGS aerial imagery which is limited to ZL1
 
 The selected output folder receives the generated AT5 files and a `<map-name>_SOURCE_NOTICES.txt` file listing source attribution and usage notices. When no map name is specified, the notice filename includes the source, zoom and area.
 
-To save directly to an SD card, choose the `ShadedRelief` folder at the root of the card used by the fish finder as the output folder. Existing AT5 files with the same names will be replaced. Use different map names for different regions on the same card and keep the source-notice file with the AT5 files.
+To save directly to an SD card, choose the `ShadedRelief` folder at the root of the card used by the fish finder as the output folder. IMC replaces existing AT5 files with the same names. Native Python and SeaBathy stop copying if AT5 files with the same chart name already exist in the destination. Use different map names for different regions on the same card and keep the source-notice file with the AT5 files.
 
 On the fish finder, select the map name specified during the build from **Chart source**. Menu names and operations vary by model. See the [English Elite Ti2 display guide](./TI2_DISPLAY_GUIDE.en.md) for display settings and troubleshooting.
 
@@ -135,7 +135,7 @@ Normally, use the native Python engine. Expand the relevant instructions only if
 2. Select **SeaBathy (experimental)** under **Conversion engine**, open **SeaBathy settings**, select `program\sat2at5.exe` in the extracted directory and save.
 3. Enter a chart name of 1–24 ASCII letters, digits or hyphens, including at least one letter. Device compatibility has not yet been verified, so build a small area into an empty PC folder first and inspect the output on your device.
 
-See the [SeaBathy test guide (English and Japanese)](./SEABATHY_TEST.md) for details.
+See the [SeaBathy test guide (English)](./SEABATHY_TEST.en.md) for details.
 
 </details>
 
