@@ -1,2 +1,2 @@
-# GeoTIFFの読み込み・座標変換（ローカル航空写真機能のみ）
+# GeoTIFF reading and coordinate transformations (optional local imagery).
 rasterio>=1.4,<2
