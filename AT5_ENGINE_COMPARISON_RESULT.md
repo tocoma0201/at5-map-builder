@@ -17,3 +17,13 @@
 ## English
 
 Same USGS Topo source RGB PNG (1280×1280; 25 tiles; no fallback) was used for both completed conversions. IMC timed out at 240 seconds; its cause and compatibility remain unverified. SeaBathy and Native produced 14 AT5 files each and passed the native structure, coverage and sampled RGB checks. Finest-level sampled mean RGB absolute error: 1.426 and 1.266 respectively (79 samples; bad fraction zero). Color checks at 256–8192 m/px were NOT_SAMPLED, not color PASS. CI elapsed time after shared source preparation: 1.049 and 1.019 seconds; total AT5 sizes 8,284,448 and 5,793,138 bytes. ZIP CRCs and all 14 Viewer levels were verified; finest-level images were visually inspected. Extents differ due to tile coverage/extra tiles (169 vs 110 at 1 m/px; required 110 covered by both). Do not mix identical-prefix files on a card. Test separately, not for navigation. See the linked artifacts above, expiring 2027-01-06 JST. No device test, release or full license clearance is implied. IMC investigation, representative inputs including transparency, device tests and license review are still required.
+
+## 2026-12-30 IMCタイムアウトの追加診断 / IMC timeout investigation
+
+- 人工PNGを使用し、既存のKeyhole処理とPython生成PGWを使うRaster直接処理を分離。実地図の取得・既存実機用出力の変更は行っていない。
+- [第1回診断](https://github.com/tocoma0201/at5-map-builder/actions/runs/52747770194)：IMC EXEの取得・展開・起動は成功。両経路とも75秒でタイムアウト、IMCログなし、AT5なし。対象プロセスに可視Qtウィンドウが存在した。
+- [第2回診断](https://github.com/tocoma0201/at5-map-builder/actions/runs/52748532861)：停止中のIMCウィンドウを確認し、両経路とも初回起動時の「Software End User License Agreement」画面でOK/CANCELの入力待ちであることを特定。バッチ処理はまだ開始されていない。ライセンスへの同意は行っていない。
+- 過去に実Windows環境では通常のKeyhole → Rasterバッチ処理が成功している。今回の診断では変換時間、生成AT5の互換性、直接PGWでの変換可否は評価不能。IMCの通常ビルド経路は変更しない。
+- 次：使用許諾条件を確認した上で、開発者がクラウドWindowsでのIMC利用と画面上での同意を明示的に了承した場合のみ、その環境で起動時の契約確認を済ませ、人工入力による通常経路を再検証する。その後に実地図3エンジン比較を再実施する。
+
+English: The synthetic CI diagnostics isolated the blocker to the first-run IMC End User License Agreement screen. Both Keyhole and direct Raster remained at this screen, with no conversion log or AT5 output. No agreement was accepted and no production conversion path was changed. IMC conversion and three-engine real-map comparison remain incomplete.

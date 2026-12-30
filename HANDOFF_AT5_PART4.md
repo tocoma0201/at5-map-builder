@@ -46,3 +46,9 @@
 - 既存のWindows SeaBathy smoke testで人工GeoTIFFと内製／SeaBathyの同一PNG比較を追加。実装コミット `6e76100dd779b13b9666745999d5397e20edc445` の [Windows smoke test](https://github.com/tocoma0201/at5-map-builder/actions/runs/52735397282) で全38件成功（ローカルGeoTIFF関連11件を含む）。SeaBathyと内製Pythonの同一元PNGに対するValidator合格・有効画素抽出を確認した。Windows実データ／GUI／IMC／Elite Ti2は未検証。
 - 実データ検証では、まずプレビューの検出数・CRS・範囲・時間を記録。次に写真内部の小範囲をZL17で生成し、Validatorの結果・有効画素の抽出数・位置と色・AT5容量・処理時間・ピークメモリ・一時ファイル容量を記録する。必要なら画像境界・欠落領域の小範囲も生成する。どの計測値が測定不能だったかも記す。初回と再試行を区別し、既存の実機テストデータを上書きしない。
 - 報告には使用コミット、Python／Rasterio／GDAL版、成功・失敗ログ（秘密情報を除外）、定量結果と未確認事項のみを含め、元画像・画像を含むスクリーンショット・変換地図を外部へ送らない。実機確認は別工程。
+
+## 2026-12-30 IMC検証追加診断
+
+- `diagnose_imc.py` と `.github/workflows/imc-diagnostic.yml` を追加（人工画像のみ）。[第1回](https://github.com/tocoma0201/at5-map-builder/actions/runs/52747770194)ではKeyholeとRaster直接入力の両方が75秒でタイムアウト、ログ生成前に停止。
+- [第2回](https://github.com/tocoma0201/at5-map-builder/actions/runs/52748532861)の対象ウィンドウ画像で初回起動時のIMC使用許諾契約画面を確認。変換開始前の入力待ちであり、変換の性能や互換性は未評価。契約への同意は未実施。
+- 開発者が当該規約を確認しクラウドWindowsでの利用・同意を明示的に承認した場合にのみ、当該環境で契約確認を済ませて通常のKeyhole→Raster→Validator試験を再開。IMCの通常ビルド処理、ローカル航空写真機能、既存実機比較データは変更していない。詳細は [比較結果](AT5_ENGINE_COMPARISON_RESULT.md)。
