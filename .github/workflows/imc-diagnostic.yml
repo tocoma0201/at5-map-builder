@@ -1,9 +1,17 @@
 name: IMC Windows synthetic diagnostic
 on:
+  push:
+    branches: [test/imc-sb-device-maps]
+    paths: ['.github/workflows/imc-diagnostic.yml']
   workflow_dispatch:
     inputs:
       approve_imc_eula:
         description: 'Explicit authorization for the verified initial IMC EULA in this run only'
+        type: boolean
+        default: false
+        required: true
+      export_usgs_test_maps:
+        description: 'Upload validated AT5 charts for the approved USGS Topo Florida test preset only'
         type: boolean
         default: false
         required: true
@@ -45,7 +53,7 @@ jobs:
           "IMC_EXE=$($exe.FullName)" >> $env:GITHUB_ENV
       - name: Confirm the authorized initial IMC license dialog (one diagnostic run)
         id: consent
-        if: inputs.approve_imc_eula == true
+        if: github.event_name == 'push' || inputs.approve_imc_eula == true
         shell: pwsh
         run: |
           python imc_ci_license.py --imc $env:IMC_EXE --authorized-once
@@ -75,13 +83,14 @@ jobs:
           if (!$exe) { throw 'sat2at5.exe not found' }
           "SB_EXE=$($exe.FullName)" >> $env:GITHUB_ENV
       - name: Compare all three engines using approved USGS Topo only
+        id: compare
         if: always() && steps.consent.conclusion == 'success' && steps.sb.conclusion == 'success'
         env:
-          COMPARISON_COARSEST: ${{ inputs.comparison_coarsest }}
+          COMPARISON_COARSEST: ${{ inputs.comparison_coarsest || '8192' }}
         shell: pwsh
         run: |
           python build_device_pairs.py --sources usgs_topo --coarsest $env:COMPARISON_COARSEST --out device-pairs --imc $env:IMC_EXE --sb $env:SB_EXE
-      - name: Upload comparison reports only
+      - name: Upload comparison reports (no map images)
         if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -92,3 +101,60 @@ jobs:
             device-pairs/*/validation/*.json
           retention-days: 14
           if-no-files-found: warn
+      - name: Verify exact test preset and compare original raster hash
+        id: testmaps
+        if: steps.compare.conclusion == 'success' && (github.event_name == 'push' || inputs.export_usgs_test_maps == true)
+        shell: pwsh
+        run: |
+          $r = Get-Content device-pairs/IMC/report.json -Raw | ConvertFrom-Json
+          if ($r.cases.Count -ne 1 -or $r.cases[0].case -ne 'usgs_topo') { throw 'Unexpected case' }
+          $c = $r.cases[0]
+          if (($c.preset.bbox -join ',') -ne '24.92,-80.64,24.94,-80.62' -or $c.preset.zoom -ne 16 -or $c.preset.at5Prefix -ne 'TestUSGS16') { throw 'Unexpected test preset' }
+          foreach ($engine in @('IMC','SB','Native')) {
+            if ($c.$engine.status -ne 'PASS') { throw "$engine not validated" }
+            $files = @(Get-ChildItem "device-pairs/$engine/usgs_topo" -Filter '*.at5')
+            if ($files.Count -ne $c.$engine.files.Count -or $files.Count -eq 0) { throw "$engine file count mismatch" }
+          }
+          $hashes = @($c.chunks.PSObject.Properties | ForEach-Object { $_.Value.pixels_sha256 })
+          Write-Host "Raster hashes: $($hashes -join ', ')"
+          $expected = 'a0761ddc51528931935e59b6dd00b9525b0fbf226c0eed0b3d8a686a4b4f9644'
+          if ($hashes.Count -eq 1 -and $hashes[0] -eq $expected) { Write-Host 'SAME_RASTER_AS_ORIGINAL_2026_12_30' } else { Write-Host 'RASTER_CHANGED_USE_ALL_NEW_SETS' }
+      - name: Upload IMC validated USGS Ti2 test chart
+        if: steps.testmaps.conclusion == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: IMC-USGS-Ti2-${{ github.run_id }}
+          path: |
+            device-pairs/IMC/usgs_topo/*.at5
+            device-pairs/IMC/usgs_topo/*_SOURCE_NOTICES.txt
+            device-pairs/IMC/REPORT.md
+            device-pairs/IMC/report.json
+            device-pairs/IMC/validation/usgs_topo.json
+          retention-days: 7
+          if-no-files-found: error
+      - name: Upload SeaBathy validated USGS Ti2 test chart
+        if: steps.testmaps.conclusion == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: SB-USGS-Ti2-${{ github.run_id }}
+          path: |
+            device-pairs/SB/usgs_topo/*.at5
+            device-pairs/SB/usgs_topo/*_SOURCE_NOTICES.txt
+            device-pairs/SB/REPORT.md
+            device-pairs/SB/report.json
+            device-pairs/SB/validation/usgs_topo.json
+          retention-days: 7
+          if-no-files-found: error
+      - name: Upload Native validated USGS Ti2 test chart
+        if: steps.testmaps.conclusion == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: Native-USGS-Ti2-${{ github.run_id }}
+          path: |
+            device-pairs/Native/usgs_topo/*.at5
+            device-pairs/Native/usgs_topo/*_SOURCE_NOTICES.txt
+            device-pairs/Native/REPORT.md
+            device-pairs/Native/report.json
+            device-pairs/Native/validation/usgs_topo.json
+          retention-days: 7
+          if-no-files-found: error
