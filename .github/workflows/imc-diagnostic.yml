@@ -1,9 +1,12 @@
 name: IMC Windows synthetic diagnostic
 on:
-  push:
-    branches: [test/imc-sb-device-maps]
-    paths:
-      - 'diagnose_imc.py'
+  workflow_dispatch:
+    inputs:
+      approve_imc_eula:
+        description: 'Explicit authorization for the verified initial IMC EULA in this run only'
+        type: boolean
+        default: false
+        required: true
 permissions:
   contents: read
 jobs:
@@ -36,6 +39,7 @@ jobs:
           "IMC_EXE=$($exe.FullName)" >> $env:GITHUB_ENV
       - name: Confirm the authorized initial IMC license dialog (one diagnostic run)
         id: consent
+        if: inputs.approve_imc_eula == true
         shell: pwsh
         run: |
           python imc_ci_license.py --imc $env:IMC_EXE --authorized-once
