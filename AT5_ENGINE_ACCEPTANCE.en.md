@@ -25,3 +25,12 @@ Elite Ti2 test on a spare card, one engine at a time (identical chart names; nev
 
 Keep approved fixed inputs and hashes/reports outside Git. Do not publish charts with uncertain redistribution rights.
 Review the native implementation provenance and distribution conditions before release (see AT5_NATIVE.md). PC validation cannot substitute for Windows performance, device compatibility or licensing review. Do not claim compatibility with untested devices/formats.
+
+## Test record (2026-12-30)
+Code commit: 435525eb92b8d45a2c8941c1e183b85e996b54d6.
+- Linux regression: 65 passed, 2 skipped (external EXE unavailable), 67 total. [Windows smoke #13](https://github.com/tocoma0201/at5-map-builder/actions/runs/52660082530): all 27 passed, including both EXE-dependent tests.
+- Viewer: all 4 passed; provider and device-test UI regressions passed.
+- All 7 synthetic Native representative cases passed, 14 files each; larger Japan case: 266 XYZ tiles, 551 AT5 tiles.
+- Large uniform synthetic area: comparison at 256–8192 m/px passed; intentionally corrupted coarse imagery was detected.
+- Synthetic 2048×2048 split test (14 MiB threshold): 2,067 AT5 tiles, 17 files, 67.8 MB, approximately 4–6 seconds including validation on Linux (peak RSS about 101 MiB). Not Windows real-map performance or a comparison with other engines.
+- Real-map three-engine comparison, Elite Ti2 rendering and distribution review remain pending. No real maps downloaded or published in this test. Experimental labels and the current branch are retained; no merge into develop.
