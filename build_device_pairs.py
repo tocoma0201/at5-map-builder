@@ -11,6 +11,7 @@ import time
 from unittest.mock import patch
 
 from at5_native import convert as convert_native
+from at5_raster import levels_for
 from at5_writer import export_at5
 from test_provider_regression import fake_open
 
@@ -32,9 +33,14 @@ def main(argv=None):
     p.add_argument("--sources", required=True)
     p.add_argument("--out", type=Path, required=True)
     p.add_argument("--engines", default=",".join(ENGINES))
+    p.add_argument("--coarsest", type=int, default=8192, help="全エンジン共通の比較上限 (m/px)")
     p.add_argument("--synthetic", action="store_true", help="人工画像のみ。実機用ではない")
     p.add_argument("--large-jp", action="store_true", help="標準地図の大きめの比較範囲を追加")
     a = p.parse_args(argv)
+    try:
+        levels_for(1, a.coarsest)
+    except ValueError as exc:
+        p.error(str(exc))
     engines = tuple(a.engines.split(","))
     if not engines or set(engines) - set(ENGINES) or len(set(engines)) != len(engines):
         p.error("--engines: IMC,SB,Native の組み合わせを指定")
@@ -94,16 +100,16 @@ def main(argv=None):
                     name = preset["at5Prefix"]
                     if engine == "Native":
                         stage = raster / "native.at5stage"
-                        convert_native(metadata, raster / "imc-input", stage)
+                        convert_native(metadata, raster / "imc-input", stage, 1, a.coarsest)
                         export_at5(stage, raster / "native-at5", name)
                         validate_at5_output(raster / "native-at5", raster / "source-metadata.json",
-                                            raster / "imc-input", 1, 8192, "native")
+                                            raster / "imc-input", 1, a.coarsest, "native")
                         for f in (raster / "native-at5").glob("*.at5"):
                             shutil.copy2(f, dest)
                     elif engine == "SB":
                         mbtiles = make_mbtiles(raster / "chart.mbtiles", raster / "imc-input", metadata, name)
-                        files = convert(exe, mbtiles, raster / "sb-at5", name, preset["zoom"])
-                        validate_at5_output(raster / "sb-at5", raster / "source-metadata.json", raster / "imc-input", 1, 8192, "native")
+                        files = convert(exe, mbtiles, raster / "sb-at5", name, preset["zoom"], 1, a.coarsest)
+                        validate_at5_output(raster / "sb-at5", raster / "source-metadata.json", raster / "imc-input", 1, a.coarsest, "native")
                         copy_outputs(files, dest, name)
                     else:
                         # 準備済みラスタとキャッシュをそのまま複製する。
@@ -116,7 +122,7 @@ def main(argv=None):
                                "--backend", "imc", "--imc-exe", str(exe), "--output-dir", str(imc_raster),
                                "--copy-to", str(dest), "--at5-prefix", name,
                                "--base-map", source, "--zoom", str(preset["zoom"]),
-                               "--bbox", *map(str, preset["bbox"]), "--confirm-imagery-rights"]
+                               "--bbox", *map(str, preset["bbox"]), "--max-resolution", str(a.coarsest), "--confirm-imagery-rights"]
                         if preset["lakeContours"]:
                             cmd.append("--lake-contours")
                         subprocess.run(cmd, check=True, timeout=240, cwd=ROOT)
@@ -155,6 +161,7 @@ def main(argv=None):
              "Test only; not navigational charts. Use one engine at a time, on a spare card.",
              "Copy all AT5 files for a selected case to the card root without renaming.",
              "Same map names across engines: do not mix them on one card.",
+             f"Shared requested resolution: 1–{a.coarsest} m/px. No claim outside this range.",
              "PASS includes raster validation (coverage and sampled RGB), NOT device rendering or exact pixel equivalence.", "",
              "| Case | Center (DMS) | " + " | ".join(engines) + " |",
              "|---|---|" + "---|"*len(engines)]
@@ -173,7 +180,7 @@ def main(argv=None):
     for engine in engines:
         (out / engine / "REPORT.md").write_text(report, encoding="utf-8")
         (out / engine / "report.json").write_text(json.dumps({"commit": revision, "mode":"synthetic" if a.synthetic else "online",
-            "engines":engines, "device_compatibility":"NOT_TESTED", "cases": rows}, ensure_ascii=False, indent=2), encoding="utf-8")
+            "engines":engines, "resolution_range":[1, a.coarsest], "device_compatibility":"NOT_TESTED", "cases": rows}, ensure_ascii=False, indent=2), encoding="utf-8")
     print(report)
     if os.getenv("GITHUB_STEP_SUMMARY"):
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
