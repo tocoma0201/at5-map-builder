@@ -52,3 +52,11 @@
 - `diagnose_imc.py` と `.github/workflows/imc-diagnostic.yml` を追加（人工画像のみ）。[第1回](https://github.com/tocoma0201/at5-map-builder/actions/runs/52747770194)ではKeyholeとRaster直接入力の両方が75秒でタイムアウト、ログ生成前に停止。
 - [第2回](https://github.com/tocoma0201/at5-map-builder/actions/runs/52748532861)の対象ウィンドウ画像で初回起動時のIMC使用許諾契約画面を確認。変換開始前の入力待ちであり、変換の性能や互換性は未評価。契約への同意は未実施。
 - 開発者が当該規約を確認しクラウドWindowsでの利用・同意を明示的に承認した場合にのみ、当該環境で契約確認を済ませて通常のKeyhole→Raster→Validator試験を再開。IMCの通常ビルド処理、ローカル航空写真機能、既存実機比較データは変更していない。詳細は [比較結果](AT5_ENGINE_COMPARISON_RESULT.md)。
+
+## 2026-12-30 IMC起動解消・共通解像度比較
+
+- 開発者の今回の検証指示で公式IMCの既知の初回起動画面を確認して操作し、CIでKeyhole→Rasterの正常実行を確認。後続は自動push起動を停止し、手動入力既定false。通常ビルドは変更していない。
+- [人工試験](https://github.com/tocoma0201/at5-map-builder/actions/runs/52758933091) でKeyhole/Rasterは正常完了、11 AT5生成。Python生成PGWを直接入力する試験ではAT5なし。新たなPGW診断は `diagnose_imc.py` に保存し、Keyhole必須の現実装を維持。
+- [全14層要求の再試験](https://github.com/tocoma0201/at5-map-builder/actions/runs/52759233658) で人工画像は2048/4096/8192、USGS実地図は4096/8192 m/pxをIMCが生成せずFAIL。人工画像の実在11層は独立検証PASS。粗い層を省く条件は未確定。
+- **[同じUSGS実地図の共通1〜1024 m/px、3エンジン比較](https://github.com/tocoma0201/at5-map-builder/actions/runs/52759553715) 全PASS、11 AT5ずつ。** 最細79点RGB平均絶対誤差IMC 1.118／SeaBathy 1.426／内製1.266、bad fraction全て0。2〜128 m/px抽出色PASS、256〜1024は色NOT_SAMPLED。詳細は [比較結果](AT5_ENGINE_COMPARISON_RESULT.md)、[検証報告artifact](https://github.com/tocoma0201/at5-map-builder/actions/runs/52759553715/artifacts/18245155491)。地図本体は新規アップロードなし。
+- `build_device_pairs.py --coarsest 1024` で同一解像度の比較を再現可能。既定8192の厳格検証は維持。次工程はIMC粗い解像度欠落の仕様・条件を追跡し、共通範囲の実機テストセットを準備すること。Elite Ti2実機とCade氏のローカル実データはまだ未検証。実験的表示・バージョン・ブランチ名は変更せず、マージ／公開もしない。

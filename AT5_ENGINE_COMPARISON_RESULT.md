@@ -27,3 +27,15 @@ Same USGS Topo source RGB PNG (1280×1280; 25 tiles; no fallback) was used for b
 - 次：使用許諾条件を確認した上で、開発者がクラウドWindowsでのIMC利用と画面上での同意を明示的に了承した場合のみ、その環境で起動時の契約確認を済ませ、人工入力による通常経路を再検証する。その後に実地図3エンジン比較を再実施する。
 
 English: The synthetic CI diagnostics isolated the blocker to the first-run IMC End User License Agreement screen. Both Keyhole and direct Raster remained at this screen, with no conversion log or AT5 output. No agreement was accepted and no production conversion path was changed. IMC conversion and three-engine real-map comparison remain incomplete.
+
+## 2026-12-30 起動停止解消・比較再試験 / Startup resolved and repeated comparison
+
+- 開発者の今回の検証指示に基づき、公式IMC配布ZIPのSHA-256を固定し、既知の初回起動ダイアログと対象プロセスを照合してOKを操作した。レジストリ等の書換えや未知の画面への入力はしていない。今回のCIのみに限定し、最終ワークフローは自動push起動なし、手動の明示入力（既定false）。
+- [人工画像試験](https://github.com/tocoma0201/at5-map-builder/actions/runs/52758933091)：Keyhole 0.331秒、Raster 1.418秒、いずれも終了コード0・Process Complete!。通常経路で11 AT5（1〜1024 m/px）生成。Python生成PGW直接入力は終了コード0だがAT5なし。
+- [全解像度再試験](https://github.com/tocoma0201/at5-map-builder/actions/runs/52759233658)：人工画像は2048/4096/8192 m/pxが欠けるため要求全14層検証FAIL。ただし存在する連続11層の独立検証はPASS。PGWの座標値は極めて近いがIMC生成は固定小数表記、Python生成は指数表記を含む。直接入力失敗の原因は未確定。従来Keyhole経路を維持する。
+- 同じUSGS Topoの1〜8192 m/px指定では、IMCは4096/8192 m/pxを生成せず全14層検証FAIL、SeaBathyと内製Pythonは14層PASS。欠落が仕様か設定・領域依存かは未確定。既存Validatorの要求レベル検証は緩和しない。
+- **[共通1〜1024 m/px比較](https://github.com/tocoma0201/at5-map-builder/actions/runs/52759553715) は3エンジンともPASS（CI全体success）。** USGS Topo、同じZL16、25タイル、1280×1280 PNG、別ソース代替・親ズーム補完とも0。IMCのラスタ再利用後の画素ハッシュ・範囲の一致、3経路のAT5構造・全11層カバレッジ・サンプルRGB、出力名を検証。各11 AT5。最細層79点の平均RGB絶対誤差はIMC 1.118、SeaBathy 1.426、内製1.266（bad fraction全て0）。2〜128 m/pxも抽出色PASS、256〜1024は色NOT_SAMPLED（構造・カバレッジのみ）。[レポートのみのartifact](https://github.com/tocoma0201/at5-map-builder/actions/runs/52759553715/artifacts/18245155491)。地図本体を新たに公開していない。
+- 比較専用 `build_device_pairs.py --coarsest 1024` を追加。既定8192、3エンジン同一の要求範囲を検証し、報告書に範囲を明記。Linux人工Native比較もPASS。通常の生成処理・バージョン・ブランチ名称は変更なし。
+- 残課題：広域や異なる範囲でのIMC粗い解像度の挙動を確認し、正当な期待値を決定（単に欠落を無視しない）。共通範囲の各実機用地図を準備してElite Ti2で比較、代表ソースとCade氏ローカル航空写真を実機・PCで確認する。実験的表示は維持。
+
+English: The startup EULA interruption was resolved for the specifically authorized CI diagnostic using the verified official archive and matching dialog. Keyhole and Raster completed normally. Synthetic and USGS full 1–8192 m/px validation remained FAIL because IMC omitted the coarsest levels. Python-generated PGW direct input still produced no AT5; the exact cause remains unproven. The separate real USGS comparison explicitly requested 1–1024 m/px for all three engines and **passed for IMC, SeaBathy and Native (11 AT5 each)**, including structure, requested coverage and sampled RGB. Finest 79-point mean absolute RGB errors: 1.118, 1.426, 1.266; bad fraction zero. Coarse color samples from 256–1024 m/px were NOT_SAMPLED, not color PASS. Reports only were uploaded. Existing strict full-range validator and default range are unchanged; no release, device compatibility, or wider-range claim. Future CI EULA input is explicit and defaults to false; no automatic push trigger.
