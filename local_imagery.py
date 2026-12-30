@@ -203,3 +203,22 @@ class Imagery:
         scale = 1536 / max(e-w, n-s)
         size = (max(1, round((e-w)*scale)), max(1, round((n-s)*scale)))
         return self.render(self.bounds, size)
+
+    def preview_tile(self, overview, z, x, y):
+        """表示倍率に応じた256px XYZタイル。低倍率だけ全体の縮小画像を利用する。"""
+        if not (0 <= z <= 19 and 0 <= x < 2**z and 0 <= y < 2**z):
+            raise ValueError("Invalid local preview tile")
+        bounds = xyz_bounds((x, y), (x, y), z)
+        if not intersects(bounds, self.bounds):
+            return Image.new("RGBA", (256, 256))
+        w, s, e, n = self.bounds
+        sx, sy = (e-w)/overview.width, (n-s)/overview.height
+        tw, ts, te, tn = bounds
+        step = (te-tw)/256
+        # 縮小プレビューを拡大しない。原画像から表示中の領域だけ再投影する。
+        if step < max(sx, sy):
+            return self.render(bounds, (256, 256))
+        return overview.transform(
+            (256, 256), Image.Transform.AFFINE,
+            (step/sx, 0, (tw-w)/sx, 0, step/sy, (n-tn)/sy),
+            resample=Image.Resampling.BILINEAR, fillcolor=(0, 0, 0, 0))

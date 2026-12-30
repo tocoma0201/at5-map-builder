@@ -1,5 +1,6 @@
 """人工GeoTIFFのみで座標、色、欠落、AT5変換を確認する。"""
 import json
+import io
 import os
 from pathlib import Path
 import subprocess
@@ -8,14 +9,14 @@ import tempfile
 import unittest
 
 from PIL import Image
-from local_imagery import Imagery, projected
+from local_imagery import Imagery, projected, xyz_bounds
 from build_map_raster import plan_data, generate_images
 
 try:
     import numpy as np
     import rasterio as rio
     from rasterio.enums import ColorInterp
-    from rasterio.transform import from_origin
+    from rasterio.transform import from_origin, from_bounds
 except ImportError:
     rio = None
 
@@ -195,6 +196,66 @@ class LocalImageryTest(unittest.TestCase):
         self.assertGreater(native_report["image_comparison"]["local_imagery_samples"],0)
         self.assertEqual(set(report["levels"]),set(native_report["levels"]))
 
+    def test_preview_uses_original_pixels_when_zoomed_in(self):
+        # 横長の原画像：全体プレビューでは1画素の模様が失われる。
+        z, x, y = 17, 31680, 54064
+        width, height = 4096, 256
+        bounds = xyz_bounds((x,y), (x+15,y), z)
+        arr = np.zeros((3,height,width), dtype=np.uint8)
+        arr[0,:,::2] = 255
+        arr[1,:,1::2] = 255
+        with rio.open(self.folder/"stripes.tif", "w", driver="GTiff",
+                      width=width, height=height, count=3, dtype="uint8",
+                      crs="EPSG:3857", transform=from_bounds(*bounds,width,height),
+                      PHOTOMETRIC="RGB") as ds:
+            ds.write(arr)
+        cat = Imagery(self.folder)
+        overview = cat.preview()
+        self.assertEqual(overview.width, 1536)
+        detail = cat.preview_tile(overview,z,x+8,y)
+        self.assertEqual(detail.getpixel((30,100)), (255,0,0,255))
+        self.assertEqual(detail.getpixel((31,100)), (0,255,0,255))
+        next_tile = cat.preview_tile(overview,z,x+9,y)
+        self.assertEqual(next_tile.getpixel((0,100)), (255,0,0,255))
+        self.assertEqual(cat.preview_tile(overview,z,x+8,y-1).getbbox(),None)
+        # 低倍率は縮小画像を使用し、原画像を再読込しない。座標・透明領域も検証。
+        from unittest.mock import patch
+        with patch.object(cat,"render",side_effect=AssertionError("must use overview")):
+            coarse = cat.preview_tile(overview,z-3,x//8,y//8)
+        self.assertEqual(coarse.getpixel((128,16))[3],255)
+        self.assertEqual(coarse.getpixel((128,64))[3],0)
+        with self.assertRaises(ValueError):
+            cat.preview_tile(overview,20,0,0)
+
+    def test_preview_http_endpoint(self):
+        from http.server import ThreadingHTTPServer
+        from urllib.request import urlopen
+        from urllib.error import HTTPError
+        from threading import Thread
+        from unittest.mock import patch
+        import at5_map_builder_ui as ui
+        self.image()
+        app = ui.AppState()
+        result = app.scan_local({"folder":str(self.folder)})
+        path = result["tile_url"].format(z=17,x=31698,y=54075)
+        with patch.object(ui,"state",app), ThreadingHTTPServer(("127.0.0.1",0),ui.Handler) as http:
+            worker = Thread(target=http.serve_forever, daemon=True)
+            worker.start()
+            try:
+                base = "http://127.0.0.1:"+str(http.server_port)
+                with urlopen(base+path,timeout=5) as response:
+                    self.assertEqual(response.headers.get("Content-Type"),"image/png")
+                    self.assertEqual(response.headers.get("Cache-Control"),"no-store")
+                    with Image.open(io.BytesIO(response.read())) as png:
+                        self.assertEqual(png.size,(256,256))
+                for bad in (path.replace("/17/","/20/"),path.replace(app.local_preview["token"],"0"*32)):
+                    with self.assertRaises(HTTPError) as err:
+                        urlopen(base+bad,timeout=5)
+                    self.assertEqual(err.exception.code,404)
+            finally:
+                http.shutdown()
+                worker.join(timeout=5)
+
     def test_local_preview_state(self):
         from at5_map_builder_ui import AppState
         self.image(undefined=7)
@@ -203,6 +264,21 @@ class LocalImageryTest(unittest.TestCase):
         self.assertEqual(result["files"],1)
         self.assertTrue(result["url"].startswith("/local-preview/"))
         self.assertNotIn("path",result)
+        self.assertNotIn("imagery",result)
+        token = app.local_preview["token"]
+        self.assertEqual(result["tile_url"],"/local-preview/"+token+"/{z}/{x}/{y}.png")
+        # 同じタイルはキャッシュから返し、再読込後の旧トークンは無効。
+        body = app.local_preview_tile(token,0,0,0)
+        with Image.open(io.BytesIO(body)) as im:
+            self.assertEqual(im.size,(256,256))
+        from unittest.mock import patch
+        with patch.object(app.local_preview["imagery"],"preview_tile",side_effect=AssertionError("cache miss")):
+            self.assertEqual(app.local_preview_tile(token,0,0,0),body)
+        with self.assertRaises(ValueError):
+            app.local_preview_tile(token,19,2**19,0)
+        app.scan_local({"folder":str(self.folder)})
+        with self.assertRaises(KeyError):
+            app.local_preview_tile(token,0,0,0)
         data={"localFolder":str(self.folder), "confirmImageryRights":True}
         self.assertIn("--local-imagery",app.local_args(data,result["initial_bbox"]))
         with self.assertRaises(ValueError):

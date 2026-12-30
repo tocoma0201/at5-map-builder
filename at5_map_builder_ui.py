@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import argparse
 from copy import deepcopy
-from collections import deque
+from collections import deque, OrderedDict
 import ctypes
 import json
 import locale
@@ -196,6 +196,7 @@ __MAP_OPTIONS__
 <label for="localCredit" data-i18n="localCreditLabel">航空写真の出典（任意）</label>
 <input id="localCredit" spellcheck="false">
 <button id="scanLocal" type="button" data-i18n="scanLocal">読み込み・プレビュー</button>
+<button id="fitLocal" type="button" data-i18n="fitLocal" hidden disabled>航空写真全体を表示</button>
 <p class="note" id="localInfo" aria-live="polite"></p>
 </div>
 <div class="phone-help-row"><label id="lakeContoursLabel" data-i18n-title="lakeContoursTip" title="オンにすると、国土地理院の湖沼図に収録されている湖の等深線が作成する地図に含まれます。湖沼図の等深線は背景地図に焼き込まれるため、魚探上で湖沼図の等深線だけを個別に表示・非表示にはできません。海や未調査の湖沼の等深線は含まれません。"><input id="lakeContours" type="checkbox"><span data-i18n="lakeContours">湖沼図（湖の等深線）を重ねる</span></label><button class="phone-only phone-help" type="button" data-phone-help="lakeContoursLabel" data-help-label="lakeContours" aria-haspopup="dialog">?</button></div>
@@ -352,8 +353,8 @@ const coordinateFormatBox=document.getElementById('coordinateFormat');
 function t(key,...args){const value=messages[language]?.[key]??messages.en[key]??key;return typeof value==='function'?value(...args):value}
 Object.assign(messages.ja,{phoneMapTab:'地図',phoneMenuTab:'メニュー',phoneLogTab:'ログ',phoneFit:'選択範囲へ',phoneSelectOff:'範囲選択: OFF',phoneSelectOn:'範囲選択: ON',phonePanHint:'指で移動・ピンチで拡大縮小',phoneSelectHint:'指1本で囲んで範囲指定。地図移動は選択をOFFに。',phoneApplyBox:'地図に反映',phoneHelp:'説明',phoneClose:'閉じる',phoneBuild:'地図を作成',phoneBuildNote:'設定からバックグラウンド実行し、ログ画面に結果を表示します（変換処理は現在のPC上で実行）。',phoneLogTitle:'実行ログ',phoneCopyLog:'ログをコピー',phoneCopied:'コピーしました。',phoneCopyFailed:'コピーできませんでした。ログを長押しして選択してください。',phoneNoLog:'実行ログはまだありません。',phoneTerminalLog:'PCのPowerShellで開始した処理の詳細は、そのターミナルをご確認ください。',phoneBuildRunning:'変換処理を実行中…',phoneBuildDone:'地図作成が完了しました。',phoneBuildFailed:'地図作成に失敗しました。ログを確認してください。',phoneBuildEnded:'処理が終了しました。',phoneLogTail:'最新のログ（最大500行）',phoneConnecting:'実行ログの通信に失敗しました。再接続しています…'});
 Object.assign(messages.en,{phoneMapTab:'Map',phoneMenuTab:'Menu',phoneLogTab:'Log',phoneFit:'Fit selected area',phoneSelectOff:'Select area: OFF',phoneSelectOn:'Select area: ON',phonePanHint:'Drag to pan · Pinch to zoom',phoneSelectHint:'Drag with one finger to select. Turn selection off to pan.',phoneApplyBox:'Apply to map',phoneHelp:'Help',phoneClose:'Close',phoneBuild:'Build map',phoneBuildNote:'Runs in the background from the form settings; see the Log view (conversion currently runs on the host PC).',phoneLogTitle:'Build log',phoneCopyLog:'Copy log',phoneCopied:'Copied.',phoneCopyFailed:'Unable to copy. Long press the log to select text.',phoneNoLog:'No build log yet.',phoneTerminalLog:'This build was started in the PC PowerShell; check that terminal for details.',phoneBuildRunning:'Building map…',phoneBuildDone:'Build completed.',phoneBuildFailed:'Build failed. Check the log.',phoneBuildEnded:'Process ended.',phoneLogTail:'Recent log (up to 500 lines)',phoneConnecting:'Unable to retrieve build log. Reconnecting…'});
-Object.assign(messages.ja,{localFolderLabel:'航空写真フォルダー',localCreditLabel:'航空写真の出典（任意）',scanLocal:'読み込み・プレビュー',localScan:'GeoTIFFを確認中…',localRequired:'フォルダーを指定し、読み込み・プレビューを実行してください。',localConfirm:'画像の変換・使用に必要な権利を確認しましたか？\n欠落・透明部分は黒背景になります（実機未検証）。',localFailed:'航空写真を読み込めませんでした。'});
-Object.assign(messages.en,{localFolderLabel:'Aerial imagery folder',localCreditLabel:'Imagery attribution (optional)',scanLocal:'Load and preview',localScan:'Reading GeoTIFF metadata…',localRequired:'Select a folder and load its preview first.',localConfirm:'Have you confirmed the rights to convert and use these images?\nMissing/transparent areas will be black (device unverified).',localFailed:'Unable to load local imagery.'});
+Object.assign(messages.ja,{localFolderLabel:'航空写真フォルダー',localCreditLabel:'航空写真の出典（任意）',scanLocal:'読み込み・プレビュー',fitLocal:'航空写真全体を表示',localTileError:'一部の画像を表示できません。フォルダーを再読み込みしてください。',localScan:'GeoTIFFを確認中…',localRequired:'フォルダーを指定し、読み込み・プレビューを実行してください。',localConfirm:'画像の変換・使用に必要な権利を確認しましたか？\n欠落・透明部分は黒背景になります（実機未検証）。',localFailed:'航空写真を読み込めませんでした。'});
+Object.assign(messages.en,{localFolderLabel:'Aerial imagery folder',localCreditLabel:'Imagery attribution (optional)',scanLocal:'Load and preview',fitLocal:'Fit all imagery',localTileError:'Some imagery could not be displayed. Reload the folder.',localScan:'Reading GeoTIFF metadata…',localRequired:'Select a folder and load its preview first.',localConfirm:'Have you confirmed the rights to convert and use these images?\nMissing/transparent areas will be black (device unverified).',localFailed:'Unable to load local imagery.'});
 function applyLanguage(){renderVersionNotice();document.documentElement.lang=language;document.title=t('title');document.querySelectorAll('[data-i18n]').forEach(el=>el.textContent=t(el.dataset.i18n));document.querySelectorAll('[data-i18n-title]').forEach(el=>el.title=t(el.dataset.i18nTitle));document.querySelectorAll('[data-i18n-placeholder]').forEach(el=>el.placeholder=t(el.dataset.i18nPlaceholder));for(const option of baseMapBox.options)option.textContent=localized(providerMaps[option.value].ui_label);for(const option of mapCountryBox.options)option.textContent=localized(providers.regions[option.value].ui_label);languageBox.value=language;coordinateFormatBox.setAttribute('aria-label',t('coordinateFormatTip'));refreshMapLayers();updateCoordinateReadout();updateEstimate();renderImcMessage();renderPhoneText();}
 const pythonExecutable = __PYTHON_EXECUTABLE_JSON__;
 const toolRoot = __TOOL_ROOT_JSON__;
@@ -389,9 +390,17 @@ const localInfo=document.getElementById('localInfo');
 let localPreview=null, localScanVersion=0;
 function localSelected(){return baseMapBox.value==='local_imagery'}
 function renderLocalInfo(){
+ const fitButton=document.getElementById('fitLocal');fitButton.hidden=!localPreview;fitButton.disabled=!localPreview;
  if(!localPreview){localInfo.textContent=t('localRequired');return;}
  const d=localPreview;
  localInfo.textContent=(language==='ja'?'画像 '+d.files+' 枚 / ':'Images: '+d.files+' / ')+d.crs.join(', ')+' / '+d.resolutions.map(r=>r.join(' × ')).join(', ')+(language==='ja'?'（元CRS単位）':' (source CRS units)');
+}
+function fitLocalImagery(){
+ if(!localSelected()||!localPreview)return;
+ const b=localPreview.bounds;
+ const fit=()=>{map.invalidateSize({animate:false});map.fitBounds([[b[0],b[1]],[b[2],b[3]]],{padding:[12,12],animate:false})};
+ if(phoneIsActive()){showPhoneView('map');requestAnimationFrame(fit);}
+ else fit();
 }
 async function loadLocal(fit=true){
  const folder=localFolder.value.trim();
@@ -405,7 +414,9 @@ async function loadLocal(fit=true){
   if(seq!==localScanVersion||folder!==localFolder.value.trim())return;
   if(!r.ok||!d.bounds)throw Error(d.error||t('localFailed'));
   localPreview=d;renderLocalInfo();refreshMapLayers();
-  if(localSelected()&&(fit||!bbox||!localIntersects(bbox,d.bounds)))setBox(d.initial_bbox,true,true);
+  if(localSelected()&&(fit||!bbox||!localIntersects(bbox,d.bounds))){
+   setBox(d.initial_bbox,true,false);fitLocalImagery();
+  }
   else {updateCommand();persist();}
  }catch(e){if(seq===localScanVersion){localPreview=null;localInfo.textContent=t('localFailed')+' '+String(e);updateCommand();}}
 }
@@ -413,6 +424,7 @@ function localIntersects(a,b){return a[0]<b[2]&&a[2]>b[0]&&a[1]<b[3]&&a[3]>b[1]}
 localFolder.oninput=()=>{++localScanVersion;localPreview=null;renderLocalInfo();refreshMapLayers();updateCommand()};
 localCredit.oninput=()=>updateCommand();
 document.getElementById('scanLocal').onclick=()=>loadLocal();
+document.getElementById('fitLocal').onclick=fitLocalImagery;
 document.getElementById('browseLocal').onclick=async()=>{
  try{const r=await fetch('/select-imagery-dir',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initialDir:localFolder.value.trim()})});
  const d=await r.json();if(!r.ok)throw Error(d.error);if(d.path){localFolder.value=d.path;await loadLocal();}}
@@ -448,7 +460,12 @@ function refreshMapLayers(){
  if(Number(mapZoomBox.value)>maxZoom)mapZoomBox.value=String(maxZoom);
  mapZoomBox.title=t('zoomTip')+localized(info.ui_zoom_tip);
  if(localSelected()){
-  if(localPreview){const b=localPreview.bounds;previewLayers.push(L.imageOverlay(localPreview.url,[[b[0],b[1]],[b[2],b[3]]]).addTo(map));}
+  if(localPreview){
+   const d=localPreview,b=d.bounds;
+   const layer=L.tileLayer(d.tile_url,{bounds:[[b[0],b[1]],[b[2],b[3]]],noWrap:true,minZoom:0,maxZoom:19,maxNativeZoom:19,keepBuffer:1});
+   layer.on('tileerror',()=>{if(localSelected()&&localPreview===d)localInfo.textContent=t('localTileError')});
+   previewLayers.push(layer.addTo(map));
+  }
   renderLocalInfo();
  }else for(const spec of info.preview)addPreview(spec);
  if(lakeContoursBox.checked){
@@ -715,7 +732,7 @@ baseMapBox.onchange=()=>{
  if(!supportsContours(baseMapBox.value))lakeContoursBox.checked=false;
  refreshMapLayers();
  if(localSelected()){
-  if(localPreview)setBox(localPreview.initial_bbox,true,true);
+  if(localPreview){setBox(localPreview.initial_bbox,true,false);fitLocalImagery();}
   else if(localFolder.value.trim())loadLocal();
   updateCommand();return;
  }
@@ -917,6 +934,8 @@ class AppState:
         self.run_id = None
         self.local_preview = None
         self.local_preview_lock = threading.Lock()
+        self.local_tile_lock = threading.Lock()
+        self.local_tile_slots = threading.BoundedSemaphore(2)
 
     def scan_local(self, data):
         if self.test_mode:
@@ -933,12 +952,43 @@ class AppState:
             lat, lon = (b[0]+b[2])/2, (b[1]+b[3])/2
             dy, dx = min(.01,(b[2]-b[0])/2), min(.01,(b[3]-b[1])/2)
             stream = io.BytesIO()
-            image.preview().save(stream, format="PNG")
+            overview = image.preview()
+            overview.save(stream, format="PNG")
             token = uuid.uuid4().hex
             result = {**info, "initial_bbox": [lat-dy,lon-dx,lat+dy,lon+dx],
-                      "url": "/local-preview/"+token+".png"}
-            self.local_preview = {**result, "path": str(image.folder), "png": stream.getvalue()}
+                      "url": "/local-preview/"+token+".png",
+                      "tile_url": "/local-preview/"+token+"/{z}/{x}/{y}.png"}
+            self.local_preview = {**result, "path": str(image.folder), "png": stream.getvalue(),
+                                  "token": token, "imagery": image, "overview": overview,
+                                  "tiles": OrderedDict()}
             return result
+
+    def local_preview_tile(self, token, z, x, y):
+        """現在のプレビューに限定。最大2並列・128タイルのメモリーキャッシュ。"""
+        if not (0 <= z <= 19 and 0 <= x < 2**z and 0 <= y < 2**z):
+            raise ValueError("Invalid local preview tile")
+        preview = self.local_preview
+        if not preview or token != preview["token"]:
+            raise KeyError("Unknown local preview")
+        key = (z, x, y)
+        with self.local_tile_slots:
+            if self.local_preview is not preview:
+                raise KeyError("Stale local preview")
+            with self.local_tile_lock:
+                tiles = preview["tiles"]
+                if key in tiles:
+                    tiles.move_to_end(key)
+                    return tiles[key]
+            tile = preview["imagery"].preview_tile(preview["overview"], z, x, y)
+            stream = io.BytesIO()
+            tile.save(stream, format="PNG")
+            body = stream.getvalue()
+            with self.local_tile_lock:
+                tiles[key] = body
+                tiles.move_to_end(key)
+                while len(tiles) > 128:
+                    tiles.popitem(last=False)
+            return body
 
     def local_args(self, data, bbox):
         from local_imagery import RIGHTS_ERROR, intersects, projected
@@ -1530,10 +1580,22 @@ class Handler(BaseHTTPRequestHandler):
             self.send_json(200, {"newer": checker.wait() if checker else None})
         elif path.startswith("/local-preview/"):
             preview = state.local_preview
-            if not preview or path != preview["url"]:
+            tile = re.fullmatch(r"/local-preview/([0-9a-f]{32})/([0-9]{1,2})/([0-9]{1,6})/([0-9]{1,6})\.png", path)
+            if tile:
+                try:
+                    body = state.local_preview_tile(tile[1], *map(int, tile.groups()[1:]))
+                except (KeyError, ValueError):
+                    self.send_error(404)
+                    return
+                except Exception:
+                    traceback.print_exc()
+                    self.send_error(500, "Local imagery preview failed")
+                    return
+            elif preview and path == preview["url"]:
+                body = preview["png"]
+            else:
                 self.send_error(404)
                 return
-            body = preview["png"]
             self.send_response(200)
             self.send_header("Content-Type", "image/png")
             self.send_header("Cache-Control", "no-store")

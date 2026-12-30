@@ -33,7 +33,7 @@ const map = {
     setZoom(z, options){currentZoom=z;zoomChanges.push({z,options})}, removeLayer(layer){const i=layers.indexOf(layer);if(i>=0)layers.splice(i,1);}
 };
 function layer(url, options, kind) {
-    return {url,options,kind,addTo(){layers.push(this);return this;}};
+    return {url,options,kind,on(){return this;},addTo(){layers.push(this);return this;}};
 }
 const tileLayer=(u,o)=>layer(u,o,'xyz');
 tileLayer.wms=(u,o)=>layer(u,o,'wms');
@@ -404,11 +404,19 @@ function checkRioDeLaPlataSwitch(){
     assert.equal(element('lakeContours').disabled,true);
     assert.equal(element('command').value,'');
     localResponse={bounds:[29.7,-93,30.1,-92.8],initial_bbox:[29.99,-92.95,30.01,-92.93],
-        files:36,crs:['EPSG:26915'],resolutions:[[1,1]],signature:'0123456789abcdef',url:'/local-preview/test.png'};
+        files:36,crs:['EPSG:26915'],resolutions:[[1,1]],signature:'0123456789abcdef',url:'/local-preview/test.png',tile_url:'/local-preview/test/{z}/{x}/{y}.png'};
     element('localFolder').value="C:/Test's Imagery/2015";
     await element('scanLocal').onclick();
     await flush();
-    assert.equal(layers[0].kind,'image');
+    assert.equal(layers[0].kind,'xyz');
+    assert.equal(layers[0].url,localResponse.tile_url);
+    assert.equal(layers[0].options.noWrap,true);
+    assert.deepEqual(JSON.parse(JSON.stringify(lastFit.bounds)),[[29.7,-93],[30.1,-92.8]]);
+    assert.equal(element('fitLocal').hidden,false);
+    const oldBbox=element('bbox').value;
+    element('fitLocal').onclick();
+    assert.equal(element('bbox').value,oldBbox);
+    assert.deepEqual(JSON.parse(JSON.stringify(lastFit.bounds)),[[29.7,-93],[30.1,-92.8]]);
     assert.match(element('localInfo').textContent,/36.*EPSG:26915/);
     assert.match(element('command').value, /--local-imagery.*Test''s Imagery/);
     assert.doesNotMatch(element('command').value,/--base-map/);
