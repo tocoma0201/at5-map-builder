@@ -1,8 +1,5 @@
 name: IMC Windows synthetic diagnostic
 on:
-  push:
-    branches: [test/imc-sb-device-maps]
-    paths: ['.github/workflows/imc-diagnostic.yml']
   workflow_dispatch:
     inputs:
       approve_imc_eula:
@@ -53,7 +50,7 @@ jobs:
           "IMC_EXE=$($exe.FullName)" >> $env:GITHUB_ENV
       - name: Confirm the authorized initial IMC license dialog (one diagnostic run)
         id: consent
-        if: github.event_name == 'push' || inputs.approve_imc_eula == true
+        if: inputs.approve_imc_eula == true
         shell: pwsh
         run: |
           python imc_ci_license.py --imc $env:IMC_EXE --authorized-once
@@ -86,7 +83,7 @@ jobs:
         id: compare
         if: always() && steps.consent.conclusion == 'success' && steps.sb.conclusion == 'success'
         env:
-          COMPARISON_COARSEST: ${{ inputs.comparison_coarsest || '8192' }}
+          COMPARISON_COARSEST: ${{ inputs.comparison_coarsest }}
         shell: pwsh
         run: |
           python build_device_pairs.py --sources usgs_topo --coarsest $env:COMPARISON_COARSEST --out device-pairs --imc $env:IMC_EXE --sb $env:SB_EXE
@@ -103,7 +100,7 @@ jobs:
           if-no-files-found: warn
       - name: Verify exact test preset and compare original raster hash
         id: testmaps
-        if: steps.compare.conclusion == 'success' && (github.event_name == 'push' || inputs.export_usgs_test_maps == true)
+        if: steps.compare.conclusion == 'success' && inputs.export_usgs_test_maps == true
         shell: pwsh
         run: |
           $r = Get-Content device-pairs/IMC/report.json -Raw | ConvertFrom-Json
