@@ -1,0 +1,35 @@
+# Local aerial imagery import
+
+[日本語](LOCAL_IMAGERY.md) | [README](README.en.md)
+
+Convert georeferenced GeoTIFFs stored on your computer to AT5 without relying on a particular country or online imagery provider. Imagery processing is local; the feature does not transmit the imagery to external services. Loading browser mapping libraries may still require an internet connection.
+
+## Optional setup
+
+Open PowerShell in the repository folder:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\setup.ps1 -LocalImagery
+```
+
+This installs the additional Rasterio dependency (including GDAL). The regular setup is sufficient for online map sources.
+
+## Workflow
+
+1. Start the regular AT5 Map Builder and choose Local aerial imagery as the map source.
+2. Choose the directory containing GeoTIFFs, then select Load and preview. Check the detected file count, coordinate systems and source resolutions, and select a build area on the map.
+3. Enter attribution if applicable, choose ZL15–17, a chart name and an empty PC output directory. Confirm your rights to convert and use the imagery, then build.
+4. Check the automatic Validator result and open the generated chart in AT5 Map Viewer. Reading an image and verifying AT5 rendering on a device are separate checks.
+
+## Inputs and limitations
+
+- Searches subdirectories for 8-bit RGB/RGBA GeoTIFFs and RGB with an undefined fourth band. An undefined band is not treated as alpha. Other band layouts and higher bit depths are not supported.
+- Uses internal GeoTIFF CRS and affine georeferencing, ignoring external TFW/PAM information. Rejects images without internal georeferencing. Reprojects images to Web Mercator and mosaics in sorted file order, with later valid pixels on top.
+- Respects explicit alpha, NoData and independent validity masks. Explicit alpha and an independent mask can coexist; combined explicit alpha and RGB NoData are rejected as unsupported. The current AT5 pipeline assumes opaque RGB, so missing and transparent areas are composited on black. Valid black pixels are not made transparent. A build aborts if the requested area contains no valid pixels.
+- MrSID is not supported. Keep MrSID separate from the GeoTIFF folder, and keep different acquisition years separate. Check the source's usage conditions before converting or distributing imagery.
+- Processes bounded chunks instead of decompressing the entire collection at once. Performance, memory usage and preview time on large real datasets remain to be measured.
+- Connects to all three existing conversion engines. Linux automated tests use Native Python. The Windows smoke test also includes a synthetic shared-input comparison with SeaBathy. Real-data checks, IMC comparison and device tests remain pending. Not for navigation.
+
+## CLI
+
+Pass `--local-imagery <folder>`, optional `--imagery-credit <attribution>` and `--confirm-imagery-rights` to `build_at5_map.py`. Continue to use the existing area, zoom and engine options. See `python build_at5_map.py --help` for exact arguments.

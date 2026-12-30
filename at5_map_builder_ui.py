@@ -137,6 +137,14 @@ __COUNTRY_OPTIONS__
 <select id="baseMap">
 __MAP_OPTIONS__
 </select>
+<div id="localImageryPanel" hidden>
+<label for="localFolder" data-i18n="localFolderLabel">航空写真フォルダー</label>
+<div class="path-picker"><input id="localFolder" spellcheck="false"><button id="browseLocal" type="button" data-i18n="browse">参照…</button></div>
+<label for="localCredit" data-i18n="localCreditLabel">航空写真の出典（任意）</label>
+<input id="localCredit" spellcheck="false">
+<button id="scanLocal" type="button" data-i18n="scanLocal">読み込み・プレビュー</button>
+<p class="note" id="localInfo" aria-live="polite"></p>
+</div>
 <label id="lakeContoursLabel" data-i18n-title="lakeContoursTip" title="オンにすると、国土地理院の湖沼図に収録されている湖の等深線が作成する地図に含まれます。湖沼図の等深線は背景地図に焼き込まれるため、魚探上で湖沼図の等深線だけを個別に表示・非表示にはできません。海や未調査の湖沼の等深線は含まれません。"><input id="lakeContours" type="checkbox"><span data-i18n="lakeContours">湖沼図（湖の等深線）を重ねる</span></label>
 <label for="mapZoom" data-i18n="zoomLabel">出力ズームレベル</label>
 <select id="mapZoom" data-i18n-title="zoomTip" title="ZLを1段上げると、地図の細かさ（地上解像度）は約2倍になります。同じ範囲で必要なタイル数・画像データ量は約4倍が目安です。完成容量は写真の内容や圧縮率で変わります。ブラウザーの表示倍率は変わりません。">
@@ -272,6 +280,8 @@ messages.en.mapCountryLabel='Country / region';
 const languageBox=document.getElementById('language');
 const coordinateFormatBox=document.getElementById('coordinateFormat');
 function t(key,...args){const value=messages[language]?.[key]??messages.en[key]??key;return typeof value==='function'?value(...args):value}
+Object.assign(messages.ja,{localFolderLabel:'航空写真フォルダー',localCreditLabel:'航空写真の出典（任意）',scanLocal:'読み込み・プレビュー',localScan:'GeoTIFFを確認中…',localRequired:'フォルダーを指定し、読み込み・プレビューを実行してください。',localConfirm:'画像の変換・使用に必要な権利を確認しましたか？\n欠落・透明部分は黒背景になります（実機未検証）。',localFailed:'航空写真を読み込めませんでした。'});
+Object.assign(messages.en,{localFolderLabel:'Aerial imagery folder',localCreditLabel:'Imagery attribution (optional)',scanLocal:'Load and preview',localScan:'Reading GeoTIFF metadata…',localRequired:'Select a folder and load its preview first.',localConfirm:'Have you confirmed the rights to convert and use these images?\nMissing/transparent areas will be black (device unverified).',localFailed:'Unable to load local imagery.'});
 function applyLanguage(){renderVersionNotice();document.documentElement.lang=language;document.title=t('title');document.querySelectorAll('[data-i18n]').forEach(el=>el.textContent=t(el.dataset.i18n));document.querySelectorAll('[data-i18n-title]').forEach(el=>el.title=t(el.dataset.i18nTitle));document.querySelectorAll('[data-i18n-placeholder]').forEach(el=>el.placeholder=t(el.dataset.i18nPlaceholder));for(const option of baseMapBox.options)option.textContent=localized(providerMaps[option.value].ui_label);for(const option of mapCountryBox.options)option.textContent=localized(providers.regions[option.value].ui_label);languageBox.value=language;coordinateFormatBox.setAttribute('aria-label',t('coordinateFormatTip'));refreshMapLayers();updateCoordinateReadout();updateEstimate();renderImcMessage();}
 const pythonExecutable = __PYTHON_EXECUTABLE_JSON__;
 const toolRoot = __TOOL_ROOT_JSON__;
@@ -302,6 +312,40 @@ const mapCountryBox=document.getElementById('mapCountry');
 const lakeContoursBox=document.getElementById('lakeContours');
 const mapZoomBox=document.getElementById('mapZoom');
 let previewLayers=[], previewRegion=null;
+const localFolder=document.getElementById('localFolder'),localCredit=document.getElementById('localCredit');
+const localInfo=document.getElementById('localInfo');
+let localPreview=null, localScanVersion=0;
+function localSelected(){return baseMapBox.value==='local_imagery'}
+function renderLocalInfo(){
+ if(!localPreview){localInfo.textContent=t('localRequired');return;}
+ const d=localPreview;
+ localInfo.textContent=(language==='ja'?'画像 '+d.files+' 枚 / ':'Images: '+d.files+' / ')+d.crs.join(', ')+' / '+d.resolutions.map(r=>r.join(' × ')).join(', ')+(language==='ja'?'（元CRS単位）':' (source CRS units)');
+}
+async function loadLocal(fit=true){
+ const folder=localFolder.value.trim();
+ if(!folder){localInfo.textContent=t('localRequired');return;}
+ const seq=++localScanVersion;
+ localPreview=null;updateCommand();refreshMapLayers();
+ localInfo.textContent=t('localScan');
+ try{
+  const r=await fetch('/local-imagery-preview',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({folder})});
+  const d=await r.json();
+  if(seq!==localScanVersion||folder!==localFolder.value.trim())return;
+  if(!r.ok||!d.bounds)throw Error(d.error||t('localFailed'));
+  localPreview=d;renderLocalInfo();refreshMapLayers();
+  if(localSelected()&&(fit||!bbox||!localIntersects(bbox,d.bounds)))setBox(d.initial_bbox,true,true);
+  else {updateCommand();persist();}
+ }catch(e){if(seq===localScanVersion){localPreview=null;localInfo.textContent=t('localFailed')+' '+String(e);updateCommand();}}
+}
+function localIntersects(a,b){return a[0]<b[2]&&a[2]>b[0]&&a[1]<b[3]&&a[3]>b[1]}
+localFolder.oninput=()=>{++localScanVersion;localPreview=null;renderLocalInfo();refreshMapLayers();updateCommand()};
+localCredit.oninput=()=>updateCommand();
+document.getElementById('scanLocal').onclick=()=>loadLocal();
+document.getElementById('browseLocal').onclick=async()=>{
+ try{const r=await fetch('/select-imagery-dir',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initialDir:localFolder.value.trim()})});
+ const d=await r.json();if(!r.ok)throw Error(d.error);if(d.path){localFolder.value=d.path;await loadLocal();}}
+ catch(e){localInfo.textContent=t('localFailed')+' '+String(e)}
+};
 function addPreview(spec){
  const layer=spec.kind==='wms'?L.tileLayer.wms(spec.url,spec.options):L.tileLayer(spec.url,spec.options);
  if(spec.kind==='arcgis_export'){
@@ -319,6 +363,7 @@ function refreshMapLayers(){
  for(const layer of previewLayers)map.removeLayer(layer);
  previewLayers=[];
  const info=selectedSource();
+ document.getElementById('localImageryPanel').hidden=!localSelected();
  previewRegion=info.region;
  // 国・地域は背景地図から導出し、保存設定との二重管理を避ける。
  mapCountryBox.value=info.region;
@@ -330,7 +375,10 @@ function refreshMapLayers(){
  for(const option of mapZoomBox.options)option.disabled=Number(option.value)>maxZoom;
  if(Number(mapZoomBox.value)>maxZoom)mapZoomBox.value=String(maxZoom);
  mapZoomBox.title=t('zoomTip')+localized(info.ui_zoom_tip);
- for(const spec of info.preview)addPreview(spec);
+ if(localSelected()){
+  if(localPreview){const b=localPreview.bounds;previewLayers.push(L.imageOverlay(localPreview.url,[[b[0],b[1]],[b[2],b[3]]]).addTo(map));}
+  renderLocalInfo();
+ }else for(const spec of info.preview)addPreview(spec);
  if(lakeContoursBox.checked){
   const specs=providers.overlays[info.overlay];
   for(const spec of specs)addPreview(spec);
@@ -433,7 +481,7 @@ function parseBox(s){const parts=s.trim().split(/[\s,，]+/).filter(Boolean);if(
 function status(s,force=false,error=false){if(running&&!force)return;const el=document.getElementById('status');el.textContent=s;el.classList.toggle('error',error)}
 function outputTag(a){return a.map(x=>(x<0?'m':'p')+String(Math.round(Math.abs(x)*1000000)).padStart(9,'0')).join('-')}
 function outputDirectory(a){
- const source=baseMapBox.value+(lakeContoursBox.checked?'-lake':'')+'-z'+mapZoomBox.value;
+ const source=(localSelected()&&localPreview?"local-"+localPreview.signature.slice(0,12):baseMapBox.value)+(lakeContoursBox.checked?'-lake':'')+'-z'+mapZoomBox.value;
  return (testMode?'map-test-ui-':'map-ui-')+source+'-'+outputTag(a);
 }
 function areaKm2(a){const r=6371,rad=Math.PI/180;return r*r*(a[3]-a[1])*rad*(Math.sin(a[2]*rad)-Math.sin(a[0]*rad))}
@@ -453,12 +501,12 @@ function updateEstimate(){
 // 現在の入力値からPowerShellコマンド欄を再生成する。
 function updateCommand(){
  const a=parseBox(box.value),dest=copyTo.value.trim(),name=mapName.value.trim();
- if(!valid(a)||!dest||(seaSelected()&&!seabathyConfigured)||(namedBackend()?(!seaNameValid(name)):!imcConfigured)){commandBox.value='';return}
+ if((localSelected()&&(!localPreview||!localIntersects(a,localPreview.bounds)))||!valid(a)||!dest||(seaSelected()&&!seabathyConfigured)||(namedBackend()?(!seaNameValid(name)):!imcConfigured)){commandBox.value='';return}
  const q=v=>"'"+String(v).replace(/'/g,"''")+"'";
  const args=[pythonExecutable,toolRoot.replace(/\\/g,'/')+'/build_at5_map.py',
   '--bbox',...a.map(v=>String(Number(v).toFixed(6))),
   ...(nativeSelected()?['--backend','native']:seaSelected()?['--backend','seabathy','--seabathy-exe',seaExe()]:['--backend','imc','--imc-exe',imcExePath,'--template-sap',imcTemplatePath]),
-  '--base-map',baseMapBox.value,'--zoom',mapZoomBox.value,
+  ...(localSelected()?['--local-imagery',localFolder.value.trim(),...(localCredit.value.trim()?['--imagery-credit',localCredit.value.trim()]:[])]:['--base-map',baseMapBox.value]),'--zoom',mapZoomBox.value,
   '--output-dir',outputDirectory(a),
   '--min-resolution','1','--max-resolution','8192','--filter-alpha','0','--copy-to',dest];
  if(document.getElementById('viewAt5').checked)args.push('--view-at5');
@@ -475,7 +523,7 @@ function persist(){
   status(t('nameError'),true,true);
   return Promise.resolve(false);
  }
- const body=JSON.stringify({bbox,copyTo:copyTo.value.trim(),at5Prefix:mapName.value.trim(),imcExe:imcExePath,templateSap:imcTemplatePath,backend:backendBox.value,seabathyExe:seaExe(),baseMap:baseMapBox.value,zoom:Number(mapZoomBox.value),lakeContours:lakeContoursBox.checked,language,coordinateFormat:coordinateFormatBox.value});
+ const body=JSON.stringify({bbox,copyTo:copyTo.value.trim(),at5Prefix:mapName.value.trim(),imcExe:imcExePath,templateSap:imcTemplatePath,backend:backendBox.value,seabathyExe:seaExe(),baseMap:baseMapBox.value,localFolder:localFolder.value.trim(),localCredit:localCredit.value.trim(),zoom:Number(mapZoomBox.value),lakeContours:lakeContoursBox.checked,language,coordinateFormat:coordinateFormatBox.value});
  saveQueue=saveQueue.then(async()=>{const r=await fetch('/state',{method:'POST',headers:{'Content-Type':'application/json'},body});if(!r.ok){const j=await r.json();status(j.error||String(r.status),true,true);return false}return true}).catch(e=>{status(connectionError(e),true,true);return false});
  return saveQueue;
 }
@@ -517,6 +565,11 @@ baseMapBox.onchange=()=>{
  }
  if(!supportsContours(baseMapBox.value))lakeContoursBox.checked=false;
  refreshMapLayers();
+ if(localSelected()){
+  if(localPreview)setBox(localPreview.initial_bbox,true,true);
+  else if(localFolder.value.trim())loadLocal();
+  updateCommand();return;
+ }
  if(bbox&&(regionChanged||!plausibleArea(baseMapBox.value,bbox))){
   const region=selectedRegion();
   setBox(region.default_bbox,true,true);status(localized(region.reset),true);
@@ -570,6 +623,7 @@ document.getElementById('runPowerShell').onclick=async()=>{
  if(running)return;
  let a=parseBox(box.value),dest=copyTo.value.trim(),name=mapName.value.trim(),imc=imcExePath,command=commandBox.value.trim();
  if(!valid(a)){status(t('bboxError'));return}
+ if(localSelected()&&(!localPreview||!localIntersects(a,localPreview.bounds))){status(t('localRequired'),true,true);return}
  if(!plausibleArea(baseMapBox.value,a)){status(localized(selectedRegion().mismatch),true);return}
  if(!dest){status(t('outputMissing'));return}
  if(seaSelected()&&!seabathyConfigured){showSeabathySettings();return}
@@ -584,7 +638,7 @@ document.getElementById('runPowerShell').onclick=async()=>{
   if(command.includes("; if ($LASTEXITCODE"))command=command.replace("; if ($LASTEXITCODE", " '--confirm-imagery-rights'; if ($LASTEXITCODE");
   else if(!command.includes('--confirm-imagery-rights')){status(language==='ja'?'編集したコマンドに --confirm-imagery-rights を指定してください。':'Add --confirm-imagery-rights to the edited build command.',true);return}
  }
- try{if(!await persist())return;const r=await fetch('/powershell',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({bbox:a,copyTo:dest,at5Prefix:name,imcExe:imc,backend:backendBox.value,seabathyExe:seaExe(),command,baseMap:baseMapBox.value,zoom:Number(mapZoomBox.value),lakeContours:lakeContoursBox.checked,language,coordinateFormat:coordinateFormatBox.value})});const j=await r.json();if(!r.ok)throw Error(j.error||t('powershellError'));running=true;document.getElementById('runPowerShell').disabled=true;status(t('buildRunning'),true);poll()}catch(e){status(connectionError(e),true,true)}
+ try{if(!await persist())return;const r=await fetch('/powershell',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({bbox:a,copyTo:dest,at5Prefix:name,imcExe:imc,backend:backendBox.value,seabathyExe:seaExe(),command,confirmImageryRights:!!info.rights_confirmation,baseMap:baseMapBox.value,localFolder:localFolder.value.trim(),localCredit:localCredit.value.trim(),zoom:Number(mapZoomBox.value),lakeContours:lakeContoursBox.checked,language,coordinateFormat:coordinateFormatBox.value})});const j=await r.json();if(!r.ok)throw Error(j.error||t('powershellError'));running=true;document.getElementById('runPowerShell').disabled=true;status(t('buildRunning'),true);poll()}catch(e){status(connectionError(e),true,true)}
 };
 async function poll(){
  try{const r=await fetch('/log');const j=await r.json();
@@ -592,7 +646,7 @@ async function poll(){
  }catch(e){setTimeout(poll,2000)}
 }
 checkVersion();
-(async()=>{try{const s=await (await fetch('/state')).json();language=s.language==='ja'||s.language==='en'?s.language:__DEFAULT_LANGUAGE_JSON__;coordinateFormatBox.value=s.coordinateFormat==='DMS'?'DMS':'DDM';copyTo.value=s.copyTo||copyTo.value;mapName.value=s.at5Prefix||'';baseMapBox.value=s.baseMap||'standard';mapZoomBox.value=String(s.zoom||15);lakeContoursBox.checked=Boolean(s.lakeContours)&&supportsContours(s.baseMap||'standard');backendBox.value=['imc','seabathy','native'].includes(s.backend)?s.backend:'native';seabathyExePath=s.seabathyExe||'';seabathyConfigured=Boolean(s.seabathyValid);refreshSeaStatus();refreshBackend();imcExePath=s.imcExe||'';imcTemplatePath=s.templateSap||'';imcConfigured=Boolean(s.imcValid);imcStatus.dataset.i18n=s.imcValid?'imcValid':'imcMissing';imcStatus.textContent=t(imcStatus.dataset.i18n);let initialBox=s.bbox||providers.regions.JP.default_bbox;const region=selectedRegion();const resetArea=!plausibleArea(baseMapBox.value,initialBox);if(resetArea)initialBox=region.default_bbox;map.setView([(initialBox[0]+initialBox[2])/2,(initialBox[1]+initialBox[3])/2],10);applyLanguage();setBox(initialBox,resetArea,true);status(resetArea?localized(region.reset):t('rangeLoaded'));if(!namedBackend()&&!s.imcValid)document.getElementById('imcSettings').onclick();if(seaSelected()&&!seabathyConfigured)showSeabathySettings()}catch(e){language=__DEFAULT_LANGUAGE_JSON__;map.setView([35.24,139.36],10);applyLanguage();setBox([35.140,139.130,35.330,139.590],false,true);imcStatus.dataset.i18n='imcUnset';imcStatus.textContent=t('imcUnset');backendBox.value='native';refreshBackend();refreshSeaStatus();updateCommand();status(connectionError(e),true,true)}})();
+(async()=>{try{const s=await (await fetch('/state')).json();language=s.language==='ja'||s.language==='en'?s.language:__DEFAULT_LANGUAGE_JSON__;coordinateFormatBox.value=s.coordinateFormat==='DMS'?'DMS':'DDM';copyTo.value=s.copyTo||copyTo.value;mapName.value=s.at5Prefix||'';baseMapBox.value=providerMaps[s.baseMap]?s.baseMap:'standard';localFolder.value=s.localFolder||'';localCredit.value=s.localCredit||'';mapZoomBox.value=String(s.zoom||15);lakeContoursBox.checked=Boolean(s.lakeContours)&&supportsContours(s.baseMap||'standard');backendBox.value=['imc','seabathy','native'].includes(s.backend)?s.backend:'native';seabathyExePath=s.seabathyExe||'';seabathyConfigured=Boolean(s.seabathyValid);refreshSeaStatus();refreshBackend();imcExePath=s.imcExe||'';imcTemplatePath=s.templateSap||'';imcConfigured=Boolean(s.imcValid);imcStatus.dataset.i18n=s.imcValid?'imcValid':'imcMissing';imcStatus.textContent=t(imcStatus.dataset.i18n);let initialBox=s.bbox||providers.regions.JP.default_bbox;const region=selectedRegion();const resetArea=!plausibleArea(baseMapBox.value,initialBox);if(resetArea)initialBox=region.default_bbox;map.setView([(initialBox[0]+initialBox[2])/2,(initialBox[1]+initialBox[3])/2],10);applyLanguage();setBox(initialBox,resetArea,true);status(resetArea?localized(region.reset):t('rangeLoaded'));if(!namedBackend()&&!s.imcValid)document.getElementById('imcSettings').onclick();if(seaSelected()&&!seabathyConfigured)showSeabathySettings();if(localSelected()&&localFolder.value.trim())await loadLocal(false)}catch(e){language=__DEFAULT_LANGUAGE_JSON__;map.setView([35.24,139.36],10);applyLanguage();setBox([35.140,139.130,35.330,139.590],false,true);imcStatus.dataset.i18n='imcUnset';imcStatus.textContent=t('imcUnset');backendBox.value='native';refreshBackend();refreshSeaStatus();updateCommand();status(connectionError(e),true,true)}})();
 async function restoreBuildStatus(){
  try{
   const j=await (await fetch('/log')).json();
@@ -622,6 +676,48 @@ class AppState:
         self.log = ""
         self.result = ""
         self.run_id = None
+        self.local_preview = None
+        self.local_preview_lock = threading.Lock()
+
+    def scan_local(self, data):
+        if self.test_mode:
+            raise ValueError("Local imagery is not part of device test presets")
+        from local_imagery import Imagery, geographic
+        folder = str(data.get("folder", "")).strip()
+        if not folder:
+            raise ValueError("Select a local imagery folder")
+        with self.local_preview_lock:
+            image = Imagery(folder)
+            info = image.describe()
+            b = geographic(image.rasters[0].bounds)
+            # 初回は先頭画像内の小範囲を選び、全域の巨大ビルドを防ぐ。
+            lat, lon = (b[0]+b[2])/2, (b[1]+b[3])/2
+            dy, dx = min(.01,(b[2]-b[0])/2), min(.01,(b[3]-b[1])/2)
+            stream = io.BytesIO()
+            image.preview().save(stream, format="PNG")
+            token = uuid.uuid4().hex
+            result = {**info, "initial_bbox": [lat-dy,lon-dx,lat+dy,lon+dx],
+                      "url": "/local-preview/"+token+".png"}
+            self.local_preview = {**result, "path": str(image.folder), "png": stream.getvalue()}
+            return result
+
+    def local_args(self, data, bbox):
+        from local_imagery import RIGHTS_ERROR, intersects, projected
+        if self.test_mode or data.get("lakeContours"):
+            raise ValueError("Local imagery is unavailable in this mode")
+        if data.get("confirmImageryRights") is not True:
+            raise ValueError(RIGHTS_ERROR)
+        folder = str(data.get("localFolder", "")).strip()
+        preview = self.local_preview
+        if not folder or not preview or str(Path(folder).expanduser().resolve()) != preview["path"]:
+            raise ValueError("Load the selected imagery folder first")
+        if not intersects(projected(bbox), projected(preview["bounds"])):
+            raise ValueError("No local imagery in selected area")
+        args = ["--local-imagery", preview["path"], "--confirm-imagery-rights"]
+        credit = str(data.get("localCredit", "")).strip()
+        if credit:
+            args.extend(["--imagery-credit", credit])
+        return args
 
     # 前回の入力値を設定ファイルから読み込み、未設定項目は既定値で補う。
     def read_saved(self):
@@ -649,7 +745,7 @@ class AppState:
                     "imcExe": DEFAULT_IMC_EXE, "templateSap": "", "backend": "native", "backendDefaultVersion": 1, "seabathyExe": "",
                     "baseMap": default_base_map, "zoom": DEFAULT_ZOOM,
                     "lakeContours": DEFAULT_LAKE_CONTOURS, "language": DEFAULT_LANGUAGE,
-                    "coordinateFormat": "DDM"}
+                    "coordinateFormat": "DDM", "localFolder": "", "localCredit": ""}
         try:
             data = json.loads(STATE_FILE.read_text(encoding="utf-8"))
             result = {key: data.get(key, value) for key, value in defaults.items()}
@@ -694,15 +790,20 @@ class AppState:
             raise ValueError("Coordinate format must be DDM or DMS")
         if language not in ("ja", "en"):
             raise ValueError("Language must be ja or en")
-        if base_map not in BASE_MAPS:
+        if base_map not in BASE_MAPS and not (base_map == "local_imagery" and not self.test_mode):
             raise ValueError("背景地図の指定が不正です")
         if zoom not in (15, 16, 17):
             raise ValueError("ズームレベルは15～17から選択してください")
-        validate_ui_zoom(base_map, zoom)
+        if base_map != "local_imagery":
+            validate_ui_zoom(base_map, zoom)
+        elif lake_contours:
+            raise ValueError("Local imagery does not support lake contours")
         saved = {"bbox": bbox, "copyTo": copy_to, "at5Prefix": at5_prefix,
                  "imcExe": imc_exe, "templateSap": template_sap, "backend": backend, "backendDefaultVersion": 1, "seabathyExe": seabathy_exe,
                  "baseMap": base_map, "zoom": zoom, "lakeContours": lake_contours,
-                 "language": language, "coordinateFormat": coordinate_format}
+                 "language": language, "coordinateFormat": coordinate_format,
+                 "localFolder": str(data.get("localFolder", previous.get("localFolder", ""))).strip(),
+                 "localCredit": str(data.get("localCredit", previous.get("localCredit", ""))).strip()}
         if self.test_mode:
             self._test_settings = deepcopy(saved)
             return saved
@@ -782,10 +883,13 @@ class AppState:
             base_map = str(data.get("baseMap", DEFAULT_BASE_MAP))
             zoom = int(data.get("zoom", DEFAULT_ZOOM))
             lake_contours = bool(data.get("lakeContours", DEFAULT_LAKE_CONTOURS))
-            if base_map not in BASE_MAPS or zoom not in (15, 16, 17):
+            if (base_map not in BASE_MAPS and base_map != "local_imagery") or zoom not in (15, 16, 17):
                 raise ValueError("背景地図またはズームレベルの指定が不正です")
-            validate_ui_zoom(base_map, zoom)
-            validate_area(base_map, bbox)
+            local_args = self.local_args(data, bbox) if base_map == "local_imagery" else []
+            output_source = "local-"+self.local_preview["signature"][:12] if local_args else base_map
+            if not local_args:
+                validate_ui_zoom(base_map, zoom)
+                validate_area(base_map, bbox)
             saved = self.read_saved()
             if not copy_to:
                 raise ValueError("出力先パスを指定してください")
@@ -796,7 +900,8 @@ class AppState:
                 raise FileNotFoundError(f"Buildスクリプトがありません: {BUILDER}")
             self.save({"bbox": bbox, "copyTo": copy_to, "at5Prefix": at5_prefix,
                        **converter_settings,
-                       "baseMap": base_map, "zoom": zoom, "lakeContours": lake_contours})
+                       "baseMap": base_map, "zoom": zoom, "lakeContours": lake_contours,
+                       "localFolder": data.get("localFolder", ""), "localCredit": data.get("localCredit", "")})
             self.running = True
             self.log = ""
             self.result = "buildRunning"
@@ -806,10 +911,10 @@ class AppState:
             command = [
                 sys.executable, str(BUILDER),
                 "--bbox", *[str(v) for v in bbox],
-                "--zoom", str(zoom), "--base-map", base_map,
+                "--zoom", str(zoom), *(local_args or ["--base-map", base_map]),
                 *(["--lake-contours"] if lake_contours else []),
                 *converter_args,
-                "--output-dir", output_dir_for_bbox(bbox, base_map, zoom, lake_contours, test_mode=self.test_mode),
+                "--output-dir", output_dir_for_bbox(bbox, output_source, zoom, lake_contours, test_mode=self.test_mode),
                 "--min-resolution", "1",
                 "--max-resolution", "8192",
                 "--filter-alpha", "0",
@@ -863,17 +968,24 @@ class AppState:
         base_map = str(data.get("baseMap", DEFAULT_BASE_MAP))
         zoom = int(data.get("zoom", DEFAULT_ZOOM))
         lake_contours = bool(data.get("lakeContours", DEFAULT_LAKE_CONTOURS))
-        if base_map not in BASE_MAPS:
+        if base_map == "local_imagery":
+            self.local_args(data, bbox)
+        elif base_map not in BASE_MAPS:
             raise ValueError("背景地図の指定が不正です")
-        validate_area(base_map, bbox)
+        else:
+            validate_area(base_map, bbox)
         self.save({"bbox": bbox, "copyTo": copy_to, "at5Prefix": at5_prefix,
                    **converter_settings,
                    "baseMap": base_map, "zoom": zoom, "lakeContours": lake_contours,
+                   "localFolder": data.get("localFolder", saved.get("localFolder", "")),
+                   "localCredit": data.get("localCredit", saved.get("localCredit", "")),
                    "language": data.get("language", saved.get("language", DEFAULT_LANGUAGE)),
                     "coordinateFormat": data.get("coordinateFormat", saved.get("coordinateFormat", "DDM"))})
         ps_command = str(data.get("command", "")).strip()
         if not ps_command:
             raise ValueError("PowerShellコマンドが空です")
+        if base_map == "local_imagery" and ("--local-imagery" not in ps_command or "--confirm-imagery-rights" not in ps_command):
+            raise ValueError("Local imagery command must specify --local-imagery and --confirm-imagery-rights")
 
         # Buildの終了コードにかかわらず、finallyからUIへ完了を通知する。
         run_id = uuid.uuid4().hex
@@ -973,7 +1085,7 @@ def plausible_gsi_area(bbox):
     return plausible_area("standard", bbox)
 
 # Windowsのフォルダー選択画面でAT5の保存先を選ぶ。
-def select_output_directory(data):
+def select_output_directory(data, title="出力先フォルダーを選択"):
     if os.name != "nt":
         raise RuntimeError("フォルダー選択画面はWindows上で利用できます")
     import tkinter as tk
@@ -989,7 +1101,7 @@ def select_output_directory(data):
     try:
         selected = filedialog.askdirectory(
             parent=root,
-            title="出力先フォルダーを選択",
+            title=title,
             initialdir=str(initial_path),
             mustexist=True,
         )
@@ -1106,6 +1218,21 @@ def preview_source_for_path(path):
 
 def render_html(test_mode=False):
     config = ui_configuration(test_mode=test_mode)
+    if not test_mode:
+        from copy import deepcopy
+        config = deepcopy(config)
+        config["regions"]["LOCAL"] = {
+            "ui_label": {"ja":"ローカル画像（全地域）","en":"Local imagery (any region)"},
+            "bounds": [-85,-180,85,180], "default_bbox": [35.14,139.13,35.33,139.59],
+            "validate_raster": True,
+            "mismatch": {"ja":"有効な座標を選択してください。","en":"Select valid coordinates."}}
+        config["maps"]["local_imagery"] = {
+            "region":"LOCAL", "ui_label":{"ja":"ローカル航空写真 / GeoTIFF","en":"Local aerial imagery / GeoTIFF"},
+            "preview":[], "max_zoom":17, "rights_confirmation":True,
+            "ui_confirm":{"ja":"選択した画像の変換・利用許諾を確認しましたか？ 欠落・透明部分は黒背景になります。",
+                          "en":"Have you confirmed the rights to convert and use these images? Missing or transparent areas will be black."},
+            "availability":{"ja":"ローカル画像のみ。GeoTIFF対応。透明部分は黒背景。MrSIDは未対応。",
+                            "en":"Local GeoTIFF only. Transparent areas become black. MrSID is unsupported."}}
     options = "\n".join(f'<option value="{html_escape(key)}">{html_escape(info["ui_label"]["ja"])}</option>'
                         for key, info in config["maps"].items())
     # 背景地図が存在する国だけを、既存の背景地図と同じ順番で表示する。
@@ -1141,6 +1268,18 @@ class Handler(BaseHTTPRequestHandler):
         elif path == "/version-check":
             checker = getattr(self.server, "version_check", None)
             self.send_json(200, {"newer": checker.wait() if checker else None})
+        elif path.startswith("/local-preview/"):
+            preview = state.local_preview
+            if not preview or path != preview["url"]:
+                self.send_error(404)
+                return
+            body = preview["png"]
+            self.send_response(200)
+            self.send_header("Content-Type", "image/png")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
         elif preview_source_for_path(path):
             try:
                 from map_raster_source import fetch_tile, inverse_world_pixel, TILE_SIZE
@@ -1186,6 +1325,10 @@ class Handler(BaseHTTPRequestHandler):
             data = json.loads(self.rfile.read(length).decode("utf-8"))
             if path == "/select-output-dir":
                 self.send_json(200, select_output_directory(data))
+            elif path == "/select-imagery-dir":
+                self.send_json(200, select_output_directory(data, "航空写真フォルダーを選択"))
+            elif path == "/local-imagery-preview":
+                self.send_json(200, state.scan_local(data))
             elif path == "/select-imc-exe":
                 self.send_json(200, select_imc_executable(data))
             elif path == "/imc-settings":

@@ -34,6 +34,7 @@ Join the [AT5 Map Builder for Lowrance Fish Finders Facebook group](https://www.
 - Enter the south, west, north and east coordinates directly.
 - Select a country or region by its full name to switch to its first map source. The map source menu retains all options in the original order and can still be used directly. Startup continues to restore the saved map or the usual default.
 - Choose GSI standard maps or aerial imagery, USGS topographic maps or aerial imagery, Canadian CBMT standard maps or EOX satellite imagery, Australian GA topographic maps or EOX satellite imagery, Argentine IGN standard maps or EOX satellite imagery, or Uruguayan IDE standard maps or aerial imagery.
+- Import locally stored georeferenced GeoTIFFs, preview, select an area and build AT5 (optional setup required). See [Local aerial imagery](LOCAL_IMAGERY.en.md).
 - Overlay GSI lake contours in Japan or surveyed Manitoba lake contours in Canada.
 - Select an output zoom level from ZL15–17 (USGS aerial imagery: ZL15–16).
 - See the area, tile count and estimated AT5 size.

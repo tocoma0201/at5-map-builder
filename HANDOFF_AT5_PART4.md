@@ -1,0 +1,48 @@
+# AT5地図作成続き、その3 → その4
+
+更新日：2026-12-30 JST
+
+## 作業開始時に確認すること
+
+- リポジトリ：tocoma0201/at5-map-builder。
+- 作業ブランチは **test/imc-sb-device-maps**。今回も開発方針により同じブランチで実施。実機確認前に改名・developマージ・main反映・リリース・VERSION更新をしない。
+- ローカル航空写真対応の開始時点のコミット：5a45c0fc00c4b0c7449e01af6f42b8ebdf43296f。最新コミットはブランチから確認する。未コミット変更を消さない。
+- 日本語コミット・日本語コメント、日英UIとユーザー文書を維持。通常の作業はChatGPT Webから。必要時のみWindowsのCodexで大容量実データの検証を依頼する。
+- 公開版 v0.6.0。開発ブランチでは内製Python既定、IMC/SeaBathy任意。内製ValidatorとViewerを使用。実験的表記の解除はまだ行わない。
+
+## 実機確認・3エンジン比較の残件
+
+[比較結果](AT5_ENGINE_COMPARISON_RESULT.md)、[合格基準](AT5_ENGINE_ACCEPTANCE.md)、[ライセンスレビュー](AT5_LICENSE_REVIEW.md)を参照。USGS Topoの同一元PNGでSeaBathy/内製は合格、IMCは240秒タイムアウトで未完。Elite Ti2実機は未確認。公開前の比較は代表ケース・エンジン変更時等に行い、通常の地図生成では内製Validatorによる自動検証を行う。Viewer/Validatorは機器互換性を保証しない。
+比較ZIPのActions成果物は上記比較文書のリンク、期限2027-01-06 JST。地図名接頭辞が同じセットをSDで混在させない。
+
+## 利用者要望（ローカル写真）
+
+新規オンライン配信元の追加ではなく、ローカルフォルダーの航空写真から任意範囲をAT5化。特定地域限定にしない。
+提供された原画像は検証専用。外部送信・Git登録・公開再配布しない。複数GB規模のGeoTIFF（内部UTM座標、8bit RGB+Undefined、外部TFW矛盾）とMrSIDを別々に検証する。第四バンドはαと断定しない。MrSIDのGDALドライバーは未導入で実復号未確認。
+
+## 今回追加した機能
+
+- local_imagery.py：内部GeoTIFF地理情報、RGB/明示α/マスク/NoData、Web Mercator再投影、チャンク単位のモザイクとプレビュー。MrSID混在は明示拒否。
+- build_map_raster.py / build_at5_map.py：既存PNG/KML/PGW→各AT5変換経路へ接続。ローカル入力のキャッシュ分離。透明・欠落は黒に合成し、要求範囲に有効画素がない場合は中止。
+- at5_map_builder_ui.py：通常モードにローカル航空写真、フォルダー選択、プレビュー、出典、権利確認。既存背景地図と国選択、既存テストモードは維持。
+- at5_validator.py：ローカル有効画素からの追加サンプル比較。
+- setup.ps1 -LocalImagery、requirements-local-imagery.txt、test_local_imagery.py、Linux回帰CI、既存Windows smoke testへの人工GeoTIFF比較追加、日英操作文書を追加。
+- 人工GeoTIFFでUTM、TFW矛盾、第4バンド、独立マスクとAlphaの併用、外部マスク変更検出、欠落、内製AT5生成・検証を試験。提供された実データ、Windows UI、IMCローカル入力、実機は未確認。SeaBathy人工GeoTIFF比較はWindows smoke testで実行する。
+
+## 次に行うこと
+
+1. PCでブランチを更新し、`powershell -ExecutionPolicy Bypass -File .\setup.ps1 -LocalImagery` を実行する。GeoTIFFだけのフォルダーを指定してプレビューする。ZL17の小範囲を内製Pythonで空のPCフォルダーに生成。Validator/Viewer、実際の位置、黒余白、速度、ピークRAM、一時ファイル容量を確認。大容量プレビューの速度も確認。
+2. 同一元画像でIMC/SeaBathyのローカル入力比較。IMCタイムアウト解消。必要に応じて改善し回帰テスト。
+3. 実機確認の時間が取れたらElite Ti2実機で既存比較データとローカル地図を確認。実機互換性を判定するまで実験的表示は維持。
+4. MrSID対応は後続：ドライバー/SDKの利用・配布条件と実復号を確認し、必要なら利用者側でGeoTIFFへ事前変換。透過出力は別課題（現状黒背景）。地図素材・依存ライセンス確認を公開条件にする。
+5. 合格基準を満たしてからブランチ改名・develop統合・バージョン更新・告知を開発者と確認。
+6. 今後：C-MAPは自動巡回せず、手動で見つけた地域を候補化。地域追加の手順化・ローカルLLMによる候補実装、開発レビュー、利用規約/法的リスク確認、代表地図の回帰テスト方式。Windows/Androidパッケージ化後にv1.0構想。
+
+## 2026-12-30 再開・回収後の確認
+
+- 開発ブランチ先頭 `5a45c0fc` を基準に回収したコードを照合し、旧ファイル削除なしで反映する。外部画像・画像由来AT5・個人PCのパスはコミットしない。
+- Alphaと独立有効領域マスクの併用を修正し、外部マスク／オーバービュー更新の検出を追加。曖昧なAlphaとRGB NoDataの併用は拒否する。欠落範囲だけを選んだ場合は完了マニフェストやAT5を生成しない。
+- Linux（Python 3.12、Rasterio 1.5.2／GDAL 3.12.2、Pillow 13.0.0）で78件中75件成功、Windows実変換3件をスキップ。ローカルGeoTIFF人工テスト10件成功。通常UI／実機テストモードUIのJS回帰とViewer4件成功。
+- 既存のWindows SeaBathy smoke testで人工GeoTIFFと内製／SeaBathyの同一PNG比較を追加。Windows結果は当該コミットのActionsを確認する。
+- 実データ検証では、まずプレビューの検出数・CRS・範囲・時間を記録。次に写真内部の小範囲をZL17で生成し、Validatorの結果・有効画素の抽出数・位置と色・AT5容量・処理時間・ピークメモリ・一時ファイル容量を記録する。必要なら画像境界・欠落領域の小範囲も生成する。どの計測値が測定不能だったかも記す。初回と再試行を区別し、既存の実機テストデータを上書きしない。
+- 報告には使用コミット、Python／Rasterio／GDAL版、成功・失敗ログ（秘密情報を除外）、定量結果と未確認事項のみを含め、元画像・画像を含むスクリーンショット・変換地図を外部へ送らない。実機確認は別工程。

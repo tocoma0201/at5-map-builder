@@ -46,6 +46,16 @@ def compare_pixels(tiles, level, metadata, source_dir):
     south, west, north, east = metadata["requested_bbox"]
     left, bottom = projected(west, south)
     right, top = projected(east, north)
+    # ローカル航空写真では有効な画素が標準サンプル点の間に存在することもある。
+    # 元画像から記録された座標を追加し、黒い欠落領域だけで合格させない。
+    local_points = {}
+    for point in metadata.get("local_sample_pixels", []) if metadata.get("base_map") == "local_imagery" else []:
+        if len(point) != 2 or not all(type(v) is int for v in point):
+            raise ValueError("Invalid local imagery sample")
+        gx,gy = point
+        local_points.setdefault((gx//TILE,gy//TILE),set()).add((gx%TILE,gy%TILE))
+    local_checked = local_bad = 0
+    local_errors = 0.0
     for (left_px, top_px, right_px, bottom_px), png in source_layout(metadata, source_dir):
         x0, y0 = left_px // TILE, top_px // TILE
         x1, y1 = right_px // TILE - 1, bottom_px // TILE - 1
@@ -56,7 +66,8 @@ def compare_pixels(tiles, level, metadata, source_dir):
         # 元画像の各タイルから、端寄りの位置を含む複数点を抽出する。
         for y in range(y0,y1+1):
             for x in range(x0,x1+1):
-                for dx,dy in ((64,64),(192,64),(128,128),(64,192),(192,192)):
+                extra = local_points.get((x,y),set())
+                for dx,dy in sorted(set(((64,64),(192,64),(128,128),(64,192),(192,192))) | extra):
                     px,py = world_pixel_to_projected(x*TILE+dx+.5,y*TILE+dy+.5,zoom)
                     if not left <= px < right or not bottom <= py < top:
                         continue
@@ -72,12 +83,24 @@ def compare_pixels(tiles, level, metadata, source_dir):
                     error = sum(abs(a-b) for a,b in zip(ref[:3],actual[:3]))/3
                     errors += error
                     total += 1
+                    if (dx,dy) in extra:
+                        local_checked += 1
+                        local_errors += error
+                        local_bad += actual[3] < 128 or error > 65
                     bad += actual[3] < 128 or error > 65
+    if metadata.get("base_map") == "local_imagery" and not local_checked:
+        raise Unsupported("No valid local imagery sample points were checked")
     if not total:
         raise Unsupported("No opaque sample points in the requested area; image comparison not established")
     result = {"samples":total,"transparent_source_samples_not_checked":transparent,
               "mean_rgb_absolute_error":round(errors/total,3),"bad_fraction":bad/total,
               "threshold_mean":32,"threshold_bad_fraction":0.10}
+    if local_points:
+        result["local_imagery_samples"] = local_checked
+        result["local_imagery_mean_rgb_absolute_error"] = round(local_errors/local_checked,3)
+        result["local_imagery_bad_fraction"] = local_bad/local_checked
+        if local_errors/local_checked > 32 or local_bad/local_checked > .10:
+            raise ValueError(f"Decoded AT5 differs from local imagery samples: {result}")
     if errors/total > 32 or bad/total > .10:
         raise ValueError(f"Decoded AT5 differs from source samples: {result}")
     if transparent:

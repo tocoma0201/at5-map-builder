@@ -95,6 +95,8 @@ def write_source_notice(destination, prefix, metadata):
         lines.append(f"- {name}: {credit}")
         if info_url:
             lines.append(f"  利用条件・情報 / Terms and information: {info_url}")
+    if metadata.get("local_nodata"):
+        lines.append("ローカル航空写真の欠落・透明部分は黒背景です / Missing/transparent imagery is rendered on black.")
     lines.extend(base.get("notices", []))
     lines.extend(overlay.get("notices", []))
     lines.extend([
@@ -232,10 +234,20 @@ def main(argv=None):
     parser.add_argument("--at5-prefix", default="",
                         help="AT5名の先頭文字とTi2用Atlas Description（例: Map01）")
     parser.add_argument("--confirm-imagery-rights", action="store_true", help="Confirm source rights for the selected imagery area before download/conversion")
+    parser.add_argument("--local-imagery", type=Path, help="ローカルGeoTIFFフォルダー")
+    parser.add_argument("--imagery-credit", help="ローカル画像の出典・権利者")
     args = parser.parse_args(argv)
     # 既存のIMCコマンドとの互換性を残し、通常は内製を使う。
     if args.backend is None:
         args.backend = "imc" if args.imc_exe else "native"
+    if args.local_imagery:
+        from local_imagery import RIGHTS_ERROR
+        if not args.confirm_imagery_rights:
+            parser.error(RIGHTS_ERROR)
+        if args.base_map != "standard" or args.lake_contours:
+            parser.error("Local imagery cannot be combined with online sources or contours")
+    elif args.imagery_credit:
+        parser.error("--imagery-credit requires --local-imagery")
     if TILE_SOURCES[args.base_map].get("rights_confirmation") and not args.confirm_imagery_rights:
         parser.error(TILE_SOURCES[args.base_map]["rights_error"])
     if args.at5_prefix and not re.fullmatch(r"[A-Za-z0-9-]{1,32}", args.at5_prefix):
@@ -278,6 +290,10 @@ def main(argv=None):
     bbox = args.bbox or (35.140, 139.130, 35.330, 139.590)
     bbox_tag = "-".join(("m" if v < 0 else "p") + f"{round(abs(v)*1_000_000):09d}" for v in bbox)
     source_tag = args.base_map
+    if args.local_imagery:
+        import hashlib
+        # 同じ座標でも別フォルダーの画像と出力先を分離する。
+        source_tag = "local-" + hashlib.sha256(str(args.local_imagery.resolve()).encode()).hexdigest()[:12]
     if args.lake_contours:
         source_tag += "-lake"
     default_output = Path("builds") / f"map-{source_tag}-z{args.zoom}-{bbox_tag}"
@@ -313,6 +329,10 @@ def main(argv=None):
         "--out", str(output_dir),
     ]
     raster_command.extend(["--bbox", *[str(value) for value in bbox]])
+    if args.local_imagery:
+        raster_command.extend(["--local-imagery", str(args.local_imagery.resolve())])
+        if args.imagery_credit:
+            raster_command.extend(["--imagery-credit", args.imagery_credit])
     if args.confirm_imagery_rights:
         raster_command.append("--confirm-imagery-rights")
     if args.lake_contours:

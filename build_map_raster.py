@@ -112,7 +112,26 @@ def expand_bbox_nm(bbox, margin_nm):
 
 
 # 地図ソースとズーム範囲を確認し、取得内容をマニフェストに記録する。
-def plan_data(bbox, zoom, chunk_tiles, base_map="standard", lake_contours=False):
+def plan_data(bbox, zoom, chunk_tiles, base_map="standard", lake_contours=False, local=None, credit=None):
+    if local is not None:
+        if lake_contours:
+            raise ValueError("Local imagery does not support lake contours")
+        from local_imagery import SOURCE, ATTRIBUTION, intersects, projected
+        coverage, chunks = make_chunks(bbox, zoom, chunk_tiles)
+        if not intersects(local.bounds, projected(bbox)):
+            raise ValueError("選択範囲に航空写真がありません / No imagery in selected area")
+        return {
+            "schema_version": 2, "preset": "custom", "base_map": SOURCE,
+            "lake_contours": False, "zoom": zoom, "requested_bbox": list(bbox),
+            "chunk_tiles": chunk_tiles, "tile_count": coverage["tile_count"],
+            "tile_range": {"start": coverage["tile_start"], "end": coverage["tile_end"]},
+            "chunk_count": len(chunks), "chunks": chunks, "attribution": credit or ATTRIBUTION,
+            "base_source_url": None, "local_signature": local.signature,
+            "local_file_count": len(local.rasters), "local_crs": local.describe()["crs"],
+            "local_nodata": "black (opaque RGB; transparent AT5 not supported)",
+            "overlay_source": None, "overlay_source_url": None,
+            "build_generated_at_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        }
     if base_map not in BASE_MAPS:
         raise ValueError("--base-map は " + "、".join(BASE_MAPS) + " のいずれかを指定してください")
     validate_raster(base_map, bbox, zoom)
@@ -159,7 +178,9 @@ def is_same_plan(saved, expected):
     fields = ("schema_version", "preset", "base_map", "lake_contours",
               "zoom", "requested_bbox", "chunk_tiles", "tile_count",
               "tile_range", "chunk_count", "chunks", "base_source_url",
-              "overlay_source_url")
+              "overlay_source_url", "local_signature")
+    if expected.get("local_signature"):
+        fields += ("attribution",)
     return all(saved.get(field) == expected.get(field) for field in fields)
 
 
@@ -186,7 +207,7 @@ def validate_output_directory(out, plan):
 
 
 # タイルを取得して分割PNGを作り、完了後にKMLとメタデータを保存する。
-def generate_images(out, plan, refresh=False, tile_loader=fetch_tile):
+def generate_images(out, plan, refresh=False, tile_loader=fetch_tile, local=None):
     """出力を前回と同じ条件で再開できる。完了前の生成物はIMCに渡さない。"""
     try:
         from PIL import Image
@@ -211,6 +232,11 @@ def generate_images(out, plan, refresh=False, tile_loader=fetch_tile):
         "reused_png_chunks": 0,
     }
     refreshed_native = set()
+    local_valid_pixels = 0
+    local_samples = []
+    if local is not None:
+        # ローカルは変更を見落とさないよう、毎回再描画する。
+        refresh = True
     for i, chunk in enumerate(plan["chunks"], 1):
         png = input_dir / chunk["png"]
         # 途中で停止しても、完成したPNGは再利用できる。--refreshは再取得する。
@@ -225,6 +251,41 @@ def generate_images(out, plan, refresh=False, tile_loader=fetch_tile):
                         continue
             except OSError:
                 print("不完全なPNGを再生成:", png.name)
+        if local is not None:
+            from local_imagery import xyz_bounds, projected
+            b = xyz_bounds(chunk["start"], chunk["end"], plan["zoom"])
+            rgba = local.render(b, tuple(chunk["pixels"]))
+            # 指定範囲内の実データを検査。外縁のタイル余白だけの画像は成功にしない。
+            w,s,e,n = b
+            rw,rs,re,rn = projected(plan["requested_bbox"])
+            width,height = rgba.size
+            left = max(0, math.ceil((rw-w)/(e-w)*width-.5))
+            right = min(width, math.ceil((re-w)/(e-w)*width-.5))
+            top = max(0, math.ceil((n-rn)/(n-s)*height-.5))
+            bottom = min(height, math.ceil((n-rs)/(n-s)*height-.5))
+            if right > left and bottom > top:
+                import numpy as np
+                mask = np.asarray(rgba.getchannel("A").crop((left,top,right,bottom)))
+                valid_pixels = np.flatnonzero(mask)
+                local_valid_pixels += len(valid_pixels)
+                # 小領域・欠落領域でも実画像の画素が比較されるように分散点を残す。
+                if len(valid_pixels):
+                    for index in np.linspace(0,len(valid_pixels)-1,min(9,len(valid_pixels)),dtype=int):
+                        y,x = divmod(int(valid_pixels[index]), right-left)
+                        local_samples.append([chunk["start"][0]*TILE_SIZE+left+x,
+                                              chunk["start"][1]*TILE_SIZE+top+y])
+            # 現行AT5の不透明RGB仕様に合わせ、欠落/Alphaは黒背景へ合成。
+            # 本物の黒画素は有効なまま保持する。
+            image = Image.new("RGB", rgba.size)
+            image.paste(rgba, mask=rgba.getchannel("A"))
+            temp = png.with_suffix(".tmp")
+            try:
+                image.save(temp, format="PNG")
+                temp.replace(png)
+            finally:
+                temp.unlink(missing_ok=True)
+            print(f"[{i}/{plan['chunk_count']}] ローカル再投影: {png.name}")
+            continue
         x1, y1 = chunk["start"]
         x2, y2 = chunk["end"]
         image = Image.new("RGBA", tuple(chunk["pixels"]))
@@ -274,6 +335,12 @@ def generate_images(out, plan, refresh=False, tile_loader=fetch_tile):
                 temp.unlink()
         print(f"[{i}/{plan['chunk_count']}] 完成: {png.name}")
 
+    if local is not None:
+        if not local_valid_pixels:
+            raise ValueError("選択範囲に有効な航空写真がありません / No valid imagery pixels in selected area")
+        plan["local_valid_pixels"] = local_valid_pixels
+        plan["local_sample_pixels"] = local_samples
+        print(f"ローカル有効画素: {local_valid_pixels:,} / 欠落範囲は黒背景（透明AT5未対応）")
     print()
     print("地図タイル取得結果（今回描画した背景タイル）:")
     print(f"  取得・キャッシュ利用: {tile_summary['direct_or_cached']} 枚")
@@ -314,7 +381,7 @@ def generate_images(out, plan, refresh=False, tile_loader=fetch_tile):
                              encoding="utf-8")
     print("KML:", (input_dir / "map_overlays.kml").resolve())
     print("PGW: PNGごとに同じLatLonBoxから自動生成済み")
-    print(f"地図: {TILE_SOURCES[plan['base_map']]['cli_name']}"
+    print(f"地図: {plan['base_map'] if local is not None else TILE_SOURCES[plan['base_map']]['cli_name']}"
           + (" ＋ 湖沼図（等深線）" if plan["lake_contours"] else ""))
     print("IMC Raster Mode: imc-input をSource Folder、出力フォルダー内のimc-outputをWork Directoryに指定")
     print("このツールはAT5化・SDカードへの書き込みを行いません")
@@ -339,19 +406,31 @@ def main(argv=None):
     parser.add_argument("--dry-run", action="store_true", help="ダウンロードや書込みなし")
     parser.add_argument("--refresh", action="store_true", help="キャッシュと出力PNGを再取得")
     parser.add_argument("--confirm-imagery-rights", action="store_true", help="Confirm source rights for the selected imagery area before download/conversion")
+    parser.add_argument("--local-imagery", type=Path, help="ローカルGeoTIFFフォルダー（オンライン地図の代わり）")
+    parser.add_argument("--imagery-credit", help="ローカル画像の出典・権利者")
     args = parser.parse_args(argv)
     if TILE_SOURCES[args.base_map].get("rights_confirmation") and not args.confirm_imagery_rights:
         parser.error(TILE_SOURCES[args.base_map]["rights_error"])
+    local = None
+    if args.local_imagery is not None:
+        from local_imagery import Imagery, RIGHTS_ERROR
+        if not args.confirm_imagery_rights:
+            parser.error(RIGHTS_ERROR)
+        if args.base_map != "standard" or args.lake_contours:
+            parser.error("Local imagery cannot be combined with online sources or contours")
+        local = Imagery(args.local_imagery)
+    elif args.imagery_credit:
+        parser.error("--imagery-credit requires --local-imagery")
     base_bbox = tuple(args.bbox)
     bbox = expand_bbox_nm(base_bbox, args.margin_nm)
     zoom = args.zoom
     chunk_tiles = args.chunk_tiles
-    plan = plan_data(bbox, zoom, chunk_tiles, args.base_map, args.lake_contours)
+    plan = plan_data(bbox, zoom, chunk_tiles, args.base_map, args.lake_contours, local, args.imagery_credit)
     if args.margin_nm:
         plan["margin_nm"] = args.margin_nm
         plan["base_bbox"] = list(base_bbox)
     bbox_tag = "-".join(("m" if v < 0 else "p") + f"{round(abs(v)*1_000_000):09d}" for v in bbox)
-    map_tag = args.base_map.replace("_", "-")
+    map_tag = "local-"+local.signature[:12] if local else args.base_map.replace("_", "-")
     if args.lake_contours:
         map_tag += "-lake"
     default_out = Path("builds") / f"map-{map_tag}-z{zoom}-{bbox_tag}"
@@ -376,7 +455,7 @@ def main(argv=None):
     if args.dry_run:
         print("ドライラン完了：ネットワーク通信・ファイル作成は行いませんでした")
         return
-    generate_images(out, plan, refresh=args.refresh)
+    generate_images(out, plan, refresh=args.refresh, local=local)
 
 
 if __name__ == "__main__":

@@ -7,6 +7,7 @@ const html = execFileSync(process.env.PYTHON || 'python', ['-c',
     'from at5_map_builder_ui import render_html; print(render_html('+ (testMode?'True':'False') +'))'], {encoding:'utf8'});
 const regions=JSON.parse(execFileSync(process.env.PYTHON || 'python',['-c',
     'import json; from map_providers import REGIONS; print(json.dumps(REGIONS))'],{encoding:'utf8'}));
+if(!testMode)regions.LOCAL={ui_label:{ja:'ローカル画像（全地域）',en:'Local imagery (any region)'}};
 const presets=testMode?JSON.parse(execFileSync(process.env.PYTHON || 'python',['-c',
     'import json; from map_providers import BASE_MAPS,test_preset; print(json.dumps({s:test_preset(s) for s in BASE_MAPS}))'],{encoding:'utf8'})):null;
 const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
@@ -36,6 +37,7 @@ function layer(url, options, kind) {
 }
 const tileLayer=(u,o)=>layer(u,o,'xyz');
 tileLayer.wms=(u,o)=>layer(u,o,'wms');
+let localResponse=null;
 let confirms=0, builds=[], approve=true;
 const stateSaves=[];
 let imcResponse=null, pickerResponse=null, seaResponse=null, viewerCalls=0;
@@ -43,9 +45,10 @@ const documentListeners={};
 const context = vm.createContext({
     document:{getElementById:element,querySelectorAll(){return [];},documentElement:{},addEventListener(name,fn){documentListeners[name]=fn}},
     URLSearchParams,
-    L:{map:()=>map,tileLayer,rectangle:()=>({addTo(){return this;},setBounds(){}})},
+    L:{map:()=>map,tileLayer,imageOverlay:(u,b)=>layer(u,b,"image"),rectangle:()=>({addTo(){return this;},setBounds(){}})},
     confirm(){confirms++;return approve;}, setTimeout(){},
     fetch:async (url, opts={})=>{
+        if(url==='/local-imagery-preview')return {ok:!!localResponse,json:async()=>localResponse||{error:'no folder'}};
         if(url==='/version-check')throw Error('offline');
         if(url==='/imc-settings'&&imcResponse){
             if(imcResponse=== 'offline')throw Error('offline');
@@ -103,13 +106,13 @@ function checkRioDeLaPlataSwitch(){
 (async()=>{
     vm.runInContext(scripts[0][1],context);
     await flush();
-    assert.equal(element('baseMap').options.length,12);
+    assert.equal(element('baseMap').options.length,testMode?12:13);
     assert.equal(element('backend').value,'native');
     assert.equal(element('imcPanel').hidden,true);
     assert.equal(element('seabathyPanel').hidden,true);
     assert.equal(element('mapNameLabel').dataset.i18n,'mapNameRequired');
     const originalOptions=element('baseMap').options.map(o=>o.value);
-    const countries=['JP','CA','US','AU','AR','UY'];
+    const countries=['JP','CA','US','AU','AR','UY',...(!testMode?['LOCAL']:[])];
     assert.deepEqual(element('mapCountry').options.map(o=>o.value),countries);
     assert.deepEqual(element('mapCountry').options.map(o=>o.textContent),countries.map(c=>regions[c].ui_label.en));
     // 保存された地図（国の先頭以外も含む）は国メニュー導入後もそのまま復元する。
@@ -396,5 +399,25 @@ function checkRioDeLaPlataSwitch(){
     element('language').value='en';await element('language').onchange();
     assert.equal(element('baseMap').value,'usgs_imagery');
     assert.equal(element('mapCountry').value,'US');
-    console.log('Provider UI regression passed (12 maps, 6 countries, saved source, both overlays, rights and locale).');
+    select('local_imagery');
+    assert.equal(element('localImageryPanel').hidden,false);
+    assert.equal(element('lakeContours').disabled,true);
+    assert.equal(element('command').value,'');
+    localResponse={bounds:[29.7,-93,30.1,-92.8],initial_bbox:[29.99,-92.95,30.01,-92.93],
+        files:36,crs:['EPSG:26915'],resolutions:[[1,1]],signature:'0123456789abcdef',url:'/local-preview/test.png'};
+    element('localFolder').value="C:/Test's Imagery/2015";
+    await element('scanLocal').onclick();
+    await flush();
+    assert.equal(layers[0].kind,'image');
+    assert.match(element('localInfo').textContent,/36.*EPSG:26915/);
+    assert.match(element('command').value, /--local-imagery.*Test''s Imagery/);
+    assert.doesNotMatch(element('command').value,/--base-map/);
+    assert.match(element('command').value,/map-ui-local-0123456789ab/);
+    element('localFolder').value='C:/New';
+    element('localFolder').oninput();
+    assert.equal(element('command').value,'');
+    select('standard');
+    assert.equal(element('localImageryPanel').hidden,true);
+    assert.match(layers[0].url,/gsi\.go\.jp/);
+    console.log('Provider UI regression passed (12 online maps, 6 countries, local imagery, saved source, overlays, rights and locale).');
 })().catch(error=>{console.error(error);process.exitCode=1;});

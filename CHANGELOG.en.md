@@ -12,6 +12,8 @@ Experimental implementations on the development branch; not yet included in a pu
 
 ### Added and improved
 
+- Added local GeoTIFF folder input, georeferencing, RGB/mask processing, preview, area selection, AT5 conversion and sampled valid-pixel checks. Rasterio is optional. MrSID, real-data and device verification remain pending.
+
 - Added coarse-resolution image checks with explicit unsampled reasons, a shared-input three-engine comparison tool, and acceptance criteria for removing experimental labels.
 
 - AT5 Map Viewer switches actual AT5 resolutions via mouse wheel or +/- buttons, calculates scale from projected coordinates without accumulation, and stops at the available limits. Redraw and reload retain the view; Fit displays the selected raw tile extent.

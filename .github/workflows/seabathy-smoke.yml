@@ -11,6 +11,10 @@ on:
       - 'at5_raster.py'
       - 'at5_output.py'
       - 'build_at5_map.py'
+      - 'build_map_raster.py'
+      - 'local_imagery.py'
+      - 'requirements-local-imagery.txt'
+      - 'test_local_imagery.py'
       - 'seabathy_backend.py'
       - 'test_at5_validation.py'
       - 'test_at5_native.py'
@@ -35,7 +39,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python -m pip install -r requirements.txt "Pillow==13.0.0"
+      - run: python -m pip install -r requirements.txt -r requirements-local-imagery.txt "Pillow==13.0.0"
       - name: Download and verify official SeaBathy v1.5.0
         shell: pwsh
         run: |
@@ -50,7 +54,7 @@ jobs:
       - name: Convert synthetic tiles and verify generated AT5
         env:
           AT5_REFERENCE_DIR: ${{ runner.temp }}/at5-reference
-        run: python -m unittest test_seabathy_backend test_at5_native test_at5_validation -v
+        run: python -m unittest test_seabathy_backend test_at5_native test_at5_validation test_local_imagery -v
       - name: Preserve synthetic AT5 references
         uses: actions/upload-artifact@v4
         with:
