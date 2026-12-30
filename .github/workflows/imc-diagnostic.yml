@@ -1,0 +1,50 @@
+name: IMC Windows synthetic diagnostic
+on:
+  push:
+    branches: [test/imc-sb-device-maps]
+    paths:
+      - 'diagnose_imc.py'
+      - '.github/workflows/imc-diagnostic.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  diagnostic:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    env:
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements.txt "Pillow==13.0.0"
+      - name: Download official IMC distribution
+        shell: pwsh
+        run: |
+          $dir = Join-Path $env:RUNNER_TEMP 'imc'
+          $zip = Join-Path $env:RUNNER_TEMP 'mapcreator.zip'
+          Invoke-WebRequest 'https://s3-eu-west-1.amazonaws.com/navicodigitalassets/AMER/GoFree/mapcreator.zip' -OutFile $zip -TimeoutSec 90
+          $hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($hash -ne '665a819b9b54a7903f17967d422f403fae52207799464a170f7dd9b8c440e42c') { throw "IMC distribution changed: $hash" }
+          Expand-Archive $zip $dir
+          $app = Get-ChildItem $dir -Recurse -Filter '*.zip' | Where-Object { $_.Name -match 'Application.?x64' } | Select-Object -First 1
+          if ($app) { Expand-Archive $app.FullName (Join-Path $app.DirectoryName 'application') }
+          $exe = Get-ChildItem $dir -Recurse -Filter InsightMapCreator.exe | Select-Object -First 1
+          if (!$exe) { throw 'IMC executable not found' }
+          "IMC_EXE=$($exe.FullName)" >> $env:GITHUB_ENV
+      - name: Isolate Keyhole and Raster stages using synthetic input
+        shell: pwsh
+        run: |
+          python diagnose_imc.py --imc $env:IMC_EXE --work (Join-Path $env:RUNNER_TEMP 'imc-diagnostic-work') --reports imc-diagnostic-report
+      - name: Upload only diagnostic reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: imc-diagnostic-report
+          path: imc-diagnostic-report/
+          retention-days: 7
+          if-no-files-found: warn
