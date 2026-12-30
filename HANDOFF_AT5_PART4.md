@@ -27,7 +27,7 @@
 - at5_map_builder_ui.py：通常モードにローカル航空写真、フォルダー選択、プレビュー、出典、権利確認。既存背景地図と国選択、既存テストモードは維持。
 - at5_validator.py：ローカル有効画素からの追加サンプル比較。
 - setup.ps1 -LocalImagery、requirements-local-imagery.txt、test_local_imagery.py、Linux回帰CI、既存Windows smoke testへの人工GeoTIFF比較追加、日英操作文書を追加。
-- 人工GeoTIFFでUTM、TFW矛盾、第4バンド、独立マスクとAlphaの併用、外部マスク変更検出、欠落、内製AT5生成・検証を試験。提供された実データ、Windows UI、IMCローカル入力、実機は未確認。SeaBathy人工GeoTIFF比較はWindows smoke testで実行する。
+- 人工GeoTIFFでUTM、TFW矛盾、第4バンド、独立マスクとAlphaの併用、外部マスク変更検出、欠落、内製AT5生成・検証を試験。提供された実データ、Windows UI、IMCローカル入力、実機は未確認。SeaBathy人工GeoTIFF比較はWindows smoke testで合格。
 
 ## 次に行うこと
 
@@ -43,6 +43,6 @@
 - 開発ブランチ先頭 `5a45c0fc` を基準に回収したコードを照合し、旧ファイル削除なしで反映する。外部画像・画像由来AT5・個人PCのパスはコミットしない。
 - Alphaと独立有効領域マスクの併用を修正し、外部マスク／オーバービュー更新の検出を追加。曖昧なAlphaとRGB NoDataの併用は拒否する。欠落範囲だけを選んだ場合は完了マニフェストやAT5を生成しない。
 - Linux（Python 3.12、Rasterio 1.5.2／GDAL 3.12.2、Pillow 13.0.0）で78件中75件成功、Windows実変換3件をスキップ。ローカルGeoTIFF人工テスト10件成功。通常UI／実機テストモードUIのJS回帰とViewer4件成功。
-- 既存のWindows SeaBathy smoke testで人工GeoTIFFと内製／SeaBathyの同一PNG比較を追加。Windows結果は当該コミットのActionsを確認する。
+- 既存のWindows SeaBathy smoke testで人工GeoTIFFと内製／SeaBathyの同一PNG比較を追加。実装コミット `6e76100dd779b13b9666745999d5397e20edc445` の [Windows smoke test](https://github.com/tocoma0201/at5-map-builder/actions/runs/52735397282) で全38件成功（ローカルGeoTIFF関連11件を含む）。SeaBathyと内製Pythonの同一元PNGに対するValidator合格・有効画素抽出を確認した。Windows実データ／GUI／IMC／Elite Ti2は未検証。
 - 実データ検証では、まずプレビューの検出数・CRS・範囲・時間を記録。次に写真内部の小範囲をZL17で生成し、Validatorの結果・有効画素の抽出数・位置と色・AT5容量・処理時間・ピークメモリ・一時ファイル容量を記録する。必要なら画像境界・欠落領域の小範囲も生成する。どの計測値が測定不能だったかも記す。初回と再試行を区別し、既存の実機テストデータを上書きしない。
 - 報告には使用コミット、Python／Rasterio／GDAL版、成功・失敗ログ（秘密情報を除外）、定量結果と未確認事項のみを含め、元画像・画像を含むスクリーンショット・変換地図を外部へ送らない。実機確認は別工程。

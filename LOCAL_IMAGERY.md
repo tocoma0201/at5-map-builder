@@ -28,7 +28,7 @@ powershell -ExecutionPolicy Bypass -File .\setup.ps1 -LocalImagery
 - 明示アルファ、NoData、独立した有効領域マスクに対応。アルファと独立マスクは併用できるが、明示アルファとRGB NoDataの併用は未対応として拒否する。現行AT5経路は不透明RGBを前提とするため、欠落・透明部分は黒に合成する。黒い水面等を無条件に透明化しない。要求範囲に有効画素がない場合は生成を中止する。
 - MrSIDは未対応。GeoTIFFと同じフォルダーに混在させない。年次別に分ける。変換できることと素材を利用・配布できることは別なので、入力画像の使用条件は各自確認する。
 - チャンクごとに読み込み、全画像の全解像度を一括展開しない。大容量データでの速度・メモリ・プレビュー待ち時間は今後実測する。
-- 既存の3変換エンジンへ接続するが、Linuxの自動テストは内製Pythonを使用。Windows smoke testにはSeaBathyとの人工入力比較も追加した。IMC、実データと魚探の実機検証は未実施。航行用ではない。
+- 既存の3変換エンジンへ接続するが、Linuxの自動テストは内製Pythonを使用。[Windows smoke test](https://github.com/tocoma0201/at5-map-builder/actions/runs/52735397282)ではSeaBathyとの人工入力比較も合格した。IMC、実データと魚探の実機検証は未実施。航行用ではない。
 
 ## CLI
 
