@@ -6,7 +6,7 @@ from pathlib import Path
 from unittest.mock import patch
 from PIL import Image
 from at5_decoder import (read_index, open_chart, Unsupported, certify, TILE)
-from at5_validator import validate, compare_pixels, coverage, main
+from at5_validator import validate, compare_pixels, coverage, main, check_resolution_levels
 from at5_map_viewer import export_viewer
 
 
@@ -74,6 +74,44 @@ class Tests(unittest.TestCase):
         run.return_value.stderr=""
         with self.assertRaises(Unsupported):
             certify(self.p,self.root/"sat2at5.exe")
+
+    def test_resolution_policy(self):
+        self.assertEqual(check_resolution_levels([1,2,4],1,4)["status"], "FULL")
+        valid=check_resolution_levels([1,2],1,8,"imc-max-bound")
+        self.assertEqual(valid["omitted_coarse"], [4,8])
+        self.assertEqual(valid["requested"], [1,2,4,8])
+        self.assertEqual(valid["actual"], [1,2])
+        self.assertFalse(valid["full_requested_range"])
+        self.assertEqual(check_resolution_levels([4,8],4,16,"imc-max-bound")["omitted_coarse"], [16])
+        for levels in ([], [2,4], [1,4], [1,2,8], [1,2,4,8,16]):
+            with self.subTest(levels=levels), self.assertRaisesRegex(ValueError,"Resolution levels"):
+                check_resolution_levels(levels,1,8,"imc-max-bound")
+        with self.assertRaisesRegex(ValueError,"Resolution levels"):
+            check_resolution_levels([1,2],1,8)
+
+    @patch("at5_decoder.certify",return_value=1)
+    def test_imc_coarse_suffix_still_checks_pixels_and_coverage(self,_):
+        z=18
+        x,y=1<<(z-1),(1<<(z-1))-1
+        plan={"complete":True,"zoom":z,"requested_bbox":[0.0001,0.0001,0.0012,0.0012],
+              "tile_range":{"start":[x,y],"end":[x,y]},
+              "chunks":[{"start":[x,y],"end":[x,y],"png":"red.png"}]}
+        Image.new("RGB",(TILE,TILE),"red").save(self.root/"red.png")
+        with self.assertRaisesRegex(ValueError,"Resolution levels"):
+            validate([self.p],None,plan,self.root,1,8192)
+        r=validate([self.p],None,plan,self.root,1,8192,resolution_policy="imc-max-bound")
+        self.assertEqual(r["resolution_validation"]["status"], "COARSE_OMITTED")
+        self.assertEqual(r["coverage_tiles"], {"1":1})
+        self.assertEqual(r["image_comparison"]["mean_rgb_absolute_error"],0)
+        bad=dict(plan, requested_bbox=[0.0001,0.0001,0.004,0.004])
+        with self.assertRaisesRegex(ValueError,"missing grid"):
+            validate([self.p],None,bad,self.root,1,8192,resolution_policy="imc-max-bound")
+        Image.new("RGB",(TILE,TILE),"blue").save(self.root/"red.png")
+        with self.assertRaisesRegex(ValueError,"differs"):
+            validate([self.p],None,plan,self.root,1,8192,resolution_policy="imc-max-bound")
+        fixture(self.p,truncate=True)
+        with self.assertRaises(ValueError):
+            validate([self.p],None,plan,self.root,1,8192,resolution_policy="imc-max-bound")
 
     @patch("at5_decoder.certify",return_value=1)
     def test_expected_pixels_and_coverage(self,_):

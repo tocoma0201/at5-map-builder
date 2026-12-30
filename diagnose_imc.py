@@ -14,7 +14,6 @@ from build_map_raster import generate_images, plan_data
 from configure_imc_keyhole_sap import configure_keyhole_sap
 from configure_imc_raster_sap import configure_sap, find_raster_template
 from at5_validator import validate
-from at5_raster import levels_for
 from test_provider_regression import fake_open
 
 BBOX = (35.150, 139.150, 35.153, 139.153)
@@ -143,22 +142,12 @@ def raster_trial(exe, template, source, plan, root, reports, name, timeout):
     result["at5_files"] = [{"name": p.name, "bytes": p.stat().st_size} for p in files]
     if files:
         try:
-            result["validation"] = validate(files, "native", plan, source, *LEVELS)
+            result["validation"] = validate(files, "native", plan, source, *LEVELS,
+                                            resolution_policy="imc-max-bound")
             result["validation_status"] = "PASS"
         except Exception as exc:
             result["validation_status"] = "FAIL"
             result["validation_error"] = str(exc)
-            # 全指定レベルの合否は変更せず、実際に存在する連続レベルだけの構造・画素も診断する。
-            try:
-                observed = sorted(int(k) for k in validate(files, "native")["levels"])
-                result["observed_levels"] = observed
-                if observed == list(levels_for(LEVELS[0], observed[-1])) and observed[-1] < LEVELS[1]:
-                    result["observed_range_validation"] = validate(files, "native", plan, source,
-                                                                     LEVELS[0], observed[-1])
-                    result["observed_range_status"] = "PASS"
-            except Exception as partial_exc:
-                result["observed_range_status"] = "FAIL"
-                result["observed_range_error"] = str(partial_exc)
     else:
         result["validation_status"] = "NOT_RUN"
     print(json.dumps(result, ensure_ascii=False, indent=2), flush=True)

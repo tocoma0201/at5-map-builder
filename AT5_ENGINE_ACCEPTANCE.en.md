@@ -3,7 +3,7 @@
 
 Keep the experimental labels until the applicable gates below are met. Scope: unrestricted Atlas v12 opaque RGB raster only; not for navigation.
 
-- Validate structure, indices and coverage at all 14 resolutions; compare source samples at the finest and eligible coarse levels. NOT_SAMPLED is not an image pass.
+- Require all 14 resolutions for Native and SeaBathy. IMC follows the historical Builder behavior: validate every generated level from the finest through its actual maximum and explicitly record the omitted coarsest suffix; reject any missing finest/intermediate or unexpected level. Three-engine comparison is limited to common generated levels, not omitted IMC layers. Validate structure, indices, coverage and source samples at the finest and eligible coarse levels. NOT_SAMPLED is not an image pass.
 - Generate IMC, SeaBathy and Native charts from identical PNGs and record source pixel hashes, artifact hashes, reports and elapsed time. Candidate cases: Japan standard with/without contours, US imagery, Canadian CBMT with/without contours, Argentina standard and a larger Japan map. Confirm source rights before downloading/converting.
 - Run synthetic regression tests for split output, corruption rejection, preservation of existing files on failure, and viewer zoom.
 

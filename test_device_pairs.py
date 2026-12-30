@@ -20,6 +20,11 @@ class DeviceComparisonTests(unittest.TestCase):
             self.assertEqual(report["mode"], "synthetic")
             self.assertEqual(report["device_compatibility"], "NOT_TESTED")
             self.assertEqual(report["cases"][0]["Native"]["status"], "PASS")
+            levels=report["cases"][0]["Native"]["resolution_validation"]
+            self.assertEqual(levels["policy"], "strict")
+            self.assertTrue(levels["full_requested_range"])
+            self.assertEqual(levels["omitted_coarse"], [])
+            self.assertEqual(report["cases"][0]["common_generated_levels"], [2**i for i in range(14)])
             self.assertEqual(len(report["cases"][0]["Native"]["files"]), 14)
             self.assertTrue((root / "ar_standard" / "SYNTHETIC-NOT-A-MAP.txt").is_file())
             validation = json.loads((root / "validation" / "ar_standard.json").read_text(encoding="utf-8"))

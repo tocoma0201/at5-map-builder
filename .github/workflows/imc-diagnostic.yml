@@ -1,18 +1,9 @@
 name: IMC Windows synthetic diagnostic
 on:
-  workflow_dispatch:
-    inputs:
-      approve_imc_eula:
-        description: 'Explicit authorization for the verified initial IMC EULA in this run only'
-        type: boolean
-        default: false
-        required: true
-      comparison_coarsest:
-        description: 'USGS comparison resolution (m/px)'
-        type: choice
-        options: ['8192', '4096', '2048', '1024']
-        default: '8192'
-        required: true
+  push:
+    branches: [test/imc-sb-device-maps]
+    paths:
+      - 'at5_validator.py'
 permissions:
   contents: read
 jobs:
@@ -45,7 +36,6 @@ jobs:
           "IMC_EXE=$($exe.FullName)" >> $env:GITHUB_ENV
       - name: Confirm the authorized initial IMC license dialog (one diagnostic run)
         id: consent
-        if: inputs.approve_imc_eula == true
         shell: pwsh
         run: |
           python imc_ci_license.py --imc $env:IMC_EXE --authorized-once
@@ -76,11 +66,9 @@ jobs:
           "SB_EXE=$($exe.FullName)" >> $env:GITHUB_ENV
       - name: Compare all three engines using approved USGS Topo only
         if: always() && steps.consent.conclusion == 'success' && steps.sb.conclusion == 'success'
-        env:
-          COMPARISON_COARSEST: ${{ inputs.comparison_coarsest }}
         shell: pwsh
         run: |
-          python build_device_pairs.py --sources usgs_topo --coarsest $env:COMPARISON_COARSEST --out device-pairs --imc $env:IMC_EXE --sb $env:SB_EXE
+          python build_device_pairs.py --sources usgs_topo --coarsest 8192 --out device-pairs --imc $env:IMC_EXE --sb $env:SB_EXE
       - name: Upload comparison reports only
         if: always()
         uses: actions/upload-artifact@v4

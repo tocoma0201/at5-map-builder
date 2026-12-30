@@ -128,6 +128,17 @@ def main(argv=None):
                         subprocess.run(cmd, check=True, timeout=240, cwd=ROOT)
                         if manifest(imc_raster, plan) != snapshot:
                             raise ValueError("IMC raster differs from shared input")
+                    if engine == "IMC":
+                        validation_paths = sorted(imc_raster.glob("imc-output-*-validation.json"))
+                        if len(validation_paths) != 1:
+                            raise ValueError("Expected one IMC validation report")
+                        validation_path = validation_paths[0]
+                    else:
+                        validation_path = raster / ({"SB":"sb","Native":"native"}[engine] + "-at5-validation.json")
+                    validation = json.loads(validation_path.read_text(encoding="utf-8"))
+                    if validation.get("status") != "PASS":
+                        raise ValueError("Expected a successful validation report")
+                    resolution_validation = validation["resolution_validation"]
                     files = sorted(dest.glob("*.at5"))
                     if not files or any(not f.stat().st_size for f in files):
                         raise ValueError("No or empty AT5")
@@ -139,7 +150,8 @@ def main(argv=None):
                     write_source_notice(dest, name, {**metadata, "conversion_backend": engine})
                     if a.synthetic:
                         (dest / "SYNTHETIC-NOT-A-MAP.txt").write_text("Synthetic test pixels. Never use for navigation.", encoding="utf-8")
-                    row[engine] = {"status": "PASS", "device_compatibility":"NOT_TESTED", "files": [
+                    row[engine] = {"status": "PASS", "device_compatibility":"NOT_TESTED",
+                                   "resolution_validation": resolution_validation, "files": [
                         {"name": f.name, "bytes": f.stat().st_size, "sha256": sha(f.read_bytes())}
                         for f in files]}
                     used_names[engine].update(names)
@@ -156,20 +168,28 @@ def main(argv=None):
                     for report_path in candidates:
                         if report_path.is_file():
                             shutil.copy2(report_path, reports / (case + ".json"))
+            if all(row.get(e, {}).get("status") == "PASS" for e in engines):
+                row["common_generated_levels"] = sorted(set.intersection(*[
+                    set(row[e]["resolution_validation"]["actual"]) for e in engines]))
     lines = ["# AT5 engine device map comparison", "",
              "SYNTHETIC: NOT REAL MAPS; do not use on waterways." if a.synthetic else "Real map inputs; local device tests only unless redistribution is permitted.",
              "Test only; not navigational charts. Use one engine at a time, on a spare card.",
              "Copy all AT5 files for a selected case to the card root without renaming.",
              "Same map names across engines: do not mix them on one card.",
-             f"Shared requested resolution: 1–{a.coarsest} m/px. No claim outside this range.",
+             f"Shared requested resolution: 1–{a.coarsest} m/px. IMC may omit only the coarsest suffix; no claim for omitted levels.",
+             "SeaBathy and Native must produce every requested level. IMC must pass all generated levels starting at 1 m/px.",
              "PASS includes raster validation (coverage and sampled RGB), NOT device rendering or exact pixel equivalence.", "",
-             "| Case | Center (DMS) | " + " | ".join(engines) + " |",
-             "|---|---|" + "---|"*len(engines)]
+             "| Case | Center (DMS) | " + " | ".join(engines) + " | Common generated levels (m/px) |",
+             "|---|---|" + "---|"*(len(engines)+1)]
     for r in rows:
         def status(engine):
             v = r.get(engine, {})
-            return v.get("status", "FAIL") + (f" ({len(v['files'])} AT5)" if "files" in v else "")
-        lines.append(f"| {r['case']} | {r['center_dms']} | " + " | ".join(status(e) for e in engines) + " |")
+            omitted = v.get("resolution_validation", {}).get("omitted_coarse", [])
+            note = f"; omitted {', '.join(map(str, omitted))} m/px" if omitted else ""
+            return v.get("status", "FAIL") + (f" ({len(v['files'])} AT5{note})" if "files" in v else "")
+        common = r.get("common_generated_levels", [])
+        common_range = f"{common[0]}–{common[-1]} ({len(common)} levels)" if common else "NOT_ESTABLISHED"
+        lines.append(f"| {r['case']} | {r['center_dms']} | " + " | ".join(status(e) for e in engines) + f" | {common_range} |")
     report = "\n".join(lines) + "\n"
     revision = os.getenv("GITHUB_SHA")
     if not revision:

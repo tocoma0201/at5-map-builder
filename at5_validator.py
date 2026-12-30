@@ -211,7 +211,25 @@ def compare_all_levels(levels, finest, metadata, source_dir):
     return fine, by_level
 
 
-def validate(paths, exe, expected=None, source_dir=None, finest=None, coarsest=None):
+def check_resolution_levels(observed, finest, coarsest, policy="strict"):
+    """IMCのMaxは従来の出力上限として扱い、末尾の粗い層だけの省略を記録する。"""
+    requested = levels_for(finest, coarsest)
+    actual = sorted(observed)
+    missing = sorted(set(requested)-set(actual))
+    unexpected = sorted(set(actual)-set(requested))
+    if policy not in ("strict", "imc-max-bound"):
+        raise ValueError(f"Unknown resolution policy: {policy}")
+    # 最細層の欠落、途中の欠落、要求外の層、空出力を許容しない。
+    if not actual or unexpected or (missing and (
+            policy == "strict" or actual != requested[:len(actual)])):
+        raise ValueError(f"Resolution levels: missing={missing}, unexpected={unexpected}")
+    return {"policy": policy, "requested": requested, "actual": actual,
+            "omitted_coarse": missing, "full_requested_range": not missing,
+            "status": "COARSE_OMITTED" if missing else "FULL"}
+
+
+def validate(paths, exe, expected=None, source_dir=None, finest=None, coarsest=None, *,
+             resolution_policy="strict"):
     levels = open_chart(paths, exe)
     result = {"levels": {str(k):len(v) for k,v in sorted(levels.items())},
               "verifier":"native" if exe=="native" else "external",
@@ -221,9 +239,8 @@ def validate(paths, exe, expected=None, source_dir=None, finest=None, coarsest=N
             raise ValueError("Incomplete expected source metadata")
         if finest is None or coarsest is None or source_dir is None:
             raise ValueError("Expected metadata requires source directory and resolution range")
-        required = set(levels_for(finest, coarsest))
-        if set(levels) != required:
-            raise ValueError(f"Resolution levels: missing={sorted(required-set(levels))}, unexpected={sorted(set(levels)-required)}")
+        result["resolution_validation"] = check_resolution_levels(
+            levels, finest, coarsest, resolution_policy)
         result["coverage_tiles"] = {str(k):coverage(v,k,expected["requested_bbox"],expected) for k,v in levels.items()}
         result["image_comparison"], result["image_comparison_by_level"] = compare_all_levels(levels,finest,expected,source_dir)
         result["scope"] = "raster_structure_coverage_sampled_opaque_rgb"
@@ -240,13 +257,16 @@ def main(argv=None):
     p.add_argument("--source-dir",type=Path)
     p.add_argument("--finest",type=int)
     p.add_argument("--coarsest",type=int)
+    p.add_argument("--resolution-policy", choices=("strict", "imc-max-bound"), default="strict",
+                   help="IMC only: permit omitted coarsest suffix; verify all generated levels")
     p.add_argument("--report",type=Path)
     a = p.parse_args(argv)
     report = {"status":"ERROR","device_compatibility":"NOT_TESTED"}
     try:
         exe = (verifier_path(a.decoder_exe) if a.decoder_exe else "native")
         expected = json.loads(a.expected.read_text(encoding="utf-8")) if a.expected else None
-        report.update(validate(files_for(a.input),exe,expected,a.source_dir,a.finest,a.coarsest))
+        report.update(validate(files_for(a.input),exe,expected,a.source_dir,a.finest,a.coarsest,
+                               resolution_policy=a.resolution_policy))
         report["status"] = "PASS"
         code = 0
     except Unsupported as exc:

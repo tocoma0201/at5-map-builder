@@ -1,4 +1,5 @@
 import io
+import json
 from contextlib import closing
 import os
 import sqlite3
@@ -114,6 +115,7 @@ class SeaBathyTests(unittest.TestCase):
             validation = next(c.args[0] for c in run.call_args_list if Path(c.args[0][1]).name == "at5_validator.py")
             self.assertIn("--native", validation)
             self.assertNotIn("--decoder-exe", validation)
+            self.assertEqual(validation[validation.index("--resolution-policy")+1], "strict")
         self.assertTrue(list(self.raster.glob("seabathy-*/at5/TestSB_SOURCE_NOTICES.txt")))
 
     def test_native_build_without_external_converter(self):
@@ -133,6 +135,11 @@ class SeaBathyTests(unittest.TestCase):
              patch("build_at5_map.find_raster_template",side_effect=AssertionError("IMC used")):
             main(args)
         self.assertEqual(len(list(dest.glob("*.at5"))), 4)
+        reports=list(self.raster.glob("native-stage-*/at5-validation.json"))
+        self.assertEqual(len(reports),1)
+        policy=json.loads(reports[0].read_text(encoding="utf-8"))["resolution_validation"]
+        self.assertEqual(policy["policy"], "strict")
+        self.assertTrue(policy["full_requested_range"])
         self.assertTrue(list(self.raster.glob("native-stage-*/at5-viewer/index.html")))
         self.assertTrue((dest/"TestNative_SOURCE_NOTICES.txt").is_file())
         # 検証失敗時にはコピー先に一切の地図を公開しない。

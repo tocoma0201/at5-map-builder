@@ -171,18 +171,23 @@ def make_keyhole_pgws(imc_exe, template_sap, source_folder, output_dir, run_tag,
 
 
 # 画像取得からIMC変換、AT5検証、指定先へのコピーまでを制御する。
-def validate_at5_output(work_dir, metadata_path, source_folder, finest, coarsest, decoder_exe, *, view=False):
+def validate_at5_output(work_dir, metadata_path, source_folder, finest, coarsest, decoder_exe, *, view=False, resolution_policy="strict"):
     """AT5の出力先へのコピーは、検証が正常終了してから行う。"""
     root = Path(__file__).resolve().parent
     report = work_dir.parent / (work_dir.name + "-validation.json")
     command = [sys.executable, str(root / "at5_validator.py"),
                "--input", str(work_dir), "--expected", str(metadata_path),
                "--source-dir", str(source_folder), "--finest", str(int(finest)),
-               "--coarsest", str(int(coarsest)), "--report", str(report)]
+               "--coarsest", str(int(coarsest)), "--report", str(report),
+               "--resolution-policy", resolution_policy]
     decoder_args = (["--native"] if decoder_exe == "native" else
                     ["--decoder-exe", str(decoder_exe)] if decoder_exe else [])
     run(command + decoder_args, cwd=root)
     print(f"AT5 validation report: {report}", flush=True)
+    if resolution_policy == "imc-max-bound":
+        omitted = json.loads(report.read_text(encoding="utf-8"))["resolution_validation"]["omitted_coarse"]
+        if omitted:
+            print(f"注意: IMCの未生成の粗い解像度 (m/px): {omitted}。生成済み全層を検証しました。", flush=True)
     if view:
         viewer_dir = work_dir.parent / (work_dir.name + "-viewer")
         command = [sys.executable, str(root / "at5_map_viewer.py"),
@@ -418,8 +423,10 @@ def main(argv=None):
 
     inspector = root / "inspect_imc_output.py"
     run([sys.executable, str(inspector), "--work-dir", str(work_dir)], cwd=root)
+    # 従来のIMCは粗い解像度を省略する場合がある。生成済み全層の検証は必須。
     validate_at5_output(work_dir, output_dir / "source-metadata.json", source_folder,
-                        args.min_resolution, args.max_resolution, decoder_exe, view=args.view_at5)
+                        args.min_resolution, args.max_resolution, decoder_exe, view=args.view_at5,
+                        resolution_policy="imc-max-bound")
     print(f"Build成功: {work_dir / 'BoundAT5s'}")
     if args.copy_to:
         if not destination.is_dir():
