@@ -52,6 +52,45 @@ The area, output folder, selected conversion engine and other settings are saved
 
 The output zoom is ZL15–17, except USGS aerial imagery which is limited to ZL16. Coverage depends on the source. GSI lake contours cover only surveyed lakes; tiles outside that coverage are transparent. Give each map set a different name so the fish finder can distinguish them.
 
+## Create maps from local aerial imagery
+
+You can create AT5 maps from your own aerial photography instead of using online maps. The images appear at their recorded geographic locations, in any country or region. No additional setup is required when using the Windows installer.
+
+### 1. Prepare your aerial imagery
+
+Use **GeoTIFF (.tif / .tiff) files with an embedded coordinate reference system and geographic positioning information**. Supported images are 8-bit RGB (color) or RGBA (color with transparency).
+
+Store the images in a folder of your choice. Multiple images and subfolders are supported.
+
+Example:
+
+```text
+C:\Maps\Aerial2015\
+├── 01.tif
+├── 02.tif
+└── AreaB\
+    ├── 03.tif
+    └── 04.tiff
+```
+
+Select `C:\Maps\Aerial2015` in this example. Keep overlapping images from different acquisition years in separate folders.
+
+- Ordinary TIFF or JPEG images without embedded georeferencing are not supported. An external world file (.tfw, for example) alone is insufficient.
+- MrSID (.sid) is not supported. Do not mix MrSID files and GeoTIFFs in the selected folder or its subfolders. Convert MrSID imagery to georeferenced GeoTIFF using separate compatible software before importing.
+
+### 2. Create an AT5 map
+
+1. Choose **Local imagery (any region)** under **Country / region**.
+2. Choose **Local aerial imagery / GeoTIFF** as the background map.
+3. Browse to the folder containing the aerial imagery.
+4. Select **Load and preview**. Use the button to fit all imagery if you need an overview of the full extent.
+5. Select the area to convert on the map. Optionally enter the imagery provider and acquisition year in the attribution field.
+6. Set the output zoom, chart name and destination, then build the map as usual.
+
+Make sure you have permission to use, convert and distribute the imagery.
+
+For importing an imagery folder on Android, see the [Android user guide](./MOBILE_APP.en.md#local-aerial-imagery-geotiff). For detailed input limitations and additional setup when using the source installation, see the [local imagery guide](./LOCAL_IMAGERY.en.md).
+
 ## Copy to and display on the fish finder
 
 The following output instructions apply to Windows. On Android, use [AT5 ZIP export](MOBILE_APP.en.md#save-and-view-files).
@@ -70,7 +109,7 @@ For source-specific details and examples, see [Japan](#japanese-map-support), [U
 - Enter the south, west, north and east coordinates directly.
 - Select a country or region by its full name to switch to its first map source. The map source menu retains all options in the original order and can still be used directly. Startup continues to restore the saved map or the usual default.
 - Choose GSI standard maps or aerial imagery, USGS topographic maps or aerial imagery, Canadian CBMT standard maps or EOX satellite imagery, Australian GA topographic maps or EOX satellite imagery, Argentine IGN standard maps or EOX satellite imagery, or Uruguayan IDE standard maps or aerial imagery.
-- Import locally stored georeferenced GeoTIFFs, preview, select an area and build AT5 with the included GeoTIFF support. See [Local aerial imagery](LOCAL_IMAGERY.en.md).
+- Import locally stored georeferenced GeoTIFFs, preview, select an area and build AT5 with the included GeoTIFF support. See [Create maps from local aerial imagery](#create-maps-from-local-aerial-imagery).
 - Overlay GSI lake contours in Japan or surveyed Manitoba lake contours in Canada.
 - Select an output zoom level from ZL15–17 (USGS aerial imagery: ZL15–16).
 - See the area, tile count and estimated AT5 size.

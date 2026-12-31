@@ -18,8 +18,12 @@ Main changes since v0.6.0.
 - Added the Country / region selector, making it easier to choose a background map by country.
 - Added Native Python (the default) and SeaBathy to the Conversion engine menu. You can now create AT5 maps without installing IMC. IMC is still available.
 - A chart name (the name used to select the map on your fish finder) is now required when using Native Python or SeaBathy.
-- You can now create AT5 maps from aerial photography stored on your PC (georeferenced GeoTIFF files). Select Local imagery (any region) and choose an imagery folder to preview the imagery and select the area to convert. A button to show the full imagery extent has also been added. [Local imagery guide](./LOCAL_IMAGERY.en.md)
 - After creating an AT5 map, the application now automatically checks the file structure, resolutions, selected area and image content against samples from the original image. If the checks fail, the map is not copied to the destination folder or SD card.
+
+### Map creation from local aerial imagery
+
+- You can now create AT5 maps from your own aerial photography. Choose a folder containing georeferenced GeoTIFF files, preview the imagery and select the area to convert.
+- Import multiple GeoTIFF (.tif / .tiff) images at once. MrSID (.sid) is not supported. See [Create maps from local aerial imagery in the README](./README.en.md#create-maps-from-local-aerial-imagery) for supported formats and folder preparation.
 
 ### AT5 Map Viewer
 
@@ -35,7 +39,6 @@ Main changes since v0.6.0.
 ### Notes
 
 - The Android app supports the Native Python engine only. Testing on physical Android devices is not complete. An iOS app is not available.
-- Local MrSID (.sid) imagery is not supported.
 - IMC and SeaBathy must be installed and configured separately if you choose to use them on Windows.
 - The Viewer and automatic checks do not guarantee compatibility with your fish finder or navigational safety.
 
