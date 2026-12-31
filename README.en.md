@@ -10,7 +10,13 @@ This Windows tool downloads map tiles and uses the native Python engine (default
 
 > If you have verified another model, please share the model name, software version and display results in the [Facebook user community](https://www.facebook.com/groups/4632475730403699/) or [GitHub Discussions](https://github.com/tocoma0201/at5-map-builder/discussions).
 
-> **Operating system:** Windows 10/11 only. The browser-based launcher and PowerShell workflow target Windows. The responsive phone layout is available, but native Android/iOS apps are not implemented. See [Phone layout and testing](MOBILE_LAYOUT.md).
+> **Operating systems:** Windows 10/11 (desktop), Android 7.0+ 64-bit (test APK). iOS is not implemented.
+>
+> - [Windows installer instructions](WINDOWS_PACKAGE.en.md) (bundled Python and GeoTIFF dependencies, evaluation package)
+> - [Android app installation and user guide](MOBILE_APP.en.md) (on-device conversion, evaluation APK)
+> - [Responsive desktop-browser phone layout and testing](MOBILE_LAYOUT.md)
+>
+> The instructions below describe the original Windows source-based installation. Test installer/APK builds are produced by the test-branch Actions workflow; release follows device verification.
 
 ## Getting started
 

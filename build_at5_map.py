@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """選択範囲の地理院タイルをAT5へ変換し、指定先に出力する。"""
 import argparse
+from contextvars import ContextVar
 import json
 import re
 import subprocess
@@ -27,10 +28,14 @@ def next_run_number(output_dir, resolution_label):
         number += 1
 
 
+# Androidの同一プロセス実行だけを切り替える。PCとCLIの既定値は変更しない。
+script_runner = ContextVar('at5_script_runner', default=None)
+
 # 外部コマンドを表示して実行し、失敗時は処理を中断する。
 def run(command, *, cwd=None):
     print("+", subprocess.list2cmdline([str(part) for part in command]), flush=True)
-    result = subprocess.run(command, cwd=cwd)
+    runner = script_runner.get()
+    result = runner(command, cwd=cwd) if runner else subprocess.run(command, cwd=cwd)
     if result.returncode:
         raise RuntimeError(f"コマンド失敗 (exit={result.returncode})")
     return result

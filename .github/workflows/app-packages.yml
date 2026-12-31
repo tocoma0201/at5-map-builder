@@ -1,0 +1,96 @@
+name: Windows installer and Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [test/imc-sb-device-maps]
+    paths:
+      - 'packaging/**'
+      - '.github/workflows/app-packages.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          architecture: 'x64'
+      - name: Stage standalone Windows runtime
+        run: python packaging/windows/stage.py
+      - name: Build installer
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (!(Test-Path $iscc)) {
+            choco install innosetup --yes --no-progress
+            if ($LASTEXITCODE -ne 0) { throw "Inno Setup installation failed" }
+          }
+          $version = (Get-Content VERSION -Raw).Trim()
+          Push-Location packaging/windows
+          try {
+            & $iscc "/DAppVersion=$version" installer.iss
+            if ($LASTEXITCODE -ne 0) { throw "Installer compilation failed" }
+          } finally { Pop-Location }
+      - name: Test installation and removal in an isolated path
+        shell: pwsh
+        run: |
+          $setup = Get-ChildItem packaging/windows/dist/*Setup.exe | Select-Object -First 1
+          $target = Join-Path $env:RUNNER_TEMP 'AT5 installed test'
+          $p = Start-Process $setup.FullName -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /DIR=`"$target`"" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "Install failed: $($p.ExitCode)" }
+          & "$target\python\python.exe" -I -c "import PIL, rasterio, tkinter; print(PIL.__version__)"
+          if ($LASTEXITCODE -ne 0) { throw "Installed Python failed" }
+          Push-Location "$target\app"
+          try {
+            & "$target\python\python.exe" -E -s -c "import at5_map_builder_ui; print(at5_map_builder_ui.TOOL_VERSION)"
+            if ($LASTEXITCODE -ne 0) { throw "Installed app failed" }
+          } finally { Pop-Location }
+          $p = Start-Process "$target\unins000.exe" -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "Uninstall failed" }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Windows-x64-Installer-${{ github.run_id }}
+          path: packaging/windows/dist/*Setup.exe
+          if-no-files-found: error
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Download Leaflet distribution
+        run: |
+          mkdir -p "$RUNNER_TEMP/leaflet"
+          npm pack leaflet@1.9.4 --pack-destination "$RUNNER_TEMP"
+          tar -xzf "$RUNNER_TEMP/leaflet-1.9.4.tgz" -C "$RUNNER_TEMP/leaflet"
+          cp "$RUNNER_TEMP/leaflet/package/LICENSE" "$RUNNER_TEMP/leaflet/package/dist/LICENSE"
+          python packaging/android/prepare.py "$RUNNER_TEMP/leaflet/package/dist"
+      - name: Test Android Python adapter
+        run: |
+          python -m pip install Pillow==11.0.0 numpy==1.26.2 certifi
+          python -m unittest -v test_android_package
+      - name: Build test APK
+        env:
+          AT5_BUILD_PYTHON: python
+        working-directory: packaging/android
+        run: gradle --no-daemon :app:assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Android-Test-APK-${{ github.run_id }}
+          path: packaging/android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error

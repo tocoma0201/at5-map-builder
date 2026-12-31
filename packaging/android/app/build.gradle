@@ -1,0 +1,35 @@
+plugins {
+    id 'com.android.application'
+    id 'com.chaquo.python'
+}
+
+android {
+    namespace 'org.at5mapbuilder.mobile'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'org.at5mapbuilder.mobile'
+        minSdk 24
+        targetSdk 35
+        versionName file('../../../VERSION').text.trim()
+        def parts = versionName.split('\\.')*.toInteger()
+        versionCode parts[0]*1000000 + parts[1]*1000 + parts[2]
+        ndk { abiFilters 'arm64-v8a', 'x86_64' }
+    }
+    buildTypes {
+        debug { applicationIdSuffix '.test'; versionNameSuffix '-test' }
+        release { minifyEnabled false }
+    }
+    sourceSets { main { java.srcDirs = ['src/main/java'] } }
+}
+chaquopy {
+    defaultConfig {
+        version = '3.12'
+        buildPython(System.getenv("AT5_BUILD_PYTHON") ?: "python3.12")
+        pip {
+            install "Pillow==11.0.0"
+            install "numpy==1.26.2"
+            install "certifi"
+        }
+        extractPackages "at5_bundle"
+    }
+}

@@ -1,0 +1,316 @@
+"""Android組込み専用ランタイム。WindowsのHTTPサーバー・変換起動は変更しない。"""
+from collections import deque
+from contextlib import redirect_stdout, redirect_stderr
+import importlib
+import io
+import json
+import math
+import mimetypes
+import os
+from pathlib import Path
+import re
+import secrets
+import shutil
+import sys
+import threading
+import traceback
+from http.server import ThreadingHTTPServer
+from types import SimpleNamespace
+from urllib.parse import urlsplit, parse_qs
+import zipfile
+
+# Chaquopyの展開済みアプリパッケージを通常のPythonモジュールとして読む。
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import at5_map_builder_ui as ui
+import build_at5_map as builder
+import at5_native
+from mobile_bc1 import encode_bc1
+from at5_output import chart_snapshot, validate_chart_name
+from at5_decoder import files_for, open_chart
+from at5_map_viewer import export_viewer
+
+server = None
+app = None
+base = None
+token = secrets.token_urlsafe(32)
+# PCには影響しない。Android内だけPillowの代わりにBC1を圧縮。
+# アプリ起動時に確実に検証し、変換不能な場合は画面で知らせる。
+
+
+class Log(io.TextIOBase):
+    def __init__(self, state):
+        self.state = state
+        self.lines = deque(maxlen=500)
+        self.partial = ""
+        self.lock = threading.Lock()
+
+    def write(self, text):
+        with self.lock:
+            lines = (self.partial + text).split("\n")
+            self.partial = lines.pop()[-16384:]
+            self.lines.extend(line[-16384:]+"\n" for line in lines)
+            with self.state.lock:
+                self.state.log = ("".join(self.lines)+self.partial)[-200000:]
+        return len(text)
+
+    def flush(self):
+        pass
+
+
+class MobileState(ui.AppState):
+    def __init__(self, folder):
+        super().__init__()
+        self.folder = Path(folder).resolve()
+        self.charts = self.folder / "charts"
+        self.work = self.folder / "work"
+        self.viewers = self.folder / "viewers"
+        for d in (self.charts, self.work, self.viewers):
+            d.mkdir(parents=True, exist_ok=True)
+        self.viewer_url = ""
+        self.viewer_pending = False
+        self.io_lock = threading.RLock()
+
+    def read_saved(self):
+        data = super().read_saved()
+        data.update(copyTo=str(self.charts),backend="native",imcValid=False,seabathyValid=False)
+        if data["baseMap"] == "local_imagery":
+            data["baseMap"] = "standard"
+        return data
+
+    def save(self, data):
+        return super().save({**data,"copyTo":str(self.charts),"backend":"native",
+                             "imcExe":"","seabathyExe":"","templateSap":""})
+
+    def build_data(self, data):
+        if data.get("backend","native") != "native" or data.get("baseMap") == "local_imagery":
+            raise ValueError("Android supports online maps and the native engine only.")
+        if data.get("copyTo") != str(self.charts):
+            raise ValueError("Android output must be the app chart folder.")
+        return data
+
+    def start_build(self, data):
+        with self.io_lock:
+            self.build_data(data)
+            bbox = ui.validate_bbox(data.get("bbox"))
+            zoom = int(data.get("zoom",15))
+            if zoom not in (15,16,17):
+                raise ValueError("Invalid zoom")
+            from map_raster_source import world_pixel
+            x,y = world_pixel(bbox[1],bbox[2],zoom)
+            xx,yy = world_pixel(bbox[3],bbox[0],zoom)
+            if (xx-x)*(yy-y)>16_000_000 or max(xx-x,yy-y)>8192:
+                raise ValueError("Android: select a smaller area or lower zoom (max 16 million source pixels / 8192 px per side).")
+            if not self.running:
+                self.viewer_pending = False
+                self.viewer_url = ""
+            return super().start_build(data)
+
+    def make_viewer(self, paths):
+        levels = open_chart(paths, "native")
+        key = secrets.token_hex(16)
+        folder = self.viewers / key
+        export_viewer(levels, folder)
+        return "/viewer/"+key+"/index.html"
+
+    def run_script(self, command, **kw):
+        name = Path(command[1]).name
+        args = command[2:]
+        if name == "build_map_raster.py":
+            import build_map_raster
+            code = build_map_raster.main(args)
+        elif name == "at5_validator.py":
+            import at5_validator
+            code = at5_validator.main(args)
+        elif name == "at5_map_viewer.py":
+            source = Path(args[args.index("--input")+1])
+            self.viewer_url = self.make_viewer(files_for(source))
+            self.viewer_pending = True
+            code = 0
+        else:
+            raise RuntimeError("Android: unsupported script "+name)
+        return SimpleNamespace(returncode=code or 0)
+
+    def execute_background(self, command):
+        log = Log(self)
+        ctx = builder.script_runner.set(self.run_script)
+        try:
+            with redirect_stdout(log), redirect_stderr(log):
+                try:
+                    builder.main(command[3:])
+                    return 0
+                except SystemExit as exc:
+                    return int(exc.code or 0)
+                except Exception:
+                    traceback.print_exc()
+                    return 1
+        finally:
+            builder.script_runner.reset(ctx)
+
+    def chart_names(self):
+        return sorted({m[1] for p in self.charts.iterdir()
+                       if (m:=re.fullmatch(r"([A-Za-z0-9-]+)_3DTexture_\d+(?:_\d+)?\.at5",p.name,re.I))})
+
+
+def render_mobile():
+    # 認証付きローカルページにだけアプリ専用操作を追加する。
+    html = ui.render_html().replace(
+        '@media (max-width:600px), (max-width:1100px) and (max-height:600px) and (orientation:landscape){',
+        '@media all{',1)
+    html = html.replace("Boolean(phoneMedia?.matches)", "true")
+    # AndroidにGeoTIFF/rasterioは未搭載。提供元一覧からも削除する。
+    html = html.replace('<option value="LOCAL">ローカル画像（全地域）</option>', '')
+    html = html.replace('<option value="local_imagery">ローカル航空写真 / GeoTIFF</option>', '')
+    html = html.replace('https://unpkg.com/leaflet@1.9.4/dist/leaflet.css','/assets/leaflet.css')
+    html = html.replace('https://unpkg.com/leaflet@1.9.4/dist/leaflet.js','/assets/leaflet.js')
+    html = html.replace('<style>','<style>\n#browseOutput,#imcPanel,#seabathyPanel{display:none!important} #copyTo{font-size:12px} #backend option:not([value="native"]){display:none}',1)
+    html = html.replace('<input id="copyTo"','<input readonly id="copyTo"',1)
+    html = html.replace('<div class="actions"><button id="openAt5Viewer"', '<div class="actions"><button type="button" id="androidExport">Export ZIP</button></div>\n<div class="actions"><button id="openAt5Viewer"',1)
+    # provider configを直接限定して、言語変更時にもローカル画像が復活しないようにする。
+    # 同一HTMLの全機能は残し、アプリの実行条件だけを限定する。
+    script = """
+delete providerMaps.local_imagery; delete providers.regions.LOCAL;
+Object.assign(messages.ja,{phoneBuildNote:'端末内で変換し、ログ画面へ結果を表示します。変換中はアプリを開いていてください。',outputLabel:'アプリ内の保存先（固定）',outputTip:'作成後にZIPを書き出せます。',openAt5Viewer:'既存AT5を開く（端末のファイル）',seaHelp:'地図名は英字を含む24文字以内。同名地図の置換には確認が必要です。',seaBuildNotes:'作成後にAT5をZIPで書き出せます。'});
+Object.assign(messages.en,{phoneBuildNote:'Builds on this device. Keep the app open during conversion.',outputLabel:'App chart storage (fixed)',outputTip:'Export a ZIP after building.',openAt5Viewer:'Open AT5 from device'});
+document.getElementById('backend').querySelectorAll('option:not([value="native"])').forEach(x=>x.remove());
+document.getElementById('openAt5Viewer').onclick=()=>{location.href='at5app://import'};
+document.getElementById('androidExport').onclick=()=>{location.href='at5app://export'};
+function updateAndroidText(){document.getElementById('androidExport').textContent=language==='ja'?'AT5をZIPで保存':'Export AT5 ZIP';}
+document.getElementById('language').addEventListener('change',updateAndroidText);updateAndroidText();
+async function checkAndroidViewer(){try{const j=await(await fetch('/app-viewer')).json();if(j.url)location.href=j.url;}catch(e){}}
+setInterval(()=>{updateAndroidText();checkAndroidViewer()},1500);
+"""
+    # applyLanguage()は非同期設定読込後に実行されるため、この時点で翻訳を差し替える。
+    return html.replace("</script>\n</body>",script+"\n</script>\n</body>")
+
+
+class Handler(ui.Handler):
+    def authorized(self):
+        host = "127.0.0.1:"+str(self.server.server_port)
+        return (self.headers.get("Host") == host and
+                any(x.strip()=="at5session="+token for x in self.headers.get("Cookie","").split(";")))
+
+    def send_body(self, data, kind):
+        self.send_response(200)
+        self.send_header("Content-Type",kind)
+        self.send_header("Content-Length",str(len(data)))
+        self.send_header("Cache-Control","no-store")
+        self.send_header("X-Content-Type-Options","nosniff")
+        self.end_headers()
+        self.wfile.write(data)
+
+    def do_GET(self):
+        u = urlsplit(self.path)
+        if u.path == "/start" and parse_qs(u.query).get("key")==[token]:
+            self.send_response(303)
+            self.send_header("Set-Cookie",f"at5session={token}; Path=/; HttpOnly; SameSite=Strict")
+            self.send_header("Location","/")
+            self.end_headers()
+            return
+        if not self.authorized():
+            self.send_error(403); return
+        if u.path == "/":
+            self.send_body(render_mobile().encode(),"text/html; charset=utf-8")
+        elif u.path == "/app-viewer":
+            with app.lock:
+                target = app.viewer_url if app.viewer_pending and not app.running and app.result=="buildDone" else ""
+                if target: app.viewer_pending=False
+            self.send_json(200,{"url":target})
+        elif u.path.startswith("/viewer/"):
+            match = re.fullmatch(r"/viewer/([0-9a-f]{32})/([A-Za-z0-9_./-]+)",u.path)
+            if not match:
+                self.send_error(404); return
+            root = app.viewers / match[1]
+            p = (root / match[2]).resolve()
+            if not p.is_relative_to(root.resolve()) or not p.is_file():
+                self.send_error(404); return
+            self.send_body(p.read_bytes(),mimetypes.guess_type(p)[0] or "application/octet-stream")
+        elif u.path.startswith("/assets/"):
+            p = (Path(__file__).parent / "leaflet" / u.path.removeprefix("/assets/")).resolve()
+            root = (Path(__file__).parent / "leaflet").resolve()
+            if not p.is_relative_to(root) or not p.is_file():
+                self.send_error(404); return
+            self.send_body(p.read_bytes(),mimetypes.guess_type(p)[0] or "application/octet-stream")
+        elif u.path in ("/state","/log","/version-check") or ui.preview_source_for_path(u.path):
+            super().do_GET()
+        else:
+            self.send_error(404)
+
+    def do_POST(self):
+        origin = "http://127.0.0.1:"+str(self.server.server_port)
+        if not self.authorized() or self.headers.get("Origin") != origin:
+            self.send_error(403); return
+        path = urlsplit(self.path).path
+        if path not in ("/state","/build","/chart-conflicts"):
+            self.send_error(403); return
+        try:
+            n = int(self.headers.get("Content-Length","0"))
+            if not 0<n<65536: raise ValueError("Invalid request length")
+            data = json.loads(self.rfile.read(n))
+            if path=="/state":
+                self.send_json(200,app.save(data))
+            elif path=="/chart-conflicts":
+                self.send_json(200,ui.output_chart_check(app.build_data(data)))
+            else:
+                app.start_build(data)
+                self.send_json(202,{"started":True})
+        except Exception as exc:
+            self.send_json(400,{"error":str(exc)})
+
+
+def start(folder):
+    global server, app, base
+    if server:
+        return base+"/start?key="+token
+    directory = Path(folder).resolve()
+    ui.STATE_DIR = directory / "settings"
+    ui.STATE_FILE = ui.STATE_DIR / "range-ui-state.json"
+    ui.DEFAULT_COPY_TO = str(directory / "charts")
+    os.environ["AT5_APP_WORK_DIR"] = str(directory / "work")
+    # AndroidのPython標準SSL証明書を端末依存にしない。
+    import certifi
+    os.environ["SSL_CERT_FILE"] = certifi.where()
+    at5_native.encode_bc1 = encode_bc1
+    from PIL import Image
+    if len(encode_bc1(Image.new("RGB",(256,256))))!=32768:
+        raise RuntimeError("Android BC1 encoder check failed")
+    app = MobileState(directory)
+    ui.state = app
+    server = ThreadingHTTPServer(("127.0.0.1",0),Handler)
+    base = "http://127.0.0.1:"+str(server.server_port)
+    threading.Thread(target=server.serve_forever,daemon=True).start()
+    return base+"/start?key="+token
+
+
+def list_charts():
+    return json.dumps(app.chart_names())
+
+
+def prepare_export(name):
+    validate_chart_name(name)
+    with app.io_lock:
+        if app.running:
+            raise RuntimeError("Build in progress")
+        files = chart_snapshot(app.charts,name)
+        if not any(p.lower().endswith(".at5") for p in files):
+            raise ValueError("Chart not found")
+        folder = app.folder / "export"
+        folder.mkdir(exist_ok=True)
+        target = folder / (name+"-"+secrets.token_hex(8)+".zip")
+        try:
+            with zipfile.ZipFile(target,"w",zipfile.ZIP_STORED,allowZip64=True) as archive:
+                for filename in sorted(files):
+                    archive.write(app.charts/filename,"ShadedRelief/"+filename)
+        except Exception:
+            target.unlink(missing_ok=True)
+            raise
+        return str(target)
+
+
+def import_viewer(paths_json):
+    paths = [Path(p) for p in json.loads(paths_json)]
+    with app.io_lock:
+        if app.running:
+            raise RuntimeError("Build in progress")
+        if not paths or any(not p.is_file() or p.suffix.lower()!=".at5" for p in paths):
+            raise ValueError("Select AT5 files of a single chart")
+        return base+app.make_viewer(ui.chart_selection(paths))

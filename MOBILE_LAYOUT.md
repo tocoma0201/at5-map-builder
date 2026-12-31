@@ -2,7 +2,7 @@
 
 ## 日本語
 
-現時点ではWindows上で動く既存ツールのブラウザーUIをスマホ向けに調整した段階です。Android/iOSネイティブアプリ、端末内変換、端末側ファイル選択・保存、配布パッケージは未実装です。既存のローカルサーバーを外部ネットワークに公開する必要はありません。
+このページはWindows上で動く既存ブラウザーUIのスマホ表示について説明します。端末内で動くAndroidテストAPKは別途[スマホ版説明書](MOBILE_APP.md)を参照してください。iOS版は未実装です。既存のローカルサーバーを外部ネットワークに公開する必要はありません。
 
 - 幅600 CSS px以下、または横向きで幅1100 CSS px以下・高さ600 CSS px以下の画面でスマホレイアウトを採用します。通常のPCとiPadサイズは従来の左右分割表示・PowerShell実行のままです。
 - Builder：画面下の「地図」「メニュー」「ログ」で切り替えます。地図表示を優先し、メニューは縦スクロールします。範囲選択OFFでは指で地図移動・ピンチ拡大縮小、ONでは指1本で矩形選択ができます。座標欄の「地図に反映」でも指定できます。
@@ -22,7 +22,7 @@
 
 ## English
 
-This is responsive browser UI support for the existing Windows tool, not yet a native Android/iOS application. The conversion process and host file dialogs still run on the Windows host. Do not expose the local server to a public network.
+This page describes the responsive Windows browser UI; its conversion and dialogs run on the Windows host. For the separate on-device Android test APK, see the [Android user guide](MOBILE_APP.en.md). iOS is not implemented. Do not expose the local server to a public network.
 
 - Phone layout applies at widths up to 600 CSS px, or in landscape up to 1100 CSS px wide and 600 CSS px high. Normal desktop and iPad-size browser layouts retain the existing UI and PowerShell execution.
 - Use the bottom Map, Menu and Log tabs. Pan and pinch with selection off; drag with one finger to select a rectangle with selection on. Apply typed coordinates with the dedicated button. Tap the question-mark buttons to open readable help dialogs.

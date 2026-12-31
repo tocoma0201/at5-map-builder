@@ -10,7 +10,13 @@ English documentation: [README.en.md](./README.en.md)
 >
 > 他機種で表示を確認できた方は、機種名・ソフトウェアバージョン・表示結果を[Facebookユーザーコミュニティ](https://www.facebook.com/groups/4632475730403699/)または[GitHub Discussions](https://github.com/tocoma0201/at5-map-builder/discussions)でお知らせください。
 
-> **対応環境：Windows 10/11のみ。** GUIおよびPowerShell起動はWindows向けです。スマホサイズのブラウザー表示にも対応しましたが、Android/iOSアプリ化は未実装です。[スマホ表示対応と確認手順](MOBILE_LAYOUT.md)
+> **対応環境：Windows 10/11（PC版）、Android 7.0以降の64ビット端末（テストAPK）。** iOS版は未実装です。
+>
+> - [Windowsインストーラー版の導入手順](WINDOWS_PACKAGE.md)（Python・GeoTIFF用ライブラリ同梱、評価用）
+> - [スマホ版（Android）の導入・操作説明書](MOBILE_APP.md)（端末内変換、評価用）
+> - [PCブラウザーのスマホ表示対応と確認手順](MOBILE_LAYOUT.md)
+>
+> 以下は従来のWindowsソース版の手順です。インストーラー・APKはテストブランチのActionsで生成します。正式配布は端末での検証後です。
 
 ## 初めて使う方へ
 

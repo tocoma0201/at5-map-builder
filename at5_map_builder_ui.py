@@ -1262,21 +1262,7 @@ class AppState:
             if overwrite:
                 command.append("--overwrite")
             try:
-                proc = subprocess.Popen(
-                    command, cwd=ROOT, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
-                    stderr=subprocess.STDOUT, text=True, encoding="utf-8",
-                    errors="replace", bufsize=1,
-                    env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1", "PYTHONUNBUFFERED": "1"},
-                    creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0) if os.name == "nt" else 0,
-                )
-                chunks = deque(maxlen=500)
-                assert proc.stdout is not None
-                with proc.stdout:
-                    for line in proc.stdout:
-                        chunks.append(line[-16384:])
-                        with self.lock:
-                            self.log = "".join(chunks)[-200000:]
-                code = proc.wait()
+                code = self.execute_background(command)
                 with self.lock:
                     self.result = "buildDone" if code == 0 else "buildFailed"
             except Exception as exc:
@@ -1288,6 +1274,24 @@ class AppState:
                     self.running = False
 
         threading.Thread(target=worker, daemon=True).start()
+
+    # パッケージ版は実行方法だけを差し替えられる。PCでは従来の子プロセスを使用。
+    def execute_background(self, command):
+        proc = subprocess.Popen(
+            command, cwd=ROOT, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT, text=True, encoding="utf-8",
+            errors="replace", bufsize=1,
+            env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1", "PYTHONUNBUFFERED": "1"},
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0) if os.name == "nt" else 0,
+        )
+        chunks = deque(maxlen=500)
+        assert proc.stdout is not None
+        with proc.stdout:
+            for line in proc.stdout:
+                chunks.append(line[-16384:])
+                with self.lock:
+                    self.log = "".join(chunks)[-200000:]
+        return proc.wait()
 
     # 編集済みのPowerShellコマンドを別ウィンドウで実行する。
     def launch_powershell(self, data, completion_url):
@@ -1404,7 +1408,9 @@ def output_dir_for_bbox(bbox, base_map=DEFAULT_BASE_MAP, zoom=DEFAULT_ZOOM,
     tag = "-".join(("m" if value < 0 else "p") + f"{round(abs(value) * 1_000_000):09d}" for value in bbox)
     source = base_map + ("-lake" if lake_contours else "") + f"-z{zoom}"
     prefix = "map-test-ui" if test_mode else "map-ui"
-    return f"{prefix}-{source}-{tag}"
+    name = f"{prefix}-{source}-{tag}"
+    work = os.environ.get("AT5_APP_WORK_DIR")
+    return str(Path(work) / name) if work else name
 
 # 南・西・北・東の順と緯度経度の範囲を検証する。
 def validate_bbox(value):
