@@ -2,146 +2,122 @@
 
 [日本語の変更履歴](./CHANGELOG.md) | [README](./README.en.md)
 
-Notable changes to AT5 Map Builder are listed newest first.
-Dates are the commit dates of the corresponding Git tags in Japan Standard Time. Earlier entries were reconstructed from [Git tags](https://github.com/tocoma0201/at5-map-builder/tags) and commit history.
+The main features and improvements in each version of AT5 Map Builder are listed newest first.
 The latest public version is [v0.6.0](#v060--2026-12-21).
 
-## Unreleased
+## v0.7.0 (release preparation)
 
-Changes on the development branch; not yet included in a public release.
+Main changes since v0.6.0.
 
-### Added and improved
+### Installation
 
-- Updated engine labels and documentation after Elite Ti2 verification. Added a shared overwrite confirmation and failure-safe replacement for all engines, and persisted the automatic Viewer preference.
+- Added a Windows installer. You no longer need to install Python separately, and you can start the application from the Start menu after installation.
 
-- Added local GeoTIFF folder input, georeferencing, RGB/mask processing, preview, area selection, AT5 conversion and sampled valid-pixel checks. Rasterio is optional. Cade’s 2015 GeoTIFF was verified in Viewer with all three engines; MrSID is not supported.
+### Map creation
 
-- Added coarse-resolution image checks with explicit unsampled reasons, a shared-input three-engine comparison tool, and engine test criteria.
+- Added the Country / region selector, making it easier to choose a background map by country.
+- Added Native Python (the default) and SeaBathy to the Conversion engine menu. You can now create AT5 maps without installing IMC. IMC is still available.
+- A chart name (the name used to select the map on your fish finder) is now required when using Native Python or SeaBathy.
+- You can now create AT5 maps from aerial photography stored on your PC (georeferenced GeoTIFF files). Select Local imagery (any region) and choose an imagery folder to preview the imagery and select the area to convert. A button to show the full imagery extent has also been added. [Local imagery guide](./LOCAL_IMAGERY.en.md)
+- After creating an AT5 map, the application now automatically checks the file structure, resolutions, selected area and image content against samples from the original image. If the checks fail, the map is not copied to the destination folder or SD card.
 
-- AT5 Map Viewer switches actual AT5 resolutions via mouse wheel or +/- buttons, calculates scale from projected coordinates without accumulation, and stops at the available limits. Redraw and reload retain the view; Fit displays the selected raw tile extent.
-- Fixed native Viewer/Validator reading IMC raster output whose original embedded filename differs from the chart-prefixed copied filename.
-- Default to the native Python engine and validator; show IMC or SeaBathy settings only for the selected engine, with consistent dialogs. Open existing AT5 charts directly from the builder UI.
-- Added a country/region menu using full country names. Selecting a country switches to its first map source in the existing list, retaining direct map selection and startup restoration.
-- AT5 conversion using SeaBathy, retaining the existing IMC conversion path.
-- Standardized SeaBathy and native Python AT5 output filenames to the existing IMC chart-name-first convention; device-test output checks for naming collisions.
-- Device-test tools to generate comparable IMC and SeaBathy AT5 maps from the same source imagery.
-- AT5 Map Viewer: reads generated AT5 files and displays the decoded maps in a browser by resolution level.
-- AT5 Validator: automatically checks structure, required resolutions, area coverage and sampled source imagery after conversion and before copying; failed validation prevents copying.
-- Native Python AT5 engine for unrestricted Atlas v12 raster files, selectable from the GUI and CLI without an external conversion executable.
-- Pre-release build checks, screenshots and artifact storage; separate Linux fixture-based regression tests and Windows real-conversion tests.
-- Shared conversion and validation code and reorganized source comments.
+### AT5 Map Viewer
 
-### Limitations and pre-release checks
+- Added a map viewer for inspecting existing AT5 maps without a fish finder or SD card. Select Open existing AT5 (AT5 Map Viewer) to open and view the files.
+- Added the Open AT5 Map Viewer after successful build checkbox. When enabled, the Viewer opens automatically after a successful map build. The preference is remembered when you restart the application.
+- The Viewer supports panning, zooming with the mouse wheel or +/− buttons, selecting the resolution, fitting the map to the window and checking latitude and longitude.
 
-- Native Python is the default converter. USGS charts from all three engines were verified for rendering and zoom on Elite Ti2. Other devices remain untested.
-- Viewer/Validator checks supported raster structures and imagery; it does not guarantee device-specific rendering, Genesis Live overlays or navigational safety.
-- The licensing independence of the native engine requires review before official release.
-- See [AT5_NATIVE.md](./AT5_NATIVE.md) and [AT5_VALIDATION.md](./AT5_VALIDATION.md) for details.
+### Smartphone support
+
+- Added a layout for small smartphone screens. Switch between the Map, Menu and Log tabs, use touch gestures to pan, zoom and select a map area, and tap the ? buttons for help. Build progress and error messages appear in the Log tab. The Viewer also supports touch controls. The PC and iPad layouts remain unchanged.
+- Added an Android app (under evaluation). Create AT5 maps directly on your phone from online maps or local aerial imagery, inspect them in the Viewer and save the results as ZIP files, without using a PC. [Android user guide](./MOBILE_APP.en.md)
+
+### Notes
+
+- The Android app supports the Native Python engine only. Testing on physical Android devices is not complete. An iOS app is not available.
+- Local MrSID (.sid) imagery is not supported.
+- IMC and SeaBathy must be installed and configured separately if you choose to use them on Windows.
+- The Viewer and automatic checks do not guarantee compatibility with your fish finder or navigational safety.
 
 ## v0.6.0 - 2026-12-21
 
 [Git tag](https://github.com/tocoma0201/at5-map-builder/tree/v0.6.0)
 
-### Added
+- Added IGN Argenmap standard maps (experimental) and EOX satellite imagery for Argentina.
+- Added IDE standard maps (experimental) and IDE aerial imagery (2017–2018) for Uruguay.
+- Fixed the map view so it moves to the selected country's initial area when switching background maps.
+- Added fish finder display examples from Buenos Aires and Montevideo to the README.
 
-- Argentina: IGN Argenmap standard maps (experimental) and EOX satellite imagery.
-- Uruguay: IDE standard maps (experimental) and IDE aerial imagery (2017–2018).
-
-### Improved and fixed
-
-- Correctly apply the selected region's initial extent when switching countries.
-- Refined initial extents, zoom and tile-fetch limits, usage notices and attribution for the new providers.
-- Generated all four maps around Buenos Aires and Montevideo at ZL16 and verified display on an Elite 7 Ti2. Added device examples to the Japanese and English READMEs.
-
-### Limitations
-
-- Depth contours are not supported for the new regions. EOX satellite imagery has approximately 10 m resolution and is unsuitable for fine detail.
-- Check the applicable provider terms, including IGN's, before use. Coverage and accuracy across all regions are not guaranteed.
+**Notes:** Depth contours are not supported for the newly added countries. EOX satellite imagery has approximately 10 m resolution and is unsuitable for fine detail. Check each map provider's terms and coverage.
 
 ## v0.5.0 - 2026-12-20
 
 [Git tag](https://github.com/tocoma0201/at5-map-builder/tree/v0.5.0)
 
 - Added Geoscience Australia (GA) topographic maps and EOX satellite imagery for mainland Australia and the surrounding Tasmania area.
-- Added parent-zoom fallback for missing GA topographic tiles.
-- Improved Japanese and English IMC configuration errors and troubleshooting guidance.
-- Generated both map types around Sydney Harbour at ZL16 and verified display on an Elite Ti2.
-- Australian depth contours are not supported. EOX satellite imagery is not high-resolution aerial photography.
+- Where individual GA map images are unavailable, the application can fill in the missing areas using wider-area map images.
+- Improved IMC configuration error messages and troubleshooting guidance in Japanese and English.
+
+**Notes:** Australian depth contours are not supported. EOX satellite imagery is not high-resolution aerial photography.
 
 ## v0.4.0 - 2026-12-14
 
 [Git tag](https://github.com/tocoma0201/at5-map-builder/tree/v0.4.0)
 
-### Added
+- Added Canadian NRCan CBMT standard maps and EOX satellite imagery (2016).
+- Added the ability to overlay depth contours for surveyed lakes in Manitoba on background maps and include them in the output.
+- Added an update notification at the top of the screen on startup when a newer version is available.
+- Added a test mode with preset areas for trying out different map sources.
 
-- Canadian NRCan CBMT standard maps and EOX satellite imagery (2016).
-- Depth contour overlays for surveyed Manitoba lakes.
-- Asynchronous check for available public versions at startup.
-- Dedicated device-test mode, provider-specific presets and F8 toggle for screenshots.
-
-### Improved and verified
-
-- Separated map provider modules and introduced low-overhead regression tests using fixed data.
-- Isolated test output names and improved contour previews.
-- Verified standard maps and satellite imagery with contours around Gull Lake, as well as existing Japanese and US maps, on an Elite Ti2.
-- Contours are limited to surveyed lakes. EOX satellite imagery has approximately 10 m resolution; high-resolution aerial imagery is not supported.
+**Notes:** Lake depth contours are limited to surveyed lakes. EOX satellite imagery has approximately 10 m resolution; high-resolution aerial imagery is not supported.
 
 ## v0.3.1 - 2026-12-11
 
 [Git tag](https://github.com/tocoma0201/at5-map-builder/tree/v0.3.1)
 
-- Following a response from the USGS The National Map Help Desk, restored Florida Keys aerial imagery examples of the web preview and device display in the English README.
-- Experimental status, geographic restrictions and usage checks remain in place because exceptions exist, including commercial imagery in Alaska.
+- Restored the Florida Keys USGS aerial imagery preview and fish finder display examples in the English README.
+- USGS aerial imagery remains experimental, with geographic restrictions and usage terms that must be checked.
 
 ## v0.3.0 - 2026-12-10
 
 [Git tag](https://github.com/tocoma0201/at5-map-builder/tree/v0.3.0)
 
-### Added
+- Added support for USGS Topo maps and experimental support for USGS Imagery Only aerial photography in the United States.
+- Added Japanese and English interface languages and English documentation.
+- Added coordinate display for finding the map on a fish finder, with selectable degrees and decimal minutes (DDM) or degrees, minutes and seconds (DMS).
+- Added a file containing map attribution, the selected area, output zoom and usage notices, saved alongside the AT5 files.
+- Added information about the Facebook user community, data rights and safe use.
+- Improved the map view and attribution when switching background maps.
+- Where individual US or Japanese standard map images are unavailable, missing areas can be filled using wider-area images. These areas may have lower resolution.
+- Improved communication error messages and settings saving.
 
-- Official support for USGS Topo topographic maps and experimental support for USGS Imagery Only aerial imagery.
-- Japanese/English UI switching and bilingual documentation.
-- DDM/DMS coordinate display, switching and persistence for verifying map extents on fish finders.
-- Source, extent, zoom and usage notices saved alongside generated AT5 files.
-- Facebook user community information and documentation on data rights and safe use.
-
-### Improved and fixed
-
-- Improved country, extent and attribution updates when changing map sources.
-- Introduced shared parent-zoom fallback for HTTP 404 missing tiles in USGS maps and Japanese standard maps, with fetch summaries and reduced-resolution warnings.
-- Serialized settings saves, improved communication error reporting and prevented repeated save requests caused by invalid map names.
-- Generated Florida Keys topographic maps and aerial imagery at ZL16 and verified display on an Elite Ti2.
-
-### Limitations
-
-- USGS aerial imagery output is limited to ZL16 and a bounding box around the contiguous United States; Alaska and other areas are excluded. Usage conditions must be checked before download and conversion.
+**Notes:** USGS aerial imagery output is limited to ZL16 and an area around the contiguous United States. Alaska and other areas are excluded. Usage terms must be checked.
 
 ## v0.2.0 - 2026-11-25
 
 [Git tag](https://github.com/tocoma0201/at5-map-builder/tree/v0.2.0)
 
 - Added GSI nationwide seamless aerial imagery alongside Japanese standard maps.
-- Added GSI lake depth contour overlays.
-- Added selectable output zoom levels ZL15, 16 and 17, with zoom-dependent size estimates.
-- Improved wide-area aerial previews and substituted standard maps for unavailable aerial tiles.
-- Improved build status, button control and restarting builds after completion.
-- Separated working data by map type, zoom and extent; documented aerial imagery and ZL17 display examples on Elite Ti2.
-- Lake contours are not marine depth contours or Genesis Live recordings.
+- Added the ability to overlay GSI lake depth contours on background maps.
+- Added selectable output zoom levels ZL15, 16 and 17, with size estimates based on the selected zoom level.
+- Improved wide-area aerial imagery previews. Where aerial imagery is unavailable, the standard map is used instead.
+- Improved build progress display and starting another build after completion.
+- Added fish finder display examples for aerial imagery and ZL17 maps to the README.
+
+**Notes:** Lake depth contours are different from marine depth contours and Genesis Live recordings.
 
 ## v0.1.1 - 2026-11-21
 
 [Git tag](https://github.com/tocoma0201/at5-map-builder/tree/v0.1.1)
 
-### Initial public release
+Initial public release (Windows)
 
-- Released a Windows tool under the MIT license to build AT5 raster maps from Japanese GSI tiles using IMC.
-- Browser-based rectangular extent selection, direct coordinate entry and estimates of area, tile count and output size.
-- Named map sets and copying generated AT5 maps to PC folders or SD cards.
-- IMC configuration, automatic detection of Raster Mode SAP files, settings persistence and Python installation/launch instructions.
-- Verified a map of Kanagawa Prefecture on a Lowrance Elite Ti2.
-- Introduced version tag management using VERSION and GitHub Actions.
+- Create AT5 raster maps for Lowrance devices from Japanese GSI standard maps using IMC. Released under the MIT license.
+- Select a rectangular map area in a browser or enter coordinates directly. View estimated area, tile count and output size.
+- Choose a chart name and output folder and copy the generated AT5 files to a PC folder or SD card.
+- Includes IMC configuration and saving and restoring previous map creation settings.
+- A map of Kanagawa Prefecture was verified on a Lowrance Elite Ti2.
 
 ---
 
-Record future changes under Unreleased and, at release time, finalize the version and date in both languages. Add the newest public release at the top of the release list, immediately below Unreleased.
-
+The release date and Git tag of a version in preparation will be added upon public release.
