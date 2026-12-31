@@ -1,6 +1,6 @@
 # スマホ版 AT5 Map Builder（Android）
 
-[English](MOBILE_APP.en.md) | [PC版README](README.md) | [Windowsインストーラー](WINDOWS_PACKAGE.md)
+[English](MOBILE_APP.en.md) | [Windows版README](README.md)
 
 > 開発・評価用APKです。データ生成は端末内で実行します。PC版での実機検証結果はAndroid版の動作保証ではありません。Android端末・魚探での確認を終えるまで正式リリースではありません。航海用海図としては使用しないでください。
 

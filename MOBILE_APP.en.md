@@ -1,6 +1,6 @@
 # AT5 Map Builder for Android
 
-[日本語](MOBILE_APP.md) | [Desktop README](README.en.md) | [Windows installer](WINDOWS_PACKAGE.en.md)
+[日本語](MOBILE_APP.md) | [Windows README](README.en.md)
 
 > Development/test APK. Conversion runs on the device. Previous Elite Ti2 verification of desktop maps does not establish Android compatibility. Test the APK and its output on the device before release. Not for navigation.
 

@@ -6,7 +6,7 @@ Convert georeferenced GeoTIFFs stored on your computer to AT5 without relying on
 
 ## Setup
 
-- [Windows installer](WINDOWS_PACKAGE.en.md): the required libraries are bundled; no additional setup is needed.
+- [Windows installer](README.en.md#installation): the required libraries are bundled; no additional setup is needed.
 - [Android app](MOBILE_APP.en.md#local-aerial-imagery-geotiff): the required libraries are bundled. Follow the Android guide for importing an imagery folder from the device.
 - Windows source version: the extra setup below is required only for this feature. Open PowerShell in the repository folder:
 

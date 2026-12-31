@@ -10,7 +10,7 @@ Install SeaBathy separately. This repository does not bundle SeaBathy executable
 
 ## 1. Setup on Windows
 
-1. Follow the [English README setup instructions](./README.en.md#setup) to prepare AT5 Map Builder and Python, then run `setup.ps1` to install the Python dependencies.
+1. Follow the [Windows source setup instructions](./WINDOWS_SOURCE.en.md#setup) to prepare AT5 Map Builder, Python and the required libraries.
 2. Obtain [AT5 Chart Maker v1.5.0](https://github.com/SeaBathy/AT5-Chart-Maker/releases/tag/v1.5.0) from the official SeaBathy release.
 3. Extract the ZIP to any folder on your PC (for example, `C:\SeaBathy`). Keep the entire extracted directory rather than moving the executable alone.
 4. Double-click `Start_AT5_Map_Builder.bat` to open the map settings interface in your browser.
