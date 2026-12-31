@@ -2,7 +2,7 @@
 
 **[Changelog](./CHANGELOG.en.md)** | [日本語の変更履歴](./CHANGELOG.md)
 
-AT5 Map Builder converts online map tiles and local aerial imagery into AT5 raster maps for compatible Lowrance devices using the native Python engine (default). It is available for Windows, with an Android app under evaluation. Choose an area in the map interface. On Windows, Insight Map Creator (IMC) and SeaBathy are also available as optional conversion engines.
+AT5 Map Builder creates AT5 raster maps for compatible Lowrance devices from online maps and local aerial imagery. It is available for Windows, with an Android app under evaluation. Choose an area in the map interface.
 
 [日本語のREADMEはこちら](./README.md)
 

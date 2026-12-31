@@ -2,7 +2,7 @@
 
 **[変更履歴（CHANGELOG）](./CHANGELOG.md)** | [English changelog](./CHANGELOG.en.md)
 
-オンライン地図やローカル航空写真から、内製Pythonエンジン（既定）でLowrance機器向けのAT5ラスター地図を作成するツールです。Windows版とAndroid版（評価中）があり、地図範囲は画面で選べます。Windows版ではInsight Map Creator（IMC）とSeaBathyも任意の変換エンジンとして利用できます。
+オンライン地図やローカル航空写真から、Lowrance機器向けのAT5ラスター地図を作成するツールです。Windows版とAndroid版（評価中）があり、地図範囲は画面で選べます。
 
 English documentation: [README.en.md](./README.en.md)
 
