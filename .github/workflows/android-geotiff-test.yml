@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [test/imc-sb-device-maps]
-    paths: ['.github/workflows/android-geotiff-test.yml', 'test_android_geotiff_probe.py']
+    paths: ['.github/workflows/android-geotiff-test.yml', 'test_android_geotiff_probe.py', 'packaging/android/stage_geo_native.py']
 permissions:
   contents: read
 jobs:
@@ -43,6 +43,8 @@ jobs:
           s=p.read_text().replace('app = MobileState(directory)', 'from at5_bundle.geo_probe import run\n    run(directory)\n    app = MobileState(directory)')
           p.write_text(s)
           PY
+      - name: Stage Flet native shared libraries
+        run: python packaging/android/stage_geo_native.py
       - name: Build probe APK
         working-directory: packaging/android
         env:
@@ -65,6 +67,8 @@ jobs:
             mkdir -p apk android-smoke
             cp packaging/android/app/build/outputs/apk/debug/*.apk apk/
             bash android-emulator-smoke.sh || true
+            python -c 'import xml.etree.ElementTree as E; print([n.get("text") for n in E.parse("android-smoke/map.xml").iter("node") if n.get("text")])' || true
+            grep -Ei "dlopen failed|PyException|Traceback|ImportError" android-smoke/logcat.txt | tail -40 || true
             adb shell run-as org.at5mapbuilder.mobile.test cat files/geotiff-probe.json > android-smoke/geotiff-probe.json
             cat android-smoke/geotiff-probe.json
             python -c 'import json; assert json.load(open("android-smoke/geotiff-probe.json"))["ok"]'
