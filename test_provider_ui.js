@@ -61,7 +61,7 @@ const context = vm.createContext({
         if(url==='/state'&&opts.method==='POST')stateSaves.push(JSON.parse(opts.body));
         return {ok:true,json:async()=>url==='/state'&&!opts.method?{
             baseMap:'standard',bbox:[35.14,139.13,35.33,139.59],
-            zoom:17, language:'en',imcValid:true, imcExe:'C:/imc.exe',
+            zoom:17, viewAt5:true, language:'en',imcValid:true, imcExe:'C:/imc.exe',
             templateSap:'C:/sample.sap', backend:'native', at5Prefix:'Production', seabathyExe:'', seabathyValid:false, copyTo:'F:/ShadedRelief',
             ...(testMode?presets.standard:{baseMap:'uy_imagery',bbox:[-34.925,-56.19,-34.91,-56.17]})
         }:url==='/log'?{running:false}:{}};
@@ -108,6 +108,8 @@ function checkRioDeLaPlataSwitch(){
     await flush();
     assert.equal(element('baseMap').options.length,testMode?12:13);
     assert.equal(element('backend').value,'native');
+    assert.equal(element('viewAt5').checked,true);
+    assert.match(element('command').value, /'--view-at5'/);
     assert.equal(element('imcPanel').hidden,true);
     assert.equal(element('seabathyPanel').hidden,true);
     assert.equal(element('mapNameLabel').dataset.i18n,'mapNameRequired');
@@ -171,7 +173,12 @@ function checkRioDeLaPlataSwitch(){
     assert.equal(element('seabathyPanel').hidden,true);
     element('viewAt5').checked=true;element('viewAt5').onchange();
     assert.match(element('command').value, /'--view-at5'/);
+    await flush();
+    assert.equal(stateSaves.at(-1).viewAt5,true);
     element('viewAt5').checked=false;element('viewAt5').onchange();
+    assert.doesNotMatch(element('command').value, /'--view-at5'/);
+    await flush();
+    assert.equal(stateSaves.at(-1).viewAt5,false);
     element('backend').value='seabathy';
     element('backend').onchange();
     assert.equal(element('imcPanel').hidden,true);

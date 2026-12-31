@@ -95,6 +95,30 @@ class DeviceTestModeTests(unittest.TestCase):
                 self.assertEqual(ui.AppState(True).read_saved()["at5Prefix"], initial["at5Prefix"])
                 self.assertNotEqual(ui.output_dir_for_bbox(edit["bbox"]), ui.output_dir_for_bbox(edit["bbox"],test_mode=True))
 
+    def test_viewer_preference_survives_restart_and_test_mode_isolation(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            state_file = root / "settings.json"
+            with patch.object(ui, "STATE_DIR", root), patch.object(ui, "STATE_FILE", state_file):
+                app = ui.AppState()
+                initial = app.read_saved()
+                self.assertFalse(initial["viewAt5"])
+                app.save({**initial, "viewAt5": True})
+                # 新しいAppStateでも復元し、旧クライアントがフィールドを省略しても維持。
+                restored = ui.AppState()
+                self.assertTrue(restored.read_saved()["viewAt5"])
+                restored.save({k: v for k, v in restored.read_saved().items() if k != "viewAt5"})
+                self.assertTrue(ui.AppState().read_saved()["viewAt5"])
+                test_app = ui.AppState(test_mode=True)
+                self.assertTrue(test_app.read_saved()["viewAt5"])
+                test_app.save({**test_app.read_saved(), "viewAt5": False})
+                self.assertFalse(test_app.read_saved()["viewAt5"])
+                self.assertTrue(ui.AppState().read_saved()["viewAt5"])
+                restored.save({**restored.read_saved(), "viewAt5": False})
+                self.assertFalse(ui.AppState().read_saved()["viewAt5"])
+                restored.save({**restored.read_saved(), "viewAt5": "false"})
+                self.assertFalse(ui.AppState().read_saved()["viewAt5"])
+
     def test_first_launch_does_not_create_normal_settings(self):
         with tempfile.TemporaryDirectory() as directory:
             state_file = Path(directory) / "missing.json"
