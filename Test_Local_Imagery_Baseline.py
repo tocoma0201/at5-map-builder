@@ -20,8 +20,6 @@ def main():
     save = choose("Select a separate empty folder for regression results")
     if any(save.iterdir()) or save == imagery or imagery in save.parents or save in imagery.parents or save == repo or repo in save.parents:
         raise SystemExit("Select an empty folder outside the imagery and repository")
-    imc = choose("Select InsightMapCreator.exe", True)
-    sb = choose("Select SeaBathy sat2at5.exe", True)
     bbox = simpledialog.askstring("Map area", "Enter south, west, north, east (decimal degrees), as in the previous successful build")
     if not bbox:
         raise SystemExit("Cancelled")
@@ -36,9 +34,8 @@ def main():
     subprocess.run([sys.executable, str(repo / "Test_Local_Imagery_Regression.py"), "before",
                     "--repo", str(worktree), "--imagery", str(imagery), "--save", str(save),
                     "--bbox", *map(str, values), "--zoom", str(zoom),
-                    "--imc-exe", str(imc), "--seabathy-exe", str(sb),
                     "--confirm-imagery-rights"], check=True)
-    messagebox.showinfo("Baseline", "Builds saved. Open the three AT5 outputs in Viewer.\n" + str(save / "before"))
+    messagebox.showinfo("Baseline", "Builds saved. Open the native AT5 output in Viewer.\n" + str(save / "before"))
 
 if __name__ == "__main__":
     main()
