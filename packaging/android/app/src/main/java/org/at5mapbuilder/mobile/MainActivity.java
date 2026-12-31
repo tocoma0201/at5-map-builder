@@ -7,6 +7,8 @@ import android.database.Cursor;
 import android.net.Uri;
 import android.os.Bundle;
 import android.provider.OpenableColumns;
+import android.provider.DocumentsContract;
+import android.provider.DocumentsContract.Document;
 import android.view.WindowManager;
 import android.webkit.CookieManager;
 import android.webkit.WebChromeClient;
@@ -20,15 +22,17 @@ import com.chaquo.python.Python;
 import com.chaquo.python.android.AndroidPlatform;
 
 import org.json.JSONArray;
+import org.json.JSONObject;
 import java.io.*;
 import java.util.ArrayList;
 import java.util.Locale;
 import java.util.UUID;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ExecutorService;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 public class MainActivity extends Activity {
-    private static final int IMPORT = 41, EXPORT = 42;
+    private static final int IMPORT = 41, EXPORT = 42, IMAGERY = 43;
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private WebView web;
     private PyObject runtime;
@@ -70,6 +74,8 @@ public class MainActivity extends Activity {
                 if ("at5app".equals(uri.getScheme())) {
                     if ("import".equals(uri.getHost())) selectAT5();
                     else if ("export".equals(uri.getHost())) chooseExport();
+                    else if ("imagery".equals(uri.getHost())) selectImagery();
+                    else if ("clear-imagery".equals(uri.getHost())) clearImagery();
                     return true;
                 }
                 // 外部の出典リンクはアプリ内で実行しない。
@@ -106,6 +112,120 @@ public class MainActivity extends Activity {
         intent.setType("*/*");
         intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE,true);
         startActivityForResult(intent,IMPORT);
+    }
+
+    private void selectImagery() {
+        if (busy || runtime==null) return;
+        Intent intent=new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
+        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        startActivityForResult(intent,IMAGERY);
+    }
+
+    private void clearImagery() {
+        if(busy || runtime==null)return;
+        busy=true;
+        executor.execute(()->{
+            try {
+                runtime.callAttr("clear_imagery");
+                runOnUiThread(()->web.evaluateJavascript("androidImageryChanged('')",null));
+            } catch(Exception e){runOnUiThread(()->showError(e));}
+            finally {runOnUiThread(()->busy=false);}
+        });
+    }
+
+    private void importImagery(Uri tree) {
+        if(busy || runtime==null)return;
+        busy=true;
+        AtomicBoolean cancelled=new AtomicBoolean();
+        AlertDialog progress=new AlertDialog.Builder(this)
+            .setTitle(tr("航空写真を取り込み中","Importing aerial imagery"))
+            .setMessage(tr("元のファイルは変更しません。空き容量を確認しながらコピーします。","Original files remain unchanged. Copying with storage checks."))
+            .setNegativeButton(tr("キャンセル","Cancel"),null)
+            .setCancelable(false).create();
+        progress.show();
+        progress.getButton(AlertDialog.BUTTON_NEGATIVE).setOnClickListener(v->{
+            cancelled.set(true);
+            progress.getButton(AlertDialog.BUTTON_NEGATIVE).setEnabled(false);
+            progress.setMessage(tr("キャンセルしています…","Cancelling…"));
+        });
+        executor.execute(()->{
+            boolean pending=false;
+            try {
+                File folder=new File(runtime.callAttr("begin_imagery_import").toString());
+                pending=true;
+                ImageryCopy count=new ImageryCopy(tree,cancelled,progress);
+                count.copyTree(DocumentsContract.getTreeDocumentId(tree),folder,0);
+                if(cancelled.get())throw new InterruptedIOException("Cancelled");
+                if(count.images==0)throw new IOException(tr("GeoTIFFがありません","No GeoTIFF found"));
+                runOnUiThread(()->{
+                    progress.getButton(AlertDialog.BUTTON_NEGATIVE).setEnabled(false);
+                    progress.setMessage(tr("座標と画像を検査しています…","Checking imagery and coordinates…"));
+                });
+                String path=runtime.callAttr("finish_imagery_import").toString();
+                pending=false;
+                runOnUiThread(()->web.evaluateJavascript("androidImageryChanged("+JSONObject.quote(path)+")",null));
+            } catch(Exception e) {
+                if(pending)try {runtime.callAttr("cancel_imagery_import");}catch(Exception cleanup){e.addSuppressed(cleanup);}
+                if(!cancelled.get())runOnUiThread(()->showError(e));
+            } finally {runOnUiThread(()->{progress.dismiss();busy=false;});}
+        });
+    }
+
+    // SAFのディレクトリを読み取り専用で走査。GeoTIFFとGDALのマスク/オーバービューだけをコピーする。
+    private class ImageryCopy {
+        final Uri tree;
+        final AtomicBoolean cancelled;
+        final AlertDialog progress;
+        int entries=0, images=0, files=0;
+        long bytes=0;
+        ImageryCopy(Uri tree,AtomicBoolean cancelled,AlertDialog progress){
+            this.tree=tree;this.cancelled=cancelled;this.progress=progress;
+        }
+        void checkCancelled() throws IOException {
+            if(cancelled.get())throw new InterruptedIOException("Cancelled");
+        }
+        void copyTree(String id,File dest,int depth) throws IOException {
+            if(depth>32)throw new IOException("Folder nesting exceeds 32");
+            Uri children=DocumentsContract.buildChildDocumentsUriUsingTree(tree,id);
+            String[] columns={Document.COLUMN_DOCUMENT_ID,Document.COLUMN_DISPLAY_NAME,Document.COLUMN_MIME_TYPE,Document.COLUMN_SIZE};
+            try(Cursor c=getContentResolver().query(children,columns,null,null,null)){
+                if(c==null)throw new IOException("Unable to read imagery folder");
+                while(c.moveToNext()){
+                    checkCancelled();
+                    if(++entries>50000)throw new IOException("Too many folder entries");
+                    String child=c.getString(0),name=c.getString(1),mime=c.getString(2);
+                    if(name==null || name.isEmpty() || name.equals(".") || name.equals("..") ||
+                        name.contains("/") || name.contains("\\") || name.length()>240)
+                        throw new IOException("Unsupported file name");
+                    File target=new File(dest,name);
+                    if(Document.MIME_TYPE_DIR.equals(mime)){
+                        if(!target.mkdir())throw new IOException("Duplicate folder: "+name);
+                        copyTree(child,target,depth+1);continue;
+                    }
+                    String lower=name.toLowerCase(Locale.ROOT);
+                    if(lower.endsWith(".sid"))throw new IOException("MrSID is not supported. Select a GeoTIFF-only folder.");
+                    boolean tif=lower.endsWith(".tif") || lower.endsWith(".tiff");
+                    if(!tif && !lower.matches(".*\\.tiff?\\.(msk|ovr|msk\\.ovr)$"))continue;
+                    if(tif && ++images>10000)throw new IOException("GeoTIFF file limit: 10000");
+                    long size=c.isNull(3)?0:c.getLong(3);
+                    if(size>0 && size>dest.getUsableSpace()-134217728L)throw new IOException(tr("空き容量が不足しています","Not enough available storage"));
+                    if(!target.createNewFile())throw new IOException("Duplicate file: "+name);
+                    Uri uri=DocumentsContract.buildDocumentUriUsingTree(tree,child);
+                    try(InputStream in=getContentResolver().openInputStream(uri);OutputStream out=new FileOutputStream(target)){
+                        if(in==null)throw new IOException("Cannot read: "+name);
+                        byte[] buffer=new byte[262144];int n;
+                        while((n=in.read(buffer))!=-1){
+                            checkCancelled();
+                            if(dest.getUsableSpace()<134217728L+n)throw new IOException(tr("空き容量が不足しています","Not enough available storage"));
+                            out.write(buffer,0,n);bytes+=n;
+                        }
+                    }
+                    files++;
+                    final String message=tr("画像 "+images+" 枚、","Images "+images+", ")+(bytes/1048576L)+" MiB";
+                    runOnUiThread(()->{if(!cancelled.get())progress.setMessage(message);});
+                }
+            }
+        }
     }
 
     private void chooseExport() {
@@ -149,7 +269,9 @@ public class MainActivity extends Activity {
 
     @Override protected void onActivityResult(int request,int result,Intent data) {
         super.onActivityResult(request,result,data);
-        if(request==EXPORT) {
+        if(request==IMAGERY) {
+            if(result==RESULT_OK && data!=null && data.getData()!=null)importImagery(data.getData());
+        } else if(request==EXPORT) {
             File archive=pendingZip; pendingZip=null;
             if(archive==null) {busy=false;return;}
             if(result!=RESULT_OK || data==null || data.getData()==null) {

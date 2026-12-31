@@ -17,3 +17,5 @@ packaging/android/.gradle/
 packaging/android/app/build/
 packaging/android/app/src/main/python/
 packaging/android/local.properties
+
+packaging/android/app/src/main/jniLibs/

@@ -21,6 +21,13 @@ import zipfile
 
 # Chaquopyの展開済みアプリパッケージを通常のPythonモジュールとして読む。
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+# データはAndroid用ステージングで配置する。PC版の環境変数は変更しない。
+geo_data = Path(__file__).resolve().parent / "geo_data"
+if (geo_data / "proj/proj.db").is_file():
+    os.environ["PROJ_DATA"] = str(geo_data / "proj")
+    os.environ["PROJ_LIB"] = str(geo_data / "proj")
+    os.environ["PROJ_NETWORK"] = "OFF"
+    os.environ["GDAL_DATA"] = str(geo_data / "gdal")
 import at5_map_builder_ui as ui
 import build_at5_map as builder
 import at5_native
@@ -69,21 +76,137 @@ class MobileState(ui.AppState):
         self.viewer_url = ""
         self.viewer_pending = False
         self.io_lock = threading.RLock()
+        self.imagery_root = self.folder / "imagery"
+        self.imagery_root.mkdir(exist_ok=True)
+        self.imagery_marker = self.imagery_root / "current.json"
+        self.imagery_pending = None
+        self.geo_enabled = False
+        self.geo_error = ""
+        self.current_imagery = None
+        try:
+            from local_imagery import dependencies
+            rio, _ = dependencies()
+            # ネイティブライブラリとPROJデータの両方を確認する。失敗時はオンライン版を維持。
+            rio.crs.CRS.from_epsg(26915)
+            self.geo_enabled = True
+        except Exception as exc:
+            self.geo_error = str(exc)
+        try:
+            candidate = self.imagery_root / json.loads(self.imagery_marker.read_text())["folder"]
+            if self.is_imagery_dir(candidate):
+                self.current_imagery = candidate
+        except (OSError, ValueError, KeyError, TypeError):
+            pass
+        # 強制終了した取り込みの残骸だけを掃除。元の端末ファイルには触れない。
+        for candidate in self.imagery_root.glob("import-*"):
+            if self.is_imagery_dir(candidate) and candidate != self.current_imagery:
+                try:
+                    shutil.rmtree(candidate)
+                except OSError:
+                    pass  # 次回起動時に再試行。オンライン地図を妨げない。
+
+    def is_imagery_dir(self, path):
+        return (path.is_dir() and not path.is_symlink() and
+                path.resolve().parent == self.imagery_root.resolve() and
+                re.fullmatch(r"import-[0-9a-f]{32}", path.name) is not None)
+
+    def require_imagery(self, folder):
+        if not self.geo_enabled:
+            raise ValueError("Android GeoTIFF unavailable: "+self.geo_error)
+        if (self.current_imagery is None or not self.is_imagery_dir(self.current_imagery)
+                or str(folder) != str(self.current_imagery)):
+            raise ValueError("Select an imagery folder in the Android file picker.")
+        return self.current_imagery
+
+    def scan_local(self, data):
+        with self.io_lock:
+            self.require_imagery(data.get("folder", ""))
+            if self.running or self.imagery_pending:
+                raise RuntimeError("Build or imagery import in progress")
+            # 取り込み時に検査済みで、参照先はアプリ内の不変コピー。
+            preview = self.local_preview
+            if preview and preview["path"] == str(self.current_imagery):
+                return {k: preview[k] for k in ("bounds","files","crs","resolutions","signature",
+                                                 "initial_bbox","url","tile_url")}
+            return super().scan_local(data)
+
+    def begin_imagery_import(self):
+        with self.io_lock:
+            if not self.geo_enabled:
+                raise ValueError("Android GeoTIFF unavailable: "+self.geo_error)
+            if self.running or self.imagery_pending:
+                raise RuntimeError("Build or imagery import in progress")
+            folder = self.imagery_root / ("import-"+secrets.token_hex(16))
+            folder.mkdir()
+            self.imagery_pending = folder
+            return str(folder)
+
+    def remove_imagery_snapshot(self, folder):
+        if folder is None or not self.is_imagery_dir(folder):
+            return
+        # プレビュータイルの処理中に元コピーを削除しない。
+        with self.local_tile_slots:
+            with self.local_tile_slots:
+                try:
+                    shutil.rmtree(folder)
+                except OSError:
+                    pass  # マーカー更新後の掃除は次回起動でも再試行できる。
+
+    def cancel_imagery_import(self):
+        with self.io_lock:
+            folder, self.imagery_pending = self.imagery_pending, None
+            self.remove_imagery_snapshot(folder)
+
+    def finish_imagery_import(self):
+        with self.io_lock:
+            folder = self.imagery_pending
+            if self.running or folder is None or not self.is_imagery_dir(folder):
+                raise RuntimeError("No imagery import in progress")
+            old, old_preview = self.current_imagery, self.local_preview
+            try:
+                super().scan_local({"folder": str(folder)})
+                tmp = self.imagery_marker.with_suffix(".tmp")
+                tmp.write_text(json.dumps({"folder":folder.name}), encoding="utf-8")
+                os.replace(tmp, self.imagery_marker)
+            except Exception:
+                self.local_preview = old_preview
+                raise
+            self.current_imagery, self.imagery_pending = folder, None
+            self.remove_imagery_snapshot(old)
+            return str(folder)
+
+    def clear_imagery(self):
+        with self.io_lock:
+            if self.running or self.imagery_pending:
+                raise RuntimeError("Build or imagery import in progress")
+            self.imagery_marker.unlink(missing_ok=True)
+            old, self.current_imagery = self.current_imagery, None
+            self.local_preview = None
+            self.remove_imagery_snapshot(old)
+
 
     def read_saved(self):
         data = super().read_saved()
         data.update(copyTo=str(self.charts),backend="native",imcValid=False,seabathyValid=False)
-        if data["baseMap"] == "local_imagery":
+        data["localFolder"] = str(self.current_imagery) if self.geo_enabled and self.current_imagery else ""
+        if data.get("baseMap") == "local_imagery" and not self.geo_enabled:
             data["baseMap"] = "standard"
         return data
 
     def save(self, data):
+        if data.get("baseMap") == "local_imagery" and not self.geo_enabled:
+            raise ValueError("Android GeoTIFF unavailable")
         return super().save({**data,"copyTo":str(self.charts),"backend":"native",
+                             "localFolder":str(self.current_imagery) if self.current_imagery else "",
                              "imcExe":"","seabathyExe":"","templateSap":""})
 
     def build_data(self, data):
-        if data.get("backend","native") != "native" or data.get("baseMap") == "local_imagery":
-            raise ValueError("Android supports online maps and the native engine only.")
+        if data.get("backend","native") != "native":
+            raise ValueError("Android supports the native engine only.")
+        if self.imagery_pending:
+            raise RuntimeError("Imagery import in progress")
+        if data.get("baseMap") == "local_imagery":
+            self.require_imagery(data.get("localFolder", ""))
         if data.get("copyTo") != str(self.charts):
             raise ValueError("Android output must be the app chart folder.")
         return data
@@ -151,24 +274,25 @@ class MobileState(ui.AppState):
                        if (m:=re.fullmatch(r"([A-Za-z0-9-]+)_3DTexture_\d+(?:_\d+)?\.at5",p.name,re.I))})
 
 
-def render_mobile():
+def render_mobile(geo_enabled=False):
     # 認証付きローカルページにだけアプリ専用操作を追加する。
     html = ui.render_html().replace(
         '@media (max-width:600px), (max-width:1100px) and (max-height:600px) and (orientation:landscape){',
         '@media all{',1)
     html = html.replace("Boolean(phoneMedia?.matches)", "true")
-    # AndroidにGeoTIFF/rasterioは未搭載。提供元一覧からも削除する。
-    html = html.replace('<option value="LOCAL">ローカル画像（全地域）</option>', '')
-    html = html.replace('<option value="local_imagery">ローカル航空写真 / GeoTIFF</option>', '')
+    # ライブラリを初期化できない端末でもオンライン地図は使用できる。
+    if not geo_enabled:
+        html = html.replace('<option value="LOCAL">ローカル画像（全地域）</option>', '')
+        html = html.replace('<option value="local_imagery">ローカル航空写真 / GeoTIFF</option>', '')
+    html = html.replace('<input id="localFolder"', '<input readonly id="localFolder"', 1)
     html = html.replace('https://unpkg.com/leaflet@1.9.4/dist/leaflet.css','/assets/leaflet.css')
     html = html.replace('https://unpkg.com/leaflet@1.9.4/dist/leaflet.js','/assets/leaflet.js')
     html = html.replace('<style>','<style>\n#browseOutput,#imcPanel,#seabathyPanel{display:none!important} #copyTo{font-size:12px} #backend option:not([value="native"]){display:none}',1)
     html = html.replace('<input id="copyTo"','<input readonly id="copyTo"',1)
     html = html.replace('<div class="actions"><button id="openAt5Viewer"', '<div class="actions"><button type="button" id="androidExport">Export ZIP</button></div>\n<div class="actions"><button id="openAt5Viewer"',1)
-    # provider configを直接限定して、言語変更時にもローカル画像が復活しないようにする。
     # 同一HTMLの全機能は残し、アプリの実行条件だけを限定する。
-    script = """
-delete providerMaps.local_imagery; delete providers.regions.LOCAL;
+    script = ("" if geo_enabled else "delete providerMaps.local_imagery; delete providers.regions.LOCAL;\n") + """
+
 Object.assign(messages.ja,{phoneBuildNote:'端末内で変換し、ログ画面へ結果を表示します。変換中はアプリを開いていてください。',outputLabel:'アプリ内の保存先（固定）',outputTip:'作成後にZIPを書き出せます。',openAt5Viewer:'既存AT5を開く（端末のファイル）',seaHelp:'地図名は英字を含む24文字以内。同名地図の置換には確認が必要です。',seaBuildNotes:'作成後にAT5をZIPで書き出せます。'});
 Object.assign(messages.en,{phoneBuildNote:'Builds on this device. Keep the app open during conversion.',outputLabel:'App chart storage (fixed)',outputTip:'Export a ZIP after building.',openAt5Viewer:'Open AT5 from device'});
 document.getElementById('backend').querySelectorAll('option:not([value="native"])').forEach(x=>x.remove());
@@ -178,6 +302,21 @@ function updateAndroidText(){document.getElementById('androidExport').textConten
 document.getElementById('language').addEventListener('change',updateAndroidText);updateAndroidText();
 async function checkAndroidViewer(){try{const j=await(await fetch('/app-viewer')).json();if(j.url)location.href=j.url;}catch(e){}}
 setInterval(()=>{updateAndroidText();checkAndroidViewer()},1500);
+"""
+    if geo_enabled:
+        script += """
+Object.assign(messages.ja,{localFolderLabel:'取り込んだ航空写真フォルダー（アプリ内）',localRequired:'参照からGeoTIFFフォルダーを取り込んでください。',clearAndroidImagery:'取り込んだ画像を削除'});
+Object.assign(messages.en,{localFolderLabel:'Imported imagery (app storage)',localRequired:'Import a GeoTIFF folder using Browse.',clearAndroidImagery:'Remove imported imagery'});
+document.getElementById('browseLocal').onclick=()=>{location.href='at5app://imagery'};
+const clearImagery=document.createElement('button');
+clearImagery.type='button';clearImagery.dataset.i18n='clearAndroidImagery';clearImagery.textContent=t('clearAndroidImagery');
+clearImagery.onclick=()=>{if(confirm(language==='ja'?'アプリ内の航空写真コピーを削除します。元の画像は削除されません。':'Remove the app copy? Original imagery is not deleted.'))location.href='at5app://clear-imagery'};
+document.getElementById('localImageryPanel').appendChild(clearImagery);
+async function androidImageryChanged(path){
+  localFolder.value=path;
+  localFolder.oninput();
+  if(path){await loadLocal();}else{persist();}
+}
 """
     # applyLanguage()は非同期設定読込後に実行されるため、この時点で翻訳を差し替える。
     return html.replace("</script>\n</body>",script+"\n</script>\n</body>")
@@ -209,7 +348,7 @@ class Handler(ui.Handler):
         if not self.authorized():
             self.send_error(403); return
         if u.path == "/":
-            self.send_body(render_mobile().encode(),"text/html; charset=utf-8")
+            self.send_body(render_mobile(app.geo_enabled).encode(),"text/html; charset=utf-8")
         elif u.path == "/app-viewer":
             with app.lock:
                 target = app.viewer_url if app.viewer_pending and not app.running and app.result=="buildDone" else ""
@@ -230,7 +369,7 @@ class Handler(ui.Handler):
             if not p.is_relative_to(root) or not p.is_file():
                 self.send_error(404); return
             self.send_body(p.read_bytes(),mimetypes.guess_type(p)[0] or "application/octet-stream")
-        elif u.path in ("/state","/log","/version-check") or ui.preview_source_for_path(u.path):
+        elif u.path in ("/state","/log","/version-check") or u.path.startswith("/local-preview/") or ui.preview_source_for_path(u.path):
             super().do_GET()
         else:
             self.send_error(404)
@@ -240,7 +379,7 @@ class Handler(ui.Handler):
         if not self.authorized() or self.headers.get("Origin") != origin:
             self.send_error(403); return
         path = urlsplit(self.path).path
-        if path not in ("/state","/build","/chart-conflicts"):
+        if path not in ("/state","/build","/chart-conflicts","/local-imagery-preview"):
             self.send_error(403); return
         try:
             n = int(self.headers.get("Content-Length","0"))
@@ -250,6 +389,8 @@ class Handler(ui.Handler):
                 self.send_json(200,app.save(data))
             elif path=="/chart-conflicts":
                 self.send_json(200,ui.output_chart_check(app.build_data(data)))
+            elif path=="/local-imagery-preview":
+                self.send_json(200,app.scan_local(data))
             else:
                 app.start_build(data)
                 self.send_json(202,{"started":True})
@@ -314,3 +455,19 @@ def import_viewer(paths_json):
         if not paths or any(not p.is_file() or p.suffix.lower()!=".at5" for p in paths):
             raise ValueError("Select AT5 files of a single chart")
         return base+app.make_viewer(ui.chart_selection(paths))
+
+# Java側のSAFコピー管理。フォルダー名はPythonが生成し、HTTPから任意パスを読ませない。
+def begin_imagery_import():
+    return app.begin_imagery_import()
+
+
+def cancel_imagery_import():
+    app.cancel_imagery_import()
+
+
+def finish_imagery_import():
+    return app.finish_imagery_import()
+
+
+def clear_imagery():
+    app.clear_imagery()

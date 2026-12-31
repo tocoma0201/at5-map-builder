@@ -13,7 +13,7 @@ This Windows tool downloads map tiles and uses the native Python engine (default
 > **Operating systems:** Windows 10/11 (desktop), Android 7.0+ 64-bit (test APK). iOS is not implemented.
 >
 > - [Windows installer instructions](WINDOWS_PACKAGE.en.md) (bundled Python and GeoTIFF dependencies, evaluation package)
-> - [Android app installation and user guide](MOBILE_APP.en.md) (on-device conversion, evaluation APK)
+> - [Android app installation and user guide](MOBILE_APP.en.md) (on-device conversion and local GeoTIFF, evaluation APK)
 > - [Responsive desktop-browser phone layout and testing](MOBILE_LAYOUT.md)
 >
 > The instructions below describe the original Windows source-based installation. Test installer/APK builds are produced by the test-branch Actions workflow; release follows device verification.

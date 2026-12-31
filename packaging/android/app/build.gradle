@@ -27,9 +27,19 @@ chaquopy {
         buildPython(System.getenv("AT5_BUILD_PYTHON") ?: "python3.12")
         pip {
             install "Pillow==11.0.0"
-            install "numpy==1.26.2"
+            options "--extra-index-url", "https://pypi.flet.dev"
+            install "numpy==2.4.6"
+            install "rasterio==1.5.2"
+            install "GDAL==3.13.3"
+            install "flet-libcpp-shared==27.3.13750724"
+            install "flet-libgdal==3.13.3"
+            install "flet-libproj==9.9.0"
+            install "flet-libtiff==4.7.2"
+            install "flet-libcurl==8.23.0"
+            install "flet-libjpeg==3.2.1"
+            install "flet-libpsl==0.23.3"
             install "certifi"
         }
-        extractPackages "at5_bundle"
+        extractPackages "at5_bundle", "rasterio", "osgeo", "numpy"
     }
 }

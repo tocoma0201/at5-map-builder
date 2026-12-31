@@ -23,6 +23,18 @@ Open a successful test-branch run of [GitHub Actions package builds](https://git
 6. See progress and errors in Log. No PowerShell is needed. Keep the app open until the build completes.
 7. Enable Open AT5 Map Viewer after successful build to automatically view the result on success only. Pan, pinch, choose a resolution or Fit, and tap to inspect coordinates. Use Android Back to return to Builder.
 
+## Local aerial imagery (GeoTIFF)
+
+1. Prepare 8-bit RGB/RGBA GeoTIFF files with embedded coordinates and CRS in a folder on the device.
+2. In Menu, select Local imagery (any region) and Local aerial imagery / GeoTIFF.
+3. Tap Browse to select the imagery folder in Android's file picker. Subfolders are included.
+4. The app copies and scans the images, then opens the preview. Enter attribution, choose an area, zoom and chart name, and build as usual. Local imagery conversion does not require internet access.
+5. Importing another folder replaces the prior app copy only after successful validation. Remove imported imagery deletes the app copy, not the original files or completed AT5 charts.
+
+A separate copy requires approximately the same free space as the original images; replacement temporarily requires both copies. Start with a few GeoTIFFs. MrSID (.sid), TIFF files without embedded georeferencing and lake-contour overlays are not supported. See [GeoTIFF input requirements](LOCAL_IMAGERY.en.md).
+
+The Android package uses Flet's prebuilt Rasterio, GDAL, PROJ and NumPy wheels with the same imagery processing as the desktop application. If initialization of the libraries fails on a device, the local imagery option is hidden and online map sources remain available.
+
 ## Save and view files
 
 - AT5 files and source notices are stored in the app's private directory. No Windows folder path is needed.
@@ -39,10 +51,15 @@ Open a successful test-branch run of [GitHub Actions package builds](https://git
 | Online map providers and area selection | Supported |
 | Native AT5 generation and validation | On-device |
 | IMC / SeaBathy | Not available |
-| Local GeoTIFF / MrSID | Not available; use PC |
+| Local GeoTIFF | On-device imported copy |
+| MrSID | Not available |
 | PowerShell | Not available; use Log |
 | Output | Private storage and ZIP export |
 | AT5 Map Viewer | Supported |
 | iOS | Not implemented |
 
 As an initial memory safeguard, Android is limited to 16 million selected source pixels, up to 8,192 pixels on either side. Windows is unchanged. Divide large areas or use a lower zoom. Cache, work data and Viewer use additional storage. Resuming a build after process termination or power loss is not supported. The same source terms and safety notices apply as on PC.
+
+### Android build (developers)
+
+The APK uses prebuilt Flet wheels (NumPy 2.4.6, Rasterio 1.5.2 and GDAL 3.13.3). Shared libraries are placed in the APK JNI search path. Architecture-independent PROJ 9.9.0 and GDAL 3.13.3 data files come from pinned, SHA-256-verified conda-forge packages; no Linux executables are bundled. License documents supplied by these wheels and data packages are retained in the APK. Review the full dependency license set before formal distribution. [Flet wheel index](https://pypi.flet.dev/).

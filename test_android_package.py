@@ -67,8 +67,12 @@ class AndroidPackageTests(unittest.TestCase):
         page=browser.open(self.url).read().decode()
         self.assertIn("/assets/leaflet.js",page)
         self.assertIn("at5app://export",page)
-        self.assertNotIn('<option value="LOCAL">',page)
-        self.assertNotIn('<option value="local_imagery">',page)
+        if self.state.geo_enabled:
+            self.assertIn('<option value="LOCAL">',page)
+            self.assertIn('<option value="local_imagery">',page)
+        else:
+            self.assertNotIn('<option value="LOCAL">',page)
+            self.assertNotIn('<option value="local_imagery">',page)
         def post(path,data):
             request=urllib.request.Request(rt.base+path,json.dumps(data).encode(),{"Content-Type":"application/json","Origin":rt.base})
             return json.loads(browser.open(request).read())
@@ -116,6 +120,67 @@ class AndroidPackageTests(unittest.TestCase):
             browser.open(bad)
         with self.assertRaises(urllib.error.HTTPError):
             browser.open(rt.base+"/viewer/"+viewer.split("/")[2]+"/../../state")
+
+    def test_local_geotiff_import_and_build(self):
+        if not self.state.geo_enabled:
+            self.skipTest("Rasterio / GDAL not available")
+        rt=self.rt
+        import rasterio as rio
+        from rasterio.transform import from_origin
+        browser=urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+        browser.open(self.url).close()
+        def post(path,data):
+            request=urllib.request.Request(rt.base+path,json.dumps(data).encode(),{"Content-Type":"application/json","Origin":rt.base})
+            return json.loads(browser.open(request).read())
+        with self.assertRaises(urllib.error.HTTPError):
+            post("/local-imagery-preview",{"folder":str(self.folder)})
+        folder=Path(rt.begin_imagery_import())
+        with rio.open(folder/"utm.tif","w",driver="GTiff",width=256,height=256,count=3,
+                      crs="EPSG:26915",transform=from_origin(508000,3315000,2,2),
+                      dtype="uint8",compress="lzw") as ds:
+            color=numpy.empty((3,256,256),dtype=numpy.uint8)
+            color[0],color[1],color[2]=120,180,60
+            ds.write(color)
+        self.assertEqual(rt.finish_imagery_import(),str(folder))
+        info=post("/local-imagery-preview",{"folder":str(folder)})
+        self.assertEqual(info["crs"],["EPSG:26915"])
+        self.assertEqual(info["files"],1)
+        self.assertEqual(browser.open(rt.base+info["url"]).headers["Content-Type"],"image/png")
+        from map_raster_source import world_pixel
+        s,w,n,e=info["initial_bbox"]
+        x,y=world_pixel((w+e)/2,(s+n)/2,17)
+        tile_url=info["tile_url"].format(z=17,x=int(x//256),y=int(y//256))
+        self.assertEqual(browser.open(rt.base+tile_url).headers["Content-Type"],"image/png")
+        # 新規取り込みの失敗・キャンセルでは現在の写真を保持する。
+        broken=Path(rt.begin_imagery_import())
+        with self.assertRaises(ValueError):
+            rt.finish_imagery_import()
+        rt.cancel_imagery_import()
+        self.assertFalse(broken.exists())
+        self.assertTrue(folder.exists())
+        self.assertEqual(self.state.local_preview["signature"],info["signature"])
+        payload={"bbox":info["initial_bbox"],"baseMap":"local_imagery","localFolder":str(folder),
+                 "localCredit":"GeoTIFF fixture", "zoom":17,"copyTo":str(self.state.charts),
+                 "at5Prefix":"MobileLocal","backend":"native","viewAt5":True,"language":"en"}
+        with self.assertRaises(urllib.error.HTTPError):
+            post("/build",payload)
+        payload["confirmImageryRights"]=True
+        check=post("/chart-conflicts",payload)
+        with patch("subprocess.Popen",side_effect=AssertionError("Android spawned a process")):
+            post("/build",{**payload,"expectedChart":check["signature"]})
+            deadline=time.monotonic()+90
+            while self.state.running and time.monotonic()<deadline:
+                time.sleep(.05)
+        self.assertFalse(self.state.running)
+        self.assertEqual(self.state.result,"buildDone",self.state.log)
+        self.assertEqual(len(list(self.state.charts.glob("*.at5"))),14)
+        self.assertIn("GeoTIFF fixture",(self.state.charts/"MobileLocal_SOURCE_NOTICES.txt").read_text())
+        viewer=json.loads(browser.open(rt.base+"/app-viewer").read())["url"]
+        self.assertIn("AT5 Map Viewer",browser.open(rt.base+viewer).read().decode())
+        rt.clear_imagery()
+        self.assertFalse(folder.exists())
+        self.assertFalse(self.state.read_saved()["localFolder"])
+        self.assertEqual(len(list(self.state.charts.glob("*.at5"))),14)
 
 if __name__=="__main__":
     unittest.main()

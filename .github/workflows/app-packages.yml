@@ -82,8 +82,10 @@ jobs:
           python packaging/android/prepare.py "$RUNNER_TEMP/leaflet/package/dist"
       - name: Test Android Python adapter
         run: |
-          python -m pip install Pillow==11.0.0 numpy==1.26.2 certifi
-          python -m unittest -v test_android_package
+          python -m pip install Pillow==12.1.1 numpy==2.4.6 rasterio==1.5.2 certifi zstandard==0.25.0
+          python -m unittest -v test_android_package test_local_imagery
+      - name: Stage Android GeoTIFF shared libraries and data
+        run: python packaging/android/stage_geo_native.py
       - name: Build test APK
         env:
           AT5_BUILD_PYTHON: python
