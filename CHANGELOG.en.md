@@ -23,7 +23,7 @@ Main changes since v0.6.0.
 ### Map creation from local aerial imagery
 
 - You can now create AT5 maps from your own aerial photography. Choose a folder containing georeferenced GeoTIFF files, preview the imagery and select the area to convert.
-- Import multiple GeoTIFF (.tif / .tiff) images at once. MrSID (.sid) is not supported. See [Create maps from local aerial imagery in the README](./README.en.md#create-maps-from-local-aerial-imagery) for supported formats and folder preparation.
+- Import multiple 8-bit color or grayscale GeoTIFF (.tif / .tiff) images at once. MrSID (.sid) is not supported. See [Create maps from local aerial imagery in the README](./README.en.md#create-maps-from-local-aerial-imagery) for supported formats and folder preparation.
 
 ### AT5 Map Viewer
 
