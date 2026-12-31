@@ -4,9 +4,11 @@ on:
   # 開発時はActions画面からブランチまたはタグを選んで手動実行する。
   workflow_dispatch:
   # 手動で作成・pushされた正式バージョンタグを対象にする。
-  # 通常のブランチpushではパッケージを生成しない。
+  # テストブランチでは、この設定ファイルの変更時だけパッケージを生成する。
   push:
     tags: ['v[0-9]+.[0-9]+.[0-9]+']
+    branches: ['test/imc-sb-device-maps']
+    paths: ['.github/workflows/app-packages.yml']
   # GITHUB_TOKENで自動作成したタグのpushは別のActionsを起動しないため、
   # version-tag.ymlから同一コミットのこのワークフローを直接呼び出す。
   workflow_call:
@@ -52,6 +54,7 @@ jobs:
             fi
           fi
   windows:
+    if: github.ref_type != 'branch' || github.event_name != 'push'
     needs: validate-version
     runs-on: windows-latest
     timeout-minutes: 30
