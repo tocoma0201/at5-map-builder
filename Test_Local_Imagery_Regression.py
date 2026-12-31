@@ -1,4 +1,4 @@
-"""Developer-only local imagery regression; no source imagery is uploaded."""
+"""開発者向け航空写真回帰テスト。元画像はアップロードしません。"""
 import argparse
 import hashlib
 import json
@@ -47,19 +47,19 @@ def main():
     a = p.parse_args()
     repo, imagery, save = (x.resolve() for x in (a.repo, a.imagery, a.save))
     if not imagery.is_dir() or not any(p.suffix.lower() in (".tif", ".tiff") for p in imagery.rglob("*")):
-        p.error("Imagery folder must contain TIFF files")
+        p.error("航空写真フォルダーにTIFFファイルがありません。")
     if save == imagery or imagery in save.parents or save in imagery.parents:
-        p.error("Use a separate output folder outside the imagery tree")
+        p.error("航空写真とは別のフォルダーを保存先に指定してください。")
     commit = subprocess.check_output(["git", "-C", str(repo), "rev-parse", "HEAD"], text=True).strip()
     if a.phase == "before" and commit != BASELINE:
-        p.error("Before requires the pinned baseline commit")
+        p.error("修正前の基準コミットを指定してください。")
     if subprocess.check_output(["git", "-C", str(repo), "status", "--porcelain", "--untracked-files=no"], text=True).strip():
-        p.error("Tracked files must be clean")
+        p.error("Git管理対象ファイルに未コミットの変更があります。")
     config = {"bbox": a.bbox, "zoom": a.zoom, "inputs": inventory(imagery)}
     if a.phase == "after":
         before = json.loads((save / "before" / "snapshot.json").read_text(encoding="utf-8"))
         if before["config"] != config:
-            p.error("Input files or settings differ from baseline")
+            p.error("入力ファイルまたは設定が基準データと異なります。")
     phase = save / a.phase
     phase.mkdir(parents=True, exist_ok=False)
     result = {"commit": commit, "config": config, "rasters": {}}
@@ -76,15 +76,15 @@ def main():
         with (dest.parent / "build.log").open("w", encoding="utf-8") as log:
             subprocess.run(cmd, cwd=repo, stdout=log, stderr=subprocess.STDOUT, check=True)
         if not any(dest.glob("*.at5")) and not any(dest.glob("*.AT5")):
-            raise RuntimeError("No AT5 output: " + engine)
+            raise RuntimeError("AT5ファイルが生成されませんでした：" + engine)
         result["rasters"][engine] = raster_snapshot(work)
     if inventory(imagery) != config["inputs"]:
-        raise RuntimeError("Input files changed during test")
+        raise RuntimeError("テスト中に入力ファイルが変更されました。")
     (phase / "snapshot.json").write_text(json.dumps(result, indent=2), encoding="utf-8")
     if a.phase == "after" and before["rasters"] != result["rasters"]:
-        raise SystemExit("FAIL: source raster pixels or coordinates changed")
-    print("PASS: builds completed; inspect the native AT5 output in Viewer.")
-    print("Saved:", phase)
+        raise SystemExit("不合格：中間画像の画素または座標が変化しました。")
+    print("生成・比較処理が完了しました。AT5 Map Viewerで表示を確認してください。")
+    print("保存先：", phase)
 
 if __name__ == "__main__":
     main()
