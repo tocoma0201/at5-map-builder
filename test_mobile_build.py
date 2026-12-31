@@ -52,6 +52,28 @@ class MobileBuildTests(unittest.TestCase):
             self.assertLessEqual(len(self.state.log.splitlines()), 500)
             self.assertTrue(proc.call_args.kwargs["text"])
 
+    def test_overwrite_requires_current_approval(self):
+        from at5_map_builder_ui import output_chart_check
+        old = Path(self.tmp.name) / "MobileTest_3DTexture_1.at5"
+        old.write_bytes(b"old")
+        check = output_chart_check(self.data)
+        with patch.object(self.state, "read_saved", return_value={"backend": "native"}), \
+             patch.object(self.state, "save") as save, patch("at5_map_builder_ui.subprocess.Popen") as proc:
+            for extra in ({}, {"overwrite": True}, {"overwrite": True, "expectedChart": "bad"}):
+                with self.assertRaises(RuntimeError):
+                    self.state.start_build({**self.data, **extra})
+            proc.assert_not_called()
+            proc.return_value.stdout = io.StringIO("done")
+            proc.return_value.wait.return_value = 0
+            self.state.start_build({**self.data, "overwrite": True, "expectedChart": check["signature"]})
+            self.wait_for_result()
+            cmd = proc.call_args.args[0]
+            self.assertIn("--overwrite", cmd)
+            self.assertEqual(cmd[cmd.index("--expected-chart")+1], check["signature"])
+            self.assertNotIn("overwrite", save.call_args.args[0])
+            self.assertNotIn("expectedChart", save.call_args.args[0])
+            self.assertEqual(old.read_bytes(), b"old")
+
     def test_background_requires_imagery_rights_before_starting(self):
         data = {**self.data, "confirmImageryRights": False}
         with patch("at5_map_builder_ui.subprocess.Popen") as proc:

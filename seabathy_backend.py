@@ -1,4 +1,4 @@
-"""外部SeaBathy sat2at5を利用する試験版バックエンド。GPLコードは同梱しない。"""
+"""外部SeaBathy sat2at5を利用する変換バックエンド。GPLコードは同梱しない。"""
 from contextlib import closing
 import io
 import re

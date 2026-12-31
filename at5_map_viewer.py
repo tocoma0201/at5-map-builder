@@ -66,7 +66,7 @@ footer{padding:10px 18px}small{color:#c1d2dd}
 </style><header><h1>AT5 Map Viewer</h1><button id="viewerHelp" class="phone-only" aria-label="Viewer help" aria-haspopup="dialog">?</button><div class="viewer-tools"><label>Resolution <select id="level"></select></label>
 <button id="minus" title="Coarser resolution" aria-label="Coarser resolution">−</button><button id="plus" title="Finer resolution" aria-label="Finer resolution">+</button><button id="fit" title="Fit the selected AT5 tile extent">Fit</button><button id="redraw" title="Redraw from the decoded image without changing the view">Redraw</button></div><span id="info"></span></header>
 <main id="view"></main><footer><div id="coords"><span class="desktop-only">Move cursor over map</span><span class="phone-only">Tap map for coordinates</span></div>
-<small class="desktop-only">Scroll wheel: resolution · Drag: pan · Fit: selected tile extent · Redraw: keep resolution and position. AT5 raster overview, north up. Not for navigation. Device rendering not verified.</small><small class="phone-only">Drag to pan · Pinch to change resolution. North up. Not for navigation. Device rendering not verified.</small></footer>
+<small class="desktop-only">Scroll wheel: resolution · Drag: pan · Fit: selected tile extent · Redraw: keep resolution and position. AT5 raster overview, north up. Not for navigation. Viewer does not verify rendering on the device.</small><small class="phone-only">Drag to pan · Pinch to change resolution. North up. Not for navigation. Viewer does not verify rendering on the device.</small></footer>
 <dialog id="viewerHelpDialog" aria-labelledby="viewerHelpTitle"><h2 id="viewerHelpTitle">Viewer help</h2><dl>
 <dt>Resolution / − / +</dt><dd>Select an available raster resolution. Pinch in or out to step between levels.</dd>
 <dt>Map</dt><dd>Drag with one finger to pan. Tap to display the coordinates in the footer.</dd>
@@ -228,7 +228,7 @@ restore();draw();save();</script></html>"""
     target = destination/"index.html"
     from html import escape
     if title != "AT5 Map Viewer":
-        page = page.replace("AT5 Map Viewer",escape(title)).replace("Decoded AT5 raster","Decoded stage raster").replace("AT5 raster overview","Experimental stage raster overview (not an AT5 file)")
+        page = page.replace("AT5 Map Viewer",escape(title)).replace("Decoded AT5 raster","Decoded stage raster").replace("AT5 raster overview","Intermediate raster overview (not an AT5 file)")
     target.write_text(page.replace("DATA",json.dumps(rows)),encoding="utf-8")
     return target
 

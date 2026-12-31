@@ -116,7 +116,7 @@ def run_case(case, preset, args, work, artifact):
     if args.mode == "synthetic" or args.export:
         dest.mkdir(parents=True)
         copy_outputs(files, dest, chart_name)
-        metadata["conversion_backend"] = "SeaBathy (experimental)"
+        metadata["conversion_backend"] = "SeaBathy"
         write_source_notice(dest, chart_name, metadata)
         if args.mode == "synthetic":
             (dest / "SYNTHETIC-NOT-A-MAP.txt").write_text("Synthetic test pixels. DO NOT use on waterways.", encoding="utf-8")

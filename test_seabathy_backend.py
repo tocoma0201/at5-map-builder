@@ -142,6 +142,17 @@ class SeaBathyTests(unittest.TestCase):
         self.assertTrue(policy["full_requested_range"])
         self.assertTrue(list(self.raster.glob("native-stage-*/at5-viewer/index.html")))
         self.assertTrue((dest/"TestNative_SOURCE_NOTICES.txt").is_file())
+        # 同名で再生成し、実際のAT5と出典の置換、不要になった解像度の除去を確認。
+        other = dest / "Other_3DTexture_1.at5"
+        other.write_bytes(b"unrelated")
+        args[args.index("--max-resolution")+1] = "4"
+        with patch("build_at5_map.run",side_effect=offline_run):
+            main(args + ["--overwrite"])
+        self.assertEqual(len(list(dest.glob("TestNative_3DTexture_*.at5"))), 3)
+        self.assertFalse((dest / "TestNative_3DTexture_8.at5").exists())
+        self.assertEqual(other.read_bytes(), b"unrelated")
+        self.assertIn("Native Python Atlas v12", (dest/"TestNative_SOURCE_NOTICES.txt").read_text(encoding="utf-8"))
+        self.assertFalse(list(dest.glob(".at5-publish*")))
         # 検証失敗時にはコピー先に一切の地図を公開しない。
         failed_dest = self.root / "failed-copy"
         failed_dest.mkdir()

@@ -1,7 +1,7 @@
 # AT5 conversion engine acceptance
 [日本語](AT5_ENGINE_ACCEPTANCE.md)
 
-Keep the experimental labels until the applicable gates below are met. Scope: unrestricted Atlas v12 opaque RGB raster only; not for navigation.
+These are validation procedures for additional chart formats, devices and inputs; see the latest record below for verified scope. Scope: unrestricted Atlas v12 opaque RGB raster only; not for navigation.
 
 - Require all 14 resolutions for Native and SeaBathy. IMC follows the historical Builder behavior: validate every generated level from the finest through its actual maximum and explicitly record the omitted coarsest suffix; reject any missing finest/intermediate or unexpected level. Three-engine comparison is limited to common generated levels, not omitted IMC layers. Validate structure, indices, coverage and source samples at the finest and eligible coarse levels. NOT_SAMPLED is not an image pass.
 - Generate IMC, SeaBathy and Native charts from identical PNGs and record source pixel hashes, artifact hashes, reports and elapsed time. Candidate cases: Japan standard with/without contours, US imagery, Canadian CBMT with/without contours, Argentina standard and a larger Japan map. Confirm source rights before downloading/converting.
@@ -33,4 +33,10 @@ Code commit: 435525eb92b8d45a2c8941c1e183b85e996b54d6.
 - All 7 synthetic Native representative cases passed, 14 files each; larger Japan case: 266 XYZ tiles, 551 AT5 tiles.
 - Large uniform synthetic area: comparison at 256–8192 m/px passed; intentionally corrupted coarse imagery was detected.
 - Synthetic 2048×2048 split test (14 MiB threshold): 2,067 AT5 tiles, 17 files, 67.8 MB, approximately 4–6 seconds including validation on Linux (peak RSS about 101 MiB). Not Windows real-map performance or a comparison with other engines.
-- Real-map three-engine comparison, Elite Ti2 rendering and distribution review remain pending. No real maps downloaded or published in this test. Experimental labels and the current branch are retained; no merge into develop.
+- At that point, real-map comparison and Elite Ti2 rendering were still pending. No real maps were downloaded or published in this test; no merge into develop.
+
+## Real-map verification (2026-12-31)
+
+- The project owner verified rendering and zoom on Elite Ti2 using Native-device-maps-52662859246.zip, SB-device-maps-52662859246.zip and IMC-USGS-Ti2-52834965357.zip. All three passed; outside the selection Native/IMC were black and SeaBathy yellowish (transparent in Viewer), an accepted difference.
+- Cade’s 2015 imagery (36 GeoTIFFs, EPSG:26915, 1 m/px) was loaded, converted and displayed in Viewer with each engine. Local-imagery device testing, other devices and Genesis Live overlays were not verified in this session.
+- The owner approved normal engine labels for Native Python and SeaBathy. Pre-release licensing and distribution review remains separate; source-specific rights checks, device limitations and navigation warnings stay in place.

@@ -1,6 +1,6 @@
 # 3エンジン実地図比較結果 / Real-map three-engine comparison
 
-2026-12-30 (JST) — **未完了 / INCOMPLETE**. Device compatibility: NOT_TESTED.
+2026-12-30 (JST) の途中経過 / Historical test record. 当時の実機確認は未完了。最新結果は末尾「実地図の確認記録（2026-12-31）」を参照。
 
 ## 日本語
 
@@ -12,7 +12,7 @@
 - ZIPを取得しCRC検査に合格。両エンジンのAT5をViewerで全14層復号、最細層を目視確認。海岸線・道路は表示された。最細層のタイル数がSeaBathy 169、内製110で、生タイルの余白・範囲が違う。必要カバレッジ110は双方合格。画面全体の直接比較ではなく、同一地理座標で比較する必要がある。
 - 実機テスト：既存SDを退避し、同じ接頭辞 `TestUSGS16_3DTexture_*.at5` を混在させず各セットを別々に試す。航行用途ではない。地図選択、座標位置、ズーム、欠け、再起動後の表示を確認。
 - 配布ZIP: [SeaBathy](https://github.com/tocoma0201/at5-map-builder/actions/runs/52662859246/artifacts/18204661719) / [内製](https://github.com/tocoma0201/at5-map-builder/actions/runs/52662859246/artifacts/18204661728) / [レポート](https://github.com/tocoma0201/at5-map-builder/actions/runs/52662859246/artifacts/18204217774)。期限付き（2027-01-06 JST）。IMC ZIPは地図なし。
-- 次の課題：IMCタイムアウト調査、共通元画像で再比較、Elite Ti2実機確認、他の地図・透過画像などの代表ケース、内製コードのライセンスレビュー（[AT5_LICENSE_REVIEW.md](AT5_LICENSE_REVIEW.md)）。本結果で実験的表示を解除せず、ブランチ変更・developマージ・公開もしない。
+- 次の課題：IMCタイムアウト調査、共通元画像で再比較、Elite Ti2実機確認、他の地図・透過画像などの代表ケース、内製コードのライセンスレビュー（[AT5_LICENSE_REVIEW.md](AT5_LICENSE_REVIEW.md)）。この時点ではUI表記を変更せず、ブランチ変更・developマージ・公開もしない。
 
 ## English
 
@@ -36,7 +36,7 @@ English: The synthetic CI diagnostics isolated the blocker to the first-run IMC 
 - 同じUSGS Topoの1〜8192 m/px指定では、IMCは4096/8192 m/pxを生成せず全14層検証FAIL、SeaBathyと内製Pythonは14層PASS。欠落が仕様か設定・領域依存かは未確定。既存Validatorの要求レベル検証は緩和しない。
 - **[共通1〜1024 m/px比較](https://github.com/tocoma0201/at5-map-builder/actions/runs/52759553715) は3エンジンともPASS（CI全体success）。** USGS Topo、同じZL16、25タイル、1280×1280 PNG、別ソース代替・親ズーム補完とも0。IMCのラスタ再利用後の画素ハッシュ・範囲の一致、3経路のAT5構造・全11層カバレッジ・サンプルRGB、出力名を検証。各11 AT5。最細層79点の平均RGB絶対誤差はIMC 1.118、SeaBathy 1.426、内製1.266（bad fraction全て0）。2〜128 m/pxも抽出色PASS、256〜1024は色NOT_SAMPLED（構造・カバレッジのみ）。[レポートのみのartifact](https://github.com/tocoma0201/at5-map-builder/actions/runs/52759553715/artifacts/18245155491)。地図本体を新たに公開していない。
 - 比較専用 `build_device_pairs.py --coarsest 1024` を追加。既定8192、3エンジン同一の要求範囲を検証し、報告書に範囲を明記。Linux人工Native比較もPASS。通常の生成処理・バージョン・ブランチ名称は変更なし。
-- 残課題：広域や異なる範囲でのIMC粗い解像度の挙動を確認し、正当な期待値を決定（単に欠落を無視しない）。共通範囲の各実機用地図を準備してElite Ti2で比較、代表ソースとCade氏ローカル航空写真を実機・PCで確認する。実験的表示は維持。
+- 残課題：広域や異なる範囲でのIMC粗い解像度の挙動を確認し、正当な期待値を決定（単に欠落を無視しない）。共通範囲の各実機用地図を準備してElite Ti2で比較、代表ソースとCade氏ローカル航空写真を実機・PCで確認する。当時のUI表記は維持。
 
 English: The startup EULA interruption was resolved for the specifically authorized CI diagnostic using the verified official archive and matching dialog. Keyhole and Raster completed normally. Synthetic and USGS full 1–8192 m/px validation remained FAIL because IMC omitted the coarsest levels. Python-generated PGW direct input still produced no AT5; the exact cause remains unproven. The separate real USGS comparison explicitly requested 1–1024 m/px for all three engines and **passed for IMC, SeaBathy and Native (11 AT5 each)**, including structure, requested coverage and sampled RGB. Finest 79-point mean absolute RGB errors: 1.118, 1.426, 1.266; bad fraction zero. Coarse color samples from 256–1024 m/px were NOT_SAMPLED, not color PASS. Reports only were uploaded. Existing strict full-range validator and default range are unchanged; no release, device compatibility, or wider-range claim. Future CI EULA input is explicit and defaults to false; no automatic push trigger.
 
@@ -47,7 +47,7 @@ English: The startup EULA interruption was resolved for the specifically authori
 - [IMC人工とUSGS通常1〜8192再検証](https://github.com/tocoma0201/at5-map-builder/actions/runs/52761382251)：CI success。人工画像の通常Keyhole→Rasterと生成済み11層PASS（2048/4096/8192を記録）。Python生成PGW直接経路はAT5なし、通常経路には影響なし。
 - 実地図USGS Topo ZL16、25タイル、1280×1280 PNG、補完・代替0。同一PNGを用いた通常1〜8192 m/px指定でIMC 12 AT5（4096/8192はCOARSE_OMITTED）、SeaBathy 14 AT5、内製Python 14 AT5、**全エンジンPASS、共通1〜2048 m/pxの12層**。最細79点平均RGB絶対誤差1.118/1.426/1.266、bad fraction 0。粗い層で色抽出不可はNOT_SAMPLED。IMC未生成2層は検証済みではない。[レポート](https://github.com/tocoma0201/at5-map-builder/actions/runs/52761382251/artifacts/18245057186)（地図本体のアップロードなし）。
 - IMCを用いない環境の回帰検証：Linux全80件中67成功・13スキップ（Optional Rasterio未導入11・Windows SeaBathy実EXEなし2）、追加・変更後の対象18件中16成功・2スキップ。地図提供元UI、実機テストUI、Viewer4件成功。[IMCを導入しないWindows SeaBathy smoke](https://github.com/tocoma0201/at5-map-builder/actions/runs/52761382260) は全40件成功。IMCなしのビルド、内製単独・Viewer・コピー、SeaBathy実変換とローカルGeoTIFF、粗い層欠落の拒否条件を確認。
-- IMCの粗い層について従来動作との不整合は解消。次は実機・実データ検証。今回の限定的なCI初回起動確認のためのpushトリガーは撤去済み。バージョン・ブランチ名・実験的表記は維持、マージ・公開なし。
+- IMCの粗い層について従来動作との不整合は解消。次は実機・実データ検証。今回の限定的なCI初回起動確認のためのpushトリガーは撤去済み。バージョン・ブランチ名・当時のUI表記は維持、マージ・公開なし。
 
 English: The public main/develop Builder already warned and copied generated AT5 files if IMC omitted levels. The new common validator incorrectly rejected this prior behavior. IMC alone now uses an explicit maximum-bound policy that accepts only an omitted coarse suffix; validates the finest through actual maximum, rejects gaps, unexpected levels, damage, missing coverage and pixel mismatches; and records the omitted levels. Native, SeaBathy and standalone validation remain strict. The normal requested 1–8192 m/px USGS test passed on all engines: IMC 12 files (4096/8192 omitted); SeaBathy and Native 14 each; shared generated range 1–2048 (12 levels). The IMC-free Windows smoke test passed all 40 tests. Linux regression and UI/Viewer checks passed as described above. This is compatibility with observed and historical Builder behavior, not a proof of all IMC implementation details, omitted layers, or device rendering.
 
@@ -64,6 +64,12 @@ English: The public main/develop Builder already warned and copied generated AT5
 - **Elite Ti2の基本地図表示・拡大縮小：3エンジンともPASS（開発者実機報告）。** 同一USGS Topo/ZL16/元画像ハッシュを比較済み。今回の報告だけからGenesis Live重ね合わせ、再起動後の再表示、他地域、分割出力、現在のファームウェア版を合格とはしない。正式対応判定の残項目を維持。
 - SeaBathyのみ地図外が黄色、IMC・内製は黒。実際に試験された3 ZIPの全AT5を読み取り専用デコーダーで復号し、元PNGの地理範囲外に画素中心を持つ格納済みBC1画素を集計。1 m/pxのSeaBathyは範囲外1,788,328画素中1,776,134画素がRGBA(0,0,0,0)（約99.3%）、内部画素の透明は0。IMCは同範囲外1,788,328画素中1,779,189画素がRGBA(0,0,0,255)、透明0。内製は格納タイル範囲が異なり、範囲外248,320画素が全てRGBA(0,0,0,255)、透明0。境界の色は再サンプリング・BC1の影響。共通1〜2048 m/px全12レベルでSBは範囲外に透明画素、IMC・内製は透明0。黄色に相当する不透明画素（R,G>150,B<80）はこの集計で0。
 - SeaBathy v1.5.0の公開実装 [src/dxt1.hpp](https://github.com/SeaBathy/AT5-Chart-Maker/blob/v1.5.0/src/dxt1.hpp#L112-L166) は欠測をDXT1の透明インデックスへ変換する。黒のRGB値でもalphaが異なる。Ti2の故障・設定差ではなく出力仕様差。透明部分に背景色が現れていると判断。背景の詳細な描画レイヤーは未特定。外部SeaBathy本体や出力の改変は行わず、差異を明記する。内製Pythonの将来の透明出力を検討するための実機知見。
-- 今回は記録追加のみ。既存PCコード・変換処理・実験的表記・バージョン・ブランチ名を変更せず、develop/mainにはマージしない。
+- 今回は記録追加のみ。既存PCコード・変換処理・当時のUI表記・バージョン・ブランチ名を変更せず、develop/mainにはマージしない。
 
 English: The developer verified normal chart display and zoom in/out on the same Elite Ti2 for all three exact ZIP sets. Native and IMC show black outside the imagery; SeaBathy shows yellow. Decoding the actual artifacts established SeaBathy's BC1 no-data alpha is zero, whereas Native/IMC use opaque black. SeaBathy's v1.5.0 encoder intentionally uses transparent BC1 indices. The device background is exposed; the exact underlying layer was not established. No engine modification. Other device acceptance gates remain untested.
+
+## 実地図の確認記録（2026-12-31）
+
+- 作者によるElite Ti2実機確認：Native-device-maps-52662859246.zip、SB-device-maps-52662859246.zip、IMC-USGS-Ti2-52834965357.zip は全て地図表示・拡大縮小が正常。範囲外はNative/IMCが黒、SeaBathyが黄色系（Viewer上は透明）。表示差は許容。
+- Cade氏提供の2015年GeoTIFF（36枚、EPSG:26915、1 m/px）をローカル画像として読み込み、3エンジンでAT5生成・Viewer表示を確認。ローカル地図のTi2試験、他機種、Genesis Live重ね合わせ等は今回未確認。
+- 作者の承認により内製Python・SeaBathyのエンジン名を通常表記に変更。公開前のライセンス・配布条件の確認は別途残る。提供元固有の利用条件、機種ごとの検証、航海用途への注意は維持。

@@ -39,6 +39,8 @@ const tileLayer=(u,o)=>layer(u,o,'xyz');
 tileLayer.wms=(u,o)=>layer(u,o,'wms');
 let localResponse=null;
 let confirms=0, builds=[], approve=true;
+let conflictFiles=[], conflictChecks=0;
+const chartSignature="a".repeat(64);
 const stateSaves=[];
 let imcResponse=null, pickerResponse=null, seaResponse=null, viewerCalls=0;
 const documentListeners={};
@@ -57,7 +59,8 @@ const context = vm.createContext({
         if(url==='/select-imc-exe'&&pickerResponse)return {ok:false,json:async()=>pickerResponse};
         if(url==='/seabathy-settings')return {ok:!seaResponse.error,json:async()=>seaResponse};
         if(url==='/open-at5-viewer'){viewerCalls++;return {ok:true,json:async()=>({opened:true})}}
-        if(url==='/powershell')builds.push(JSON.parse(opts.body));
+        if(url==='/chart-conflicts'){conflictChecks++;return {ok:true,json:async()=>({files:conflictFiles,signature:chartSignature})}}
+        if(url==='/powershell'||url==='/build')builds.push(JSON.parse(opts.body));
         if(url==='/state'&&opts.method==='POST')stateSaves.push(JSON.parse(opts.body));
         return {ok:true,json:async()=>url==='/state'&&!opts.method?{
             baseMap:'standard',bbox:[35.14,139.13,35.33,139.59],
@@ -434,5 +437,41 @@ function checkRioDeLaPlataSwitch(){
     select('standard');
     assert.equal(element('localImageryPanel').hidden,true);
     assert.match(layers[0].url,/gsi\.go\.jp/);
+    // All three engines: confirmation is per-build, cancel does not launch anything.
+    const startCount=builds.length;
+    select('standard');
+    element('mapName').value='ReplaceMap';element('mapName').oninput();
+    for(const backend of ['native','seabathy','imc']){
+        element('backend').value=backend;element('backend').onchange();
+        conflictFiles=['ReplaceMap_3DTexture_1.at5','ReplaceMap_SOURCE_NOTICES.txt'];
+        approve=false;await element('runPowerShell').onclick();await flush();
+        const before=builds.length;
+        approve=true;await element('runPowerShell').onclick();await flush();
+        assert.equal(builds.length,before+1);
+        assert.equal(builds.at(-1).backend,backend);
+        assert.equal(builds.at(-1).overwrite,true);
+        assert.match(builds.at(-1).command,/'--overwrite'/);
+        assert.match(builds.at(-1).command,/'--expected-chart'/);
+        assert.doesNotMatch(element('command').value,/'--overwrite'/);
+        approve=false;await element('runPowerShell').onclick();await flush();
+        assert.equal(builds.length,before+1);
+    }
+    assert.equal(builds.length,startCount+3);
+    // Smartphone uses validated arguments, not the editable desktop command.
+    element('backend').value='native';element('backend').onchange();
+    approve=false;await vm.runInContext('runBuild(true)',context);await flush();
+    assert.equal(builds.length,startCount+3);
+    approve=true;await vm.runInContext('runBuild(true)',context);await flush();
+    assert.equal(builds.length,startCount+4);
+    assert.equal(builds.at(-1).backend,'native');assert.equal(builds.at(-1).overwrite,true);
+    assert.equal(builds.at(-1).expectedChart,chartSignature);assert.equal(builds.at(-1).command,undefined);
+    conflictFiles=[];await element('runPowerShell').onclick();await flush();
+    assert.equal(builds.length,startCount+5);assert.equal(builds.at(-1).overwrite,undefined);
+    assert.doesNotMatch(builds.at(-1).command,/'--overwrite'/);
+    assert.ok(conflictChecks>=9);
+    assert.equal(vm.runInContext('messages.ja.nativeOption',context),'内製Python');
+    assert.equal(vm.runInContext('messages.ja.seabathyOption',context),'SeaBathy');
+    assert.equal(vm.runInContext('messages.en.nativeOption',context),'Native Python');
+    assert.equal(vm.runInContext('messages.en.seabathyOption',context),'SeaBathy');
     console.log('Provider UI regression passed (12 online maps, 6 countries, local imagery, saved source, overlays, rights and locale).');
 })().catch(error=>{console.error(error);process.exitCode=1;});

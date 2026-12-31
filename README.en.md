@@ -2,7 +2,7 @@
 
 **[Changelog](./CHANGELOG.en.md)** | [日本語の変更履歴](./CHANGELOG.md)
 
-This Windows tool downloads map tiles and uses the experimental native Python engine (default) to build AT5 raster maps for compatible Lowrance devices. Insight Map Creator (IMC) and SeaBathy are available as optional conversion engines. Select an area in the browser-based map interface, configure the output, and run the generated PowerShell command. Even if you do not normally use Python or command-line tools, you can follow the setup instructions below.
+This Windows tool downloads map tiles and uses the native Python engine (default) to build AT5 raster maps for compatible Lowrance devices. Insight Map Creator (IMC) and SeaBathy are available as optional conversion engines. Select an area in the browser-based map interface, configure the output, and run the generated PowerShell command. Even if you do not normally use Python or command-line tools, you can follow the setup instructions below.
 
 [日本語のREADMEはこちら](./README.md)
 
@@ -16,7 +16,7 @@ This Windows tool downloads map tiles and uses the experimental native Python en
 
 The following steps are the same for Japan, the United States, Canada, Australia, Argentina and Uruguay. Start with setup.
 
-**The default native Python engine does not require Insight Map Creator (IMC) or SeaBathy.** This tool handles conversion and validation itself. The native engine is experimental and has not yet been verified on the device; start with an empty output folder on your PC and check the result on your device. If you specifically want to try IMC or SeaBathy, see [Optional conversion engines](#optional-conversion-engines).
+**The default native Python engine does not require Insight Map Creator (IMC) or SeaBathy.** This tool handles conversion and validation itself. USGS charts from all three engines have been checked for rendering and zoom on Elite Ti2. When using a different device for the first time, write to a PC folder and check the result on that device. If you specifically want to try IMC or SeaBathy, see [Optional conversion engines](#optional-conversion-engines).
 
 1. [Requirements and setup](#requirements)
 2. [Launch and build a map](#launch-and-build-a-map)
@@ -98,10 +98,10 @@ If installation is difficult, you can share the repository URL (https://github.c
 2. Drag the map to pan. Turn on **Select area** and drag to select the area to build.
 3. Alternatively, enter four decimal-degree values in **Area (south, west, north, east)** and press Enter. Either method updates the selected map rectangle and PowerShell command. Choose DDM or DMS in the center-coordinate display to match your fish finder; expand the corner coordinates if needed.
 4. Select the background map and output zoom. Review the estimated size (actual output may differ). Enter a unique alphanumeric name in **Chart name / AT5 filename prefix (required)**, for example `TestUSGS16`. It is used as the AT5 filename prefix and Atlas Description.
-5. Leave **Conversion engine** set to **Native Python (experimental)**, the default. No IMC or SeaBathy configuration is needed.
+5. Leave **Conversion engine** set to **Native Python**, the default. No IMC or SeaBathy configuration is needed.
 6. Enter the output folder. The generated PowerShell command at the bottom may be edited if needed. Select **Run in PowerShell** to build the map in a separate window, where progress and details are displayed.
 
-Native Python requires a chart name (1–24 ASCII letters, digits or hyphens, including at least one letter). After conversion, all engines use the native validator by default. Choose **Open existing AT5 (AT5 Map Viewer)** to view generated charts. See [AT5_VALIDATION.md](./AT5_VALIDATION.md). The native engine and viewer have not yet been verified on the device.
+Native Python requires a chart name (1–24 ASCII letters, digits or hyphens, including at least one letter). After conversion, all engines use the native validator by default. Choose **Open existing AT5 (AT5 Map Viewer)** to view generated charts. See [AT5_VALIDATION.md](./AT5_VALIDATION.md). USGS charts from all three engines were verified on Elite Ti2. Viewer is a PC tool for inspecting AT5 data.
 
 The area, output folder, selected conversion engine and other settings are saved on this PC and restored on the next launch.
 
@@ -111,7 +111,7 @@ The output zoom is ZL15–17, except USGS aerial imagery which is limited to ZL1
 
 The selected output folder receives the generated AT5 files and a `<map-name>_SOURCE_NOTICES.txt` file listing source attribution and usage notices. When no map name is specified, the notice filename includes the source, zoom and area.
 
-To save directly to an SD card, choose the `ShadedRelief` folder at the root of the card used by the fish finder as the output folder. IMC replaces existing AT5 files with the same names. Native Python and SeaBathy stop before building if AT5 files with the same chart name already exist in the destination, and check again immediately before copying to avoid overwrites. The automatic Viewer opens only when the entire build succeeds. Use different map names for different regions on the same card and keep the source-notice file with the AT5 files.
+To save directly to an SD card, choose the `ShadedRelief` folder at the root of the card used by the fish finder as the output folder. All three engines ask for confirmation before building if the same chart name exists. Only after successful conversion and validation is the chart set and its source notice replaced, including removal of obsolete resolution/split files. Existing data is preserved on conversion, validation, notice or copy failures (if recovery is impossible, e.g. media disconnection, the backup location is reported). Other charts are untouched. The CLI requires interactive confirmation or explicit `--overwrite`. Edited PowerShell commands confirm the actual destination in PowerShell. The destination needs sufficient free space for the new chart while the existing files are retained. The automatic Viewer opens only when the entire build succeeds. Use different map names for different regions on the same card and keep the source-notice file with the AT5 files.
 
 On the fish finder, select the map name specified during the build from **Chart source**. Menu names and operations vary by model. See the [English Elite Ti2 display guide](./TI2_DISPLAY_GUIDE.en.md) for display settings and troubleshooting.
 
@@ -130,11 +130,11 @@ Normally, use the native Python engine. Expand the relevant instructions only if
 </details>
 
 <details>
-<summary>Using SeaBathy (experimental)</summary>
+<summary>Using SeaBathy</summary>
 
 1. Download and extract [AT5 Chart Maker v1.5.0](https://github.com/SeaBathy/AT5-Chart-Maker/releases/tag/v1.5.0), keeping the entire directory. SeaBathy is not bundled with this repository. IMC is not required.
-2. Select **SeaBathy (experimental)** under **Conversion engine**, open **SeaBathy settings**, select `program\sat2at5.exe` in the extracted directory and save.
-3. Enter a chart name of 1–24 ASCII letters, digits or hyphens, including at least one letter. Device compatibility has not yet been verified, so build a small area into an empty PC folder first and inspect the output on your device.
+2. Select **SeaBathy** under **Conversion engine**, open **SeaBathy settings**, select `program\sat2at5.exe` in the extracted directory and save.
+3. Enter a chart name of 1–24 ASCII letters, digits or hyphens, including at least one letter. Rendering and zoom were verified on Elite Ti2. When using a different device, start with a small area and inspect the output.
 
 </details>
 

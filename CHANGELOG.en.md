@@ -8,30 +8,32 @@ The latest public version is [v0.6.0](#v060--2026-12-21).
 
 ## Unreleased
 
-Experimental implementations on the development branch; not yet included in a public release.
+Changes on the development branch; not yet included in a public release.
 
 ### Added and improved
 
-- Added local GeoTIFF folder input, georeferencing, RGB/mask processing, preview, area selection, AT5 conversion and sampled valid-pixel checks. Rasterio is optional. MrSID, real-data and device verification remain pending.
+- Updated engine labels and documentation after Elite Ti2 verification. Added a shared overwrite confirmation and failure-safe replacement for all engines, and persisted the automatic Viewer preference.
 
-- Added coarse-resolution image checks with explicit unsampled reasons, a shared-input three-engine comparison tool, and acceptance criteria for removing experimental labels.
+- Added local GeoTIFF folder input, georeferencing, RGB/mask processing, preview, area selection, AT5 conversion and sampled valid-pixel checks. Rasterio is optional. Cade’s 2015 GeoTIFF was verified in Viewer with all three engines; MrSID is not supported.
+
+- Added coarse-resolution image checks with explicit unsampled reasons, a shared-input three-engine comparison tool, and engine test criteria.
 
 - AT5 Map Viewer switches actual AT5 resolutions via mouse wheel or +/- buttons, calculates scale from projected coordinates without accumulation, and stops at the available limits. Redraw and reload retain the view; Fit displays the selected raw tile extent.
 - Fixed native Viewer/Validator reading IMC raster output whose original embedded filename differs from the chart-prefixed copied filename.
 - Default to the native Python engine and validator; show IMC or SeaBathy settings only for the selected engine, with consistent dialogs. Open existing AT5 charts directly from the builder UI.
 - Added a country/region menu using full country names. Selecting a country switches to its first map source in the existing list, retaining direct map selection and startup restoration.
-- Experimental AT5 conversion using SeaBathy, retaining the existing IMC conversion path.
+- AT5 conversion using SeaBathy, retaining the existing IMC conversion path.
 - Standardized SeaBathy and native Python AT5 output filenames to the existing IMC chart-name-first convention; device-test output checks for naming collisions.
 - Device-test tools to generate comparable IMC and SeaBathy AT5 maps from the same source imagery.
 - AT5 Map Viewer: reads generated AT5 files and displays the decoded maps in a browser by resolution level.
 - AT5 Validator: automatically checks structure, required resolutions, area coverage and sampled source imagery after conversion and before copying; failed validation prevents copying.
-- Experimental native Python AT5 engine for unrestricted Atlas v12 raster files, selectable from the GUI and CLI without an external conversion executable.
+- Native Python AT5 engine for unrestricted Atlas v12 raster files, selectable from the GUI and CLI without an external conversion executable.
 - Pre-release build checks, screenshots and artifact storage; separate Linux fixture-based regression tests and Windows real-conversion tests.
 - Shared conversion and validation code and reorganized source comments.
 
 ### Limitations and pre-release checks
 
-- Native Python is the default converter. Device compatibility of SeaBathy and native AT5 output is still being verified.
+- Native Python is the default converter. USGS charts from all three engines were verified for rendering and zoom on Elite Ti2. Other devices remain untested.
 - Viewer/Validator checks supported raster structures and imagery; it does not guarantee device-specific rendering, Genesis Live overlays or navigational safety.
 - The licensing independence of the native engine requires review before official release.
 - See [AT5_NATIVE.md](./AT5_NATIVE.md) and [AT5_VALIDATION.md](./AT5_VALIDATION.md) for details.

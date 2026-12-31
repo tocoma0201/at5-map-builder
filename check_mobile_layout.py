@@ -41,7 +41,7 @@ if not all((refs/name).is_file() for name in ('leaflet.js','leaflet.css')):
  parser.error('--leaflet-dir must contain leaflet.js and leaflet.css')
 state={'bbox':[35.14,139.13,35.33,139.59],'baseMap':'standard','zoom':16,'language':'ja','coordinateFormat':'DDM','backend':'native','at5Prefix':'PhoneTest','copyTo':'C:/maps','imcValid':False,'seabathyValid':False}
 log={'running':False,'log':'','resultKey':'','logMode':''}
-requests=[];settings_writes=[];errors=[]
+requests=[];settings_writes=[];errors=[];conflicts=[]
 def route(r):
  from urllib.parse import urlsplit
  u=urlsplit(r.request.url);path=u.path
@@ -51,6 +51,7 @@ def route(r):
  if re.fullmatch(r'/level-\d+\.png',path):r.fulfill(path=str(after.parent/path[1:]),content_type='image/png');return
  if path=='/state' and r.request.method=='GET':r.fulfill(json=state);return
  if path=='/state':settings_writes.append(r.request.post_data_json);r.fulfill(json={'saved':True});return
+ if path=='/chart-conflicts':r.fulfill(json={'files':conflicts,'signature':'a'*64,'destination':state['copyTo']});return
  if path=='/log':r.fulfill(json=log);return
  if path=='/version-check':r.fulfill(json={'newer':None});return
  if path in ['/build','/powershell']:
@@ -104,7 +105,17 @@ with sync_playwright() as pw:
    p.locator('#phoneSelectMode').tap();p.locator('#phoneMenuTab').tap();p.locator('#language').select_option('en');wait(p)
    assert p.locator('#phoneMenuTab').inner_text()=='Menu'
    p.locator('[data-phone-help="mapZoom"]').tap();assert 'Increasing ZL' in p.locator('#phoneHelpText').inner_text();p.locator('#phoneHelpClose').tap()
-   p.locator('#language').select_option('ja');wait(p);p.locator('#phoneBuild').tap();p.wait_for_timeout(200)
+   p.locator('#language').select_option('ja');wait(p)
+   conflicts[:]=['PhoneTest_3DTexture_1.at5','PhoneTest_SOURCE_NOTICES.txt']
+   before=len(requests)
+   def cancel_replace(dialog):
+    assert 'PhoneTest_3DTexture_1.at5' in dialog.message
+    dialog.dismiss()
+   p.once('dialog',cancel_replace);p.locator('#phoneBuild').tap();wait(p)
+   assert len(requests)==before
+   p.once('dialog',lambda dialog:dialog.accept());p.locator('#phoneBuild').tap();p.wait_for_timeout(200)
+   assert requests[-1][1]['overwrite'] is True and requests[-1][1]['expectedChart']=='a'*64
+   conflicts.clear()
    assert requests[-1][0]=='/build' and 'command' not in requests[-1][1] and requests[-1][1]['backend']=='native';assert p.locator('#phoneLogPanel').is_visible();assert p.locator('#phoneBuild').is_disabled()
    log.update(running=False,log='ERROR: synthetic conversion error',resultKey='buildFailed',logMode='background')
    p.wait_for_timeout(1500);assert 'synthetic conversion error' in p.locator('#phoneLogText').inner_text();assert not p.locator('#phoneBuild').is_disabled()

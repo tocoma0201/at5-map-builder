@@ -1,4 +1,4 @@
-# SeaBathy AT5 Chart Maker — experimental integration guide
+# SeaBathy AT5 Chart Maker — integration guide
 
 [日本語](./SEABATHY_TEST.md) | [AT5 Map Builder English README](./README.en.md)
 
@@ -6,7 +6,7 @@
 
 The native Python engine is the default in AT5 Map Builder. SeaBathy is an optional external conversion engine for users who want to compare conversion results or investigate compatibility. Insight Map Creator (IMC) is not required when using SeaBathy.
 
-Install SeaBathy separately. This repository does not bundle SeaBathy executables or GPL source code. Device compatibility of SeaBathy output is still under investigation. Do not use generated maps for navigation.
+Install SeaBathy separately. This repository does not bundle SeaBathy executables or GPL source code. USGS chart rendering and zoom have been verified on Elite Ti2; compatibility with other devices is not guaranteed. Do not use generated maps for navigation.
 
 ## 1. Setup on Windows
 
@@ -14,16 +14,16 @@ Install SeaBathy separately. This repository does not bundle SeaBathy executable
 2. Obtain [AT5 Chart Maker v1.5.0](https://github.com/SeaBathy/AT5-Chart-Maker/releases/tag/v1.5.0) from the official SeaBathy release.
 3. Extract the ZIP to any folder on your PC (for example, `C:\SeaBathy`). Keep the entire extracted directory rather than moving the executable alone.
 4. Double-click `Start_AT5_Map_Builder.bat` to open the map settings interface in your browser.
-5. Select **SeaBathy (experimental)** under **Conversion engine**.
+5. Select **SeaBathy** under **Conversion engine**.
 6. Open **SeaBathy settings**, use **Browse...** to select `program\sat2at5.exe` in the extracted folder, and save (for example, `C:\SeaBathy\program\sat2at5.exe`). These settings appear only when SeaBathy is selected. No IMC configuration is needed.
 
 ## 2. Generate an AT5 map
 
 1. Start with a small, familiar area, such as Sagami Bay, where you can check the result. Review the usage terms of the selected base map.
 2. Set the output zoom to ZL16.
-3. Enter a unique chart name / AT5 filename prefix, for example `TestSB16`. A chart name is required: 1–24 ASCII letters, digits or hyphens, including at least one letter.
-4. Select an empty output folder on your PC. Do not output directly to your fish finder's SD card for the first test.
-5. Optionally check **Open AT5 Map Viewer after validation**, then select **Run in PowerShell**.
+3. Enter a chart name / AT5 filename prefix, for example `TestSB16`. A chart name is required: 1–24 ASCII letters, digits or hyphens, including at least one letter.
+4. For the first build, select a PC output folder. Do not output directly to your fish finder's SD card for the first test.
+5. Optionally check **Open AT5 Map Viewer after successful build**, then select **Run in PowerShell**.
 6. Check the PowerShell log for successful conversion and validation by the native validator, then inspect the AT5 files and source-notice file in the output folder.
 
 The existing raster pipeline is reused: composed PNG → XYZ tiles → TMS MBTiles → AT5 conversion by SeaBathy (sat2at5) → native validation → output. A failed validation prevents copying to the destination. IMC-only filtering options are not supported by SeaBathy. The original map data rights and geographic coverage restrictions still apply.
@@ -43,7 +43,7 @@ TestSB16_SOURCE_NOTICES.txt
 Split files include a part number after the resolution (`<chart-name>_3DTexture_<resolution>_<part-number>.at5`).
 
 - Chart sets with different names can be stored in the same output folder.
-- SeaBathy and native Python do not overwrite existing AT5 files belonging to the same chart name. Copying is stopped; choose a new chart name or another output folder.
+- All three engines ask for confirmation before building if the same chart name exists. Only a successful conversion and validation replaces the set; a failed build preserves the existing chart.
 - Do not mix output from different conversion engines under the same chart name.
 - Keep the `<chart-name>_SOURCE_NOTICES.txt` attribution and usage notice with the AT5 files. The MBTiles and auxiliary files produced by SeaBathy, if any, remain in the per-build work directory.
 

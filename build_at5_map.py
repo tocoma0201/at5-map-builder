@@ -3,12 +3,13 @@
 import argparse
 import json
 import re
-import shutil
 import subprocess
 import sys
 from pathlib import Path
 
 from map_providers import BASE_MAPS, TILE_SOURCES
+from at5_output import (chart_snapshot, chart_signature, publish_outputs,
+                        prefixed_raster_name, source_notice_filename)
 from configure_imc_keyhole_sap import configure_keyhole_sap
 from configure_imc_raster_sap import configure_sap, find_raster_template
 
@@ -114,15 +115,7 @@ def write_source_notice(destination, prefix, metadata):
         "To the extent permitted by applicable law, the tool's providers disclaim liability for damages arising from use or inability to use generated maps. This does not exclude liability that cannot be limited under applicable law.",
         "",
     ])
-    if prefix:
-        filename = f"{prefix}_SOURCE_NOTICES.txt"
-    else:
-        bounds_tag = "-".join(
-            ("m" if value < 0 else "p") + f"{round(abs(value) * 1_000_000):09d}"
-            for value in metadata.get("requested_bbox", [])
-        )
-        filename = (f"{metadata.get('base_map', 'map')}-z{metadata.get('zoom', 'unknown')}"
-                    f"-{bounds_tag}_SOURCE_NOTICES.txt")
+    filename = source_notice_filename(prefix, metadata)
     target = destination / filename
     temp = target.with_name(target.name + ".tmp")
     try:
@@ -131,6 +124,7 @@ def write_source_notice(destination, prefix, metadata):
     finally:
         temp.unlink(missing_ok=True)
     print(f"出典・注意事項を保存: {target}")
+    return target
 
 
 # PGWが未回転の6行形式で出力されたことを確認する。
@@ -227,7 +221,7 @@ def main(argv=None):
     parser.add_argument("--backend", choices=("imc", "seabathy", "native", "native-stage"), default=None, help="既定は内製Python。従来の --imc-exe 指定もIMCとして扱う")
     parser.add_argument("--decoder-exe", type=Path, help="Optional external diagnostic verifier (sat2at5 v1.5.0)")
     parser.add_argument("--view-at5", action="store_true", help="Open a decoded AT5 browser overview after successful build and output")
-    parser.add_argument("--seabathy-exe", type=Path, help="SeaBathy program/sat2at5.exe (experimental)")
+    parser.add_argument("--seabathy-exe", type=Path, help="SeaBathy program/sat2at5.exe")
     parser.add_argument("--imc-exe", type=Path,
                         default=None, help="InsightMapCreator.exeの場所（IMC選択時のみ）")
     parser.add_argument("--refresh", action="store_true",
@@ -243,6 +237,8 @@ def main(argv=None):
                         help="IMCの画像境界フィルターを有効化（標準）")
     parser.add_argument("--copy-to", type=Path,
                         help="Build成功後にAT5と出典・利用上の注意ファイルをコピーするフォルダー")
+    parser.add_argument("--overwrite", action="store_true", help="Replace the existing chart set only after successful conversion and validation")
+    parser.add_argument("--expected-chart", help=argparse.SUPPRESS)
     parser.add_argument("--at5-prefix", default="",
                         help="AT5名の先頭文字とTi2用Atlas Description（例: Map01）")
     parser.add_argument("--confirm-imagery-rights", action="store_true", help="Confirm source rights for the selected imagery area before download/conversion")
@@ -299,12 +295,30 @@ def main(argv=None):
     destination = args.copy_to.resolve() if args.copy_to else None
     if destination is not None and not destination.is_dir():
         parser.error(f"コピー先フォルダーがありません（SDカード接続・ドライブ文字を確認）: {destination}")
-    # 内製・SeaBathyの既存の上書き防止を、画像取得・変換の開始前にも実行する。
-    # IMCは従来の同名地図置換仕様を維持する。
-    if destination is not None and args.backend in ("native", "seabathy"):
-        from at5_output import check_chart_available
-        check_chart_available(destination, args.at5_prefix)
     bbox = args.bbox or (35.140, 139.130, 35.330, 139.590)
+    old_chart = {}
+    notice_name = None
+    if destination is not None:
+        from build_map_raster import expand_bbox_nm
+        notice_name = source_notice_filename(args.at5_prefix, {
+            "base_map": "local_imagery" if args.local_imagery else args.base_map,
+            "zoom": args.zoom, "requested_bbox": expand_bbox_nm(bbox, args.margin_nm),
+        })
+        old_chart = chart_snapshot(destination, args.at5_prefix, notice_name)
+        if args.expected_chart and args.expected_chart != chart_signature(
+                destination, args.at5_prefix, notice_name, old_chart):
+            raise RuntimeError("Output chart changed. Please confirm and build again.")
+        if old_chart and not args.overwrite:
+            # 編集コマンド・手動CLIでも実際の出力先を確認。非対話実行は明示フラグ必須。
+            if sys.stdin.isatty() and sys.stdout.isatty() and not args.expected_chart:
+                print(f"既存の地図 / Existing chart: {args.at5_prefix or '(unnamed)'}: {destination}")
+                print("\n".join(sorted(old_chart)))
+                if input("Replace after successful build? [y/N]: ").strip().lower() != "y":
+                    raise RuntimeError("Chart replacement cancelled.")
+            else:
+                raise RuntimeError(f"AT5 chart name already exists: {destination}\n"
+                                   + "\n".join(sorted(old_chart))
+                                   + "\nConfirm replacement or use --overwrite.")
     bbox_tag = "-".join(("m" if v < 0 else "p") + f"{round(abs(v)*1_000_000):09d}" for v in bbox)
     source_tag = args.base_map
     if args.local_imagery:
@@ -377,18 +391,19 @@ def main(argv=None):
             print(f"Native raster stage: {target} (NOT an AT5 device chart)")
             return
         from at5_writer import export_at5
-        from at5_output import copy_outputs
         work_dir = job / "at5"
         files = export_at5(target, work_dir, args.at5_prefix)
         validate_at5_output(work_dir, output_dir / "source-metadata.json", source_folder,
                             args.min_resolution, args.max_resolution, "native")
         notice_dir = destination if destination is not None else work_dir
-        metadata["conversion_backend"] = "Native Python Atlas v12 (experimental)"
+        metadata["conversion_backend"] = "Native Python Atlas v12"
+        notice = write_source_notice(work_dir, args.at5_prefix, metadata)
         if destination is not None:
-            copy_outputs(files, destination, args.at5_prefix)
-        write_source_notice(notice_dir, args.at5_prefix, metadata)
+            publish_outputs([(p, prefixed_raster_name(p.name, args.at5_prefix)) for p in files]
+                            + [(notice, notice.name)], destination, args.at5_prefix,
+                            old_chart, notice_name)
         print(f"Native AT5 conversion completed: {notice_dir}")
-        print("Device compatibility is not verified; not for navigation.")
+        print("Check the generated chart on your device; not for navigation.")
         if args.view_at5:
             open_completed_at5_viewer(work_dir, "native")
         return
@@ -396,7 +411,6 @@ def main(argv=None):
     if args.backend == "seabathy":
         from tempfile import mkdtemp
         from seabathy_backend import make_mbtiles, convert
-        from at5_output import copy_outputs
         job = Path(mkdtemp(prefix="seabathy-", dir=output_dir))
         mbtiles = make_mbtiles(job / "map.mbtiles", source_folder, metadata, args.at5_prefix)
         work_dir = job / "at5"
@@ -405,12 +419,14 @@ def main(argv=None):
         validate_at5_output(work_dir, output_dir / "source-metadata.json", source_folder,
                             args.min_resolution, args.max_resolution, decoder_exe)
         notice_dir = destination if destination is not None else work_dir
-        metadata["conversion_backend"] = "SeaBathy AT5 Chart Maker (experimental)"
+        metadata["conversion_backend"] = "SeaBathy AT5 Chart Maker"
+        notice = write_source_notice(work_dir, args.at5_prefix, metadata)
         if destination is not None:
-            copy_outputs(files, destination, args.at5_prefix)
-        write_source_notice(notice_dir, args.at5_prefix, metadata)
+            publish_outputs([(p, prefixed_raster_name(p.name, args.at5_prefix)) for p in files]
+                            + [(notice, notice.name)], destination, args.at5_prefix,
+                            old_chart, notice_name)
         print(f"SeaBathy conversion completed: {notice_dir}")
-        print("Device compatibility is not verified; not for navigation.")
+        print("Check the generated chart on your device; not for navigation.")
         if args.view_at5:
             open_completed_at5_viewer(work_dir, decoder_exe)
         return
@@ -508,9 +524,6 @@ def main(argv=None):
                     raise RuntimeError(
                         f"AT5分割番号が連続していないためコピーを中止します: {level:g}"
                     )
-        required = sum(p.stat().st_size for p in at5_files)
-        if shutil.disk_usage(destination).free < required:
-            raise OSError(f"コピー先の空き容量が不足しています: {destination}")
         names_by_source = {}
         for source in at5_files:
             level, index = resolution_by_source[source]
@@ -519,24 +532,11 @@ def main(argv=None):
             names_by_source[source] = (
                 f"{args.at5_prefix}_3DTexture_{level_name}{index_suffix}.at5"
             )
-        for source, target_name in names_by_source.items():
-            temp = destination / (target_name + ".tmp")
-            try:
-                shutil.copy2(source, temp)
-                temp.replace(destination / target_name)
-            finally:
-                temp.unlink(missing_ok=True)
-            print(f"出力先へコピー: {target_name}")
-        expected_names = set(names_by_source.values())
-        raster_prefix = re.escape(args.at5_prefix) + r"_3DTexture_" if args.at5_prefix else r"_3DTexture_"
-        pattern = re.compile(r"^" + raster_prefix + r"(\d+(?:\.\d+)?)(?:_(\d+))?\.at5$")
-        for stale in destination.glob(f"{args.at5_prefix}_3DTexture_*.at5" if args.at5_prefix else "_3DTexture_*.at5"):
-            match = pattern.fullmatch(stale.name)
-            if match and float(match.group(1)) in expected_resolutions:
-                if stale.name not in expected_names:
-                    stale.unlink()
-                    print(f"旧AT5を置換: {stale.name}")
-        write_source_notice(destination, args.at5_prefix, metadata)
+        notice = write_source_notice(work_dir, args.at5_prefix, metadata)
+        if notice.name != notice_name:
+            raise RuntimeError("Source notice name changed during build.")
+        publish_outputs(list(names_by_source.items()) + [(notice, notice.name)],
+                        destination, args.at5_prefix, old_chart, notice_name)
         print(f"コピー完了: {destination}")
     else:
         notice_dir = at5_files[0].parent if at5_files else work_dir

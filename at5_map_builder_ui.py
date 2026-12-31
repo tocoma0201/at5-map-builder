@@ -227,8 +227,8 @@ __MAP_OPTIONS__
 <div class="phone-help-row"><label for="copyTo" data-i18n="outputLabel">出力先フォルダー</label><button class="phone-only phone-help" type="button" data-phone-help="copyTo" data-help-label="outputLabel" aria-haspopup="dialog">?</button></div>
 <div class="path-picker"><input id="copyTo" placeholder="例: F:\ShadedRelief" data-i18n-placeholder="outputPlaceholder" data-i18n-title="outputTip" title="SDカードに保存する場合は、カード直下の ShadedRelief フォルダーを指定してください。例：F:\ShadedRelief。PCに保存する場合は任意のフォルダーを指定できます。"><button id="browseOutput" type="button" data-i18n="browse">参照…</button></div>
 <label for="backend" data-i18n="backendLabel">変換エンジン</label>
-<select id="backend"><option value="native" data-i18n="nativeOption">内製Python（実験的）</option><option value="imc">IMC</option><option value="seabathy" data-i18n="seabathyOption">SeaBathy（実験的）</option></select>
-<div id="phoneEngine" class="phone-only" data-i18n="nativeOption">内製Python（実験的）</div>
+<select id="backend"><option value="native" data-i18n="nativeOption">内製Python</option><option value="imc">IMC</option><option value="seabathy" data-i18n="seabathyOption">SeaBathy</option></select>
+<div id="phoneEngine" class="phone-only" data-i18n="nativeOption">内製Python</div>
 <div id="seabathyPanel" class="actions" hidden><button id="seabathySettings" type="button" data-i18n="seabathySettings">SeaBathy設定</button><span id="seabathyStatus" class="note" data-i18n="checking">確認中…</span></div>
 <dialog id="seabathyDialog">
 <h2 data-i18n="seabathySettings">SeaBathy設定</h2>
@@ -239,7 +239,7 @@ __MAP_OPTIONS__
 <div class="actions"><button id="cancelSeabathy" type="button" data-i18n="cancel">キャンセル</button><button id="saveSeabathy" type="button" class="primary" data-i18n="save">保存</button></div>
 </dialog>
 <div>
-<p id="seaOnlyHelp" class="note" data-i18n="seabathyHelp">実機未検証。地図名は英字を含む24文字以内。既存の地図と異なる名前を指定し、まずPC上のフォルダーへ出力してください。</p>
+<p id="seaOnlyHelp" class="note" data-i18n="seabathyHelp">地図名は英字を含む24文字以内。同名地図の置換には確認が必要です。まずPC上のフォルダーへ出力してください。</p>
 <label><input type="checkbox" id="viewAt5"> <span data-i18n="viewAt5">作成成功後にAT5 Map Viewerを開く</span></label>
 </div>
 <div id="imcPanel" class="actions" hidden><button id="imcSettings" type="button" data-i18n="imcSettings">IMC設定</button><span id="imcStatus" class="note" data-i18n="checking">確認中…</span></div>
@@ -286,8 +286,8 @@ const messages={
  ja:{title:'Lowrance魚群探知機用 AT5地図作成ツール',languageLabel:'Language',mapInstructions:'地図は通常ドラッグで移動できます。「範囲選択」をONにした間だけドラッグで範囲を囲めます。座標は「南 西 北 東」の順で入力します。最後に使った範囲は次回も保持されます。',selectOff:'範囲選択: OFF（ドラッグで地図移動）',selectOn:'範囲選択: ON（ドラッグで範囲指定）',baseMapLabel:'背景地図',lakeContours:'湖沼図（湖の等深線）を重ねる',lakeContoursTip:'このチェックボックスを入れると、湖沼図の等深線が作成する地図に含まれます。魚探上で湖沼図の等深線だけを個別に表示・非表示にはできません。海や未調査の湖沼の等深線は含まれません。カナダの地図ではマニトバ州が公開する調査済み湖沼の等深線を使用します。',zoomLabel:'出力ズームレベル',zoomTip:'ZLを1段上げると、地図の細かさ（地上解像度）は約2倍になります。同じ範囲で必要なタイル数・画像データ量は約4倍が目安です。完成容量は写真の内容や圧縮率で変わります。ブラウザーの表示倍率は変わりません。',mapAvailability:'湖沼図は国土地理院が公開する調査済み湖沼の範囲で利用できます。航空写真・湖沼図の取得範囲は地図上で確認してください。',bboxLabel:'範囲（南, 西, 北, 東）',bboxTip:'南, 西, 北, 東の順に入力し、Enterで地図上の選択範囲へ反映します。',mapNameLabel:'魚探で選ぶ地図名／AT5先頭文字（任意）',outputLabel:'出力先フォルダー',outputTip:'SDカードに保存する場合は、カード直下の ShadedRelief フォルダーを指定してください。PCに保存する場合は任意のフォルダーを指定できます。',browse:'参照…',imcSettings:'IMC設定',checking:'確認中…',imcDialogTitle:'IMCの場所を設定',imcHelp:'「参照…」からInsightMapCreator.exeを選ぶか、エクスプローラーでコピーしたパスを貼り付けてください。Raster Mode設定を自動取得するため、mapcreator.zip内のSample ZIPをIMC本体の近くに残してください（展開不要）。設定はこのPCに保存され、「IMC設定」からいつでも変更できます。',imcPathLabel:'InsightMapCreator.exeのパス',cancel:'キャンセル',save:'保存',buildNotes:'生成条件：Min 1〜Max 8192 / Filter Alpha 0。容量1,000 MB・タイル数1,000枚は目安です。超えても警告のみで作成を続けます。名前を入力すると、AT5ファイル名の先頭と魚探の地図名に使われます。',legalSummary:'出典・安全上の注意',legalBody:'生成地図は正式な航海用海図ではありません。利用前に出典・地域ごとの利用条件と、機器上での表示を確認してください。ビルドで使った出典と注意事項はAT5と一緒に保存されます。',commandLabel:'PowerShellコマンド（編集できます）',runPowerShell:'PowerShellで実行',starting:'起動しています…',windowsOnly:'本ツールはWindows専用です。画面表示は日本語・英語を選べます。ビルドスクリプトのターミナル出力は日本語です。',rangeInvalid:'範囲の数値が不正です。南 西 北 東の順に入力してください。',rangeUpdated:'範囲を更新しました。',estimate:(a,z,m,b)=>`範囲面積 約${a} km² / ZL${z}のAT5概算 約${m} MiB（${b} MB）。目安は1,000 MB以内。実サイズは地図の内容や圧縮率で変わります。`,imcValid:'IMC設定済み',imcMissing:'IMC設定を確認してください',imcUnset:'IMC未設定',rangeLoaded:'範囲を読み込みました。地図はドラッグで移動できます。',defaultRange:'既定の範囲を表示しています。',bboxError:'先に正しい範囲を指定してください。',outputMissing:'出力先パスを入力してください。',nameError:'AT5名の先頭文字は半角英数字とハイフンで入力してください。',commandError:'PowerShellコマンドを確認してください。',buildRunning:'Buildを実行中です。詳細はPowerShellで確認できます。',buildDone:'Buildが完了しました。PowerShellで結果を確認できます。',buildFailed:'Buildに失敗しました。PowerShellで詳細を確認してください。',buildEnded:'処理が終了しました。ログを確認してください。',imcPathRequired:'InsightMapCreator.exeのパスを入力してください。',imcChecking:'IMCと付属設定を確認しています…',imcSaved:'IMCの場所を保存しました。',rangeBad:'bboxは南・西・北・東の4数値で指定してください。'},
  en:{title:'AT5 Map Builder for Lowrance Fish Finders',languageLabel:'Language',mapInstructions:'Drag the map to move it. Turn on “Select area” to draw a map area by dragging. Enter coordinates in south, west, north, east order. The last area is restored next time.',selectOff:'Select area: OFF (drag to move map)',selectOn:'Select area: ON (drag to select area)',baseMapLabel:'Base map',lakeContours:'Overlay lake depth contours',lakeContoursTip:'When checked, lake depth contours from GSI (Japan) or surveyed Manitoba lakes (Canada) are included in the generated map. They are baked into the map and cannot be toggled independently on the fish finder. Sea contours and unsurveyed lakes are not included. Other map sources do not support this overlay.',zoomLabel:'Output zoom level',zoomTip:'Increasing ZL by one doubles ground detail (resolution). For the same area, tile count and image data are roughly four times larger. Final size depends on image content and compression. This does not change the browser zoom.',mapAvailability:'GSI lake maps are available only for surveyed lakes published by GSI. Check the map to see aerial imagery and lake-map coverage.',bboxLabel:'Area (south, west, north, east)',bboxTip:'Enter coordinates in south, west, north, east order. Press Enter to update the selected map area.',mapNameLabel:'Map name shown on the fish finder / AT5 filename prefix (optional)',outputLabel:'Output folder',outputTip:'For an SD card, select the ShadedRelief folder at the card root. You can choose any folder on your PC.',browse:'Browse...',imcSettings:'IMC settings',checking:'Checking...',imcDialogTitle:'Set IMC location',imcHelp:'Select InsightMapCreator.exe with Browse... or paste its path from File Explorer. Keep the Sample ZIP from mapcreator.zip near the IMC application (no extraction required). Raster Mode settings are read automatically. The setting is saved on this PC and can be changed here at any time.',imcPathLabel:'InsightMapCreator.exe path',cancel:'Cancel',save:'Save',buildNotes:'Build settings: Min 1 to Max 8192 / Filter Alpha 0. The 1,000 MB and 1,000 tile figures are guidelines; exceeding them shows a warning but does not stop the build. The name is used as the AT5 filename prefix and map name shown on the fish finder.',legalSummary:'Sources and safety',legalBody:'Generated maps are not official navigational charts. Check source credits, local terms, and the map display on your device before use. A source and safety notice is saved alongside the AT5 files.',commandLabel:'PowerShell command (editable)',runPowerShell:'Run in PowerShell',starting:'Starting...',windowsOnly:'This tool runs on Windows only. The UI is available in Japanese and English. Build script output in the terminal remains Japanese.',rangeInvalid:'Invalid area coordinates. Enter south, west, north, east.',rangeUpdated:'Area updated.',estimate:(a,z,m,b)=>`Area: about ${a} km² / Estimated AT5 size at ZL${z}: about ${m} MiB (${b} MB). Aim for 1,000 MB or less. Actual size varies with map content and compression.`,imcValid:'IMC configured',imcMissing:'Check IMC settings',imcUnset:'IMC not configured',rangeLoaded:'Area loaded. Drag the map to move it.',defaultRange:'Showing the default area.',bboxError:'Enter a valid area first.',outputMissing:'Enter an output folder.',nameError:'Use ASCII letters, numbers, and hyphens for the AT5 name prefix.',commandError:'Check the PowerShell command.',buildRunning:'Build is running. See PowerShell for details.',buildDone:'Build completed. Check the result in PowerShell.',buildFailed:'Build failed. See PowerShell for details.',buildEnded:'Process ended. Check the log.',imcPathRequired:'Enter the path to InsightMapCreator.exe.',imcChecking:'Checking IMC and its settings...',imcSaved:'IMC location saved.',rangeBad:'Enter four numeric coordinates in south, west, north, east order.'}
 };
-Object.assign(messages.ja,{seaBuildNotes:'試験版：Min 1〜Max 8192。地図名は必須（英字を含む半角24文字以内）。まずPC内の空フォルダーに出力してください。',backendLabel:'変換エンジン',nativeOption:'内製Python（実験的）',seabathyOption:'SeaBathy（実験的）',seabathyPathLabel:'sat2at5.exe の場所',viewAt5:'作成成功後にAT5 Map Viewerを開く',seabathyHelp:'実機未検証。地図名は英字を含む24文字以内。既存の地図と異なる名前を指定し、まずPC上のフォルダーへ出力してください。',seabathyNameError:'地図名は英字を含む1〜24文字の半角英数字とハイフンで指定してください。',seabathyPathError:'sat2at5.exe のパスを指定してください。'});
-Object.assign(messages.en,{seaBuildNotes:'Experimental backend: Min 1 to Max 8192. Chart name required (up to 24 ASCII characters with a letter). Export to an empty PC folder first.',backendLabel:'Conversion engine',nativeOption:'Native Python (experimental)',seabathyOption:'SeaBathy (experimental)',seabathyPathLabel:'sat2at5.exe path',viewAt5:'Open AT5 Map Viewer after successful build',seabathyHelp:'Not device-tested. Use a chart name of up to 24 characters, including a letter. Choose a new name and write to a PC folder first.',seabathyNameError:'This backend requires a chart name of 1–24 ASCII letters, digits or hyphens, including at least one letter.',seabathyPathError:'Enter the path to sat2at5.exe.'});
+Object.assign(messages.ja,{seaBuildNotes:'生成条件：Min 1〜Max 8192。地図名は必須（英字を含む半角24文字以内）。まずPC内のフォルダーに出力してください。',backendLabel:'変換エンジン',nativeOption:'内製Python',seabathyOption:'SeaBathy',seabathyPathLabel:'sat2at5.exe の場所',viewAt5:'作成成功後にAT5 Map Viewerを開く',seabathyHelp:'地図名は英字を含む24文字以内。同名地図の置換には確認が必要です。まずPC上のフォルダーへ出力してください。',seabathyNameError:'地図名は英字を含む1〜24文字の半角英数字とハイフンで指定してください。',seabathyPathError:'sat2at5.exe のパスを指定してください。'});
+Object.assign(messages.en,{seaBuildNotes:'Build settings: Min 1 to Max 8192. Chart name required (up to 24 ASCII characters with a letter). Export to a PC folder first.',backendLabel:'Conversion engine',nativeOption:'Native Python',seabathyOption:'SeaBathy',seabathyPathLabel:'sat2at5.exe path',viewAt5:'Open AT5 Map Viewer after successful build',seabathyHelp:'Use a chart name of up to 24 characters, including a letter. Replacing an existing chart requires confirmation. Write to a PC folder first.',seabathyNameError:'This backend requires a chart name of 1–24 ASCII letters, digits or hyphens, including at least one letter.',seabathyPathError:'Enter the path to sat2at5.exe.'});
 Object.assign(messages.ja,{mapNameRequired:'魚探で選ぶ地図名／AT5先頭文字（必須）',seabathySettings:'SeaBathy設定',seabathyDialogHelp:'SeaBathyのprogramフォルダーにあるsat2at5.exeを指定してください。',seabathyValid:'SeaBathy設定済み',seabathyMissing:'SeaBathy未設定',seabathySaved:'SeaBathy設定を保存しました。',openAt5Viewer:'既存AT5を開く（AT5 Map Viewer）',viewerOpening:'AT5を読み込んでいます…',viewerOpened:'AT5 Map Viewerを開きました。',viewerCancelled:'AT5の選択をキャンセルしました。',viewerError:'AT5 Map Viewerを開けませんでした。'});
 Object.assign(messages.en,{mapNameRequired:'Chart name / AT5 filename prefix (required)',seabathySettings:'SeaBathy settings',seabathyDialogHelp:'Select sat2at5.exe in the SeaBathy program folder.',seabathyValid:'SeaBathy configured',seabathyMissing:'SeaBathy not configured',seabathySaved:'SeaBathy settings saved.',openAt5Viewer:'Open existing AT5 (AT5 Map Viewer)',viewerOpening:'Reading AT5 files…',viewerOpened:'AT5 Map Viewer opened.',viewerCancelled:'AT5 selection cancelled.',viewerError:'Could not open AT5 Map Viewer.'});
 
@@ -664,10 +664,11 @@ function updateEstimate(){
  el.textContent=t('estimate',Math.round(areaKm2(bbox)),zoom,mib,mb)+(warning?' '+localized(region.warning):'');
 }
 // 現在の入力値からPowerShellコマンド欄を再生成する。
+let generatedCommand="";
 function updateCommand(){
  const a=parseBox(box.value),dest=copyTo.value.trim(),name=mapName.value.trim();
  const desktopNative=backendBox.value==='native',desktopSea=backendBox.value==='seabathy',desktopNamed=desktopNative||desktopSea;
- if((localSelected()&&(!localPreview||!localIntersects(a,localPreview.bounds)))||!valid(a)||!dest||(desktopSea&&!seabathyConfigured)||(desktopNamed?(!seaNameValid(name)):!imcConfigured)){commandBox.value='';return}
+ if((localSelected()&&(!localPreview||!localIntersects(a,localPreview.bounds)))||!valid(a)||!dest||(desktopSea&&!seabathyConfigured)||(desktopNamed?(!seaNameValid(name)):!imcConfigured)){commandBox.value='';generatedCommand='';return}
  const q=v=>"'"+String(v).replace(/'/g,"''")+"'";
  const args=[pythonExecutable,toolRoot.replace(/\\/g,'/')+'/build_at5_map.py',
   '--bbox',...a.map(v=>String(Number(v).toFixed(6))),
@@ -678,7 +679,7 @@ function updateCommand(){
  if(document.getElementById('viewAt5').checked)args.push('--view-at5');
  if(lakeContoursBox.checked)args.push('--lake-contours');
  if(name)args.push('--at5-prefix',name);
- commandBox.value="Set-Location -LiteralPath "+q(toolRoot)+"; & "+args.map(q).join(' ')+
+ generatedCommand=commandBox.value="Set-Location -LiteralPath "+q(toolRoot)+"; & "+args.map(q).join(' ')+
   "; if ($LASTEXITCODE -ne 0) { Write-Host ('Build failed: ' + $LASTEXITCODE) -ForegroundColor Red }";
 }
 let saveQueue=Promise.resolve();
@@ -860,6 +861,7 @@ async function runBuild(inBackground=false){
  else if(!imcConfigured){document.getElementById('imcSettings').onclick();return}
  if(name&&!/^[A-Za-z0-9-]{1,32}$/.test(name)){status(t('nameError'));return}
  if(!inBackground&&!command){status(t('commandError'));return}
+ const generated=inBackground||command===generatedCommand;
  const info=selectedSource();
  if(info.rights_confirmation){
   if(info.restricted_bounds&&!withinBounds(a,info.restricted_bounds)){status(localized(info.ui_restricted),true,true);return}
@@ -871,8 +873,27 @@ async function runBuild(inBackground=false){
  }
  buildSubmitting=true;phoneLaunchError=false;phoneEl('phoneBuild').disabled=true;
  try{
-  if(!await persist())return;
   const payload={bbox:a,copyTo:dest,at5Prefix:name,backend:inBackground?'native':backendBox.value,...(inBackground?{}:{imcExe:imc,seabathyExe:seaExe()}),confirmImageryRights:!!info.rights_confirmation,baseMap:baseMapBox.value,localFolder:localFolder.value.trim(),localCredit:localCredit.value.trim(),zoom:Number(mapZoomBox.value),lakeContours:lakeContoursBox.checked,viewAt5:document.getElementById('viewAt5').checked===true,language,coordinateFormat:coordinateFormatBox.value};
+  // 編集したコマンドは実際の出力先が違う可能性があるのでCLI側で確認する。
+  if(generated){
+   const response=await fetch('/chart-conflicts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+   const check=await response.json();
+   if(!response.ok)throw Error(check.error||t('powershellError'));
+   if(!Array.isArray(check.files)||!(/^[a-f0-9]{64}$/).test(check.signature))throw Error('Invalid chart check response');
+   if(check.files.length){
+    const chart=name||(language==='ja'?'（地図名なし）':'(unnamed chart)');
+    const fileList=check.files.slice(0,8).join('\n')+(check.files.length>8?`\n… (+${check.files.length-8})`:'');
+    const actualDest=check.destination||dest;
+    const message=language==='ja'?
+      `既存の地図「${chart}」を上書きしますか？\n出力先: ${actualDest}\n対象: ${check.files.length} ファイル\n${fileList}\n\n新しい地図の作成・検証に成功した場合のみ置き換えます。`:
+      `Replace existing chart "${chart}"?\nOutput: ${actualDest}\nFiles: ${check.files.length}\n${fileList}\n\nThe old chart will be replaced only after successful conversion and validation.`;
+    if(!confirm(message)){status(language==='ja'?'地図作成をキャンセルしました。':'Chart build cancelled.');return}
+    payload.overwrite=true;
+   }
+   payload.expectedChart=check.signature;
+   if(!inBackground)command=command.replace("; if ($LASTEXITCODE", ` '--expected-chart' '${check.signature}'${payload.overwrite?" '--overwrite'":''}; if ($LASTEXITCODE`);
+  }
+  if(!await persist())return;
   if(!inBackground)payload.command=command;
   const r=await fetch(inBackground?'/build':'/powershell',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
   const j=await r.json();if(!r.ok)throw Error(j.error||t('powershellError'));
@@ -1194,6 +1215,15 @@ class AppState:
             if not Path(copy_to).is_dir():
                 raise ValueError(f"出力先フォルダーがありません: {copy_to}")
             _, converter_args = self.resolve_converter({**data, "backend": "native"}, saved, at5_prefix)
+            check = output_chart_check(data)
+            expected_chart = data.get("expectedChart")
+            overwrite = data.get("overwrite") is True
+            if expected_chart is not None and expected_chart != check["signature"]:
+                raise RuntimeError("Output chart changed. Please confirm and build again.")
+            if check["files"] and not (overwrite and expected_chart == check["signature"]):
+                raise RuntimeError("AT5 chart name already exists. Confirm replacement first.")
+            if overwrite and expected_chart != check["signature"]:
+                raise RuntimeError("Chart replacement requires confirmation.")
             if not BUILDER.is_file():
                 raise FileNotFoundError(f"Buildスクリプトがありません: {BUILDER}")
             self.save({"bbox": bbox, "copyTo": copy_to, "at5Prefix": at5_prefix,
@@ -1228,9 +1258,12 @@ class AppState:
                 command.append("--view-at5")
             if at5_prefix:
                 command.extend(["--at5-prefix", at5_prefix])
+            command.extend(["--expected-chart", check["signature"]])
+            if overwrite:
+                command.append("--overwrite")
             try:
                 proc = subprocess.Popen(
-                    command, cwd=ROOT, stdout=subprocess.PIPE,
+                    command, cwd=ROOT, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                     stderr=subprocess.STDOUT, text=True, encoding="utf-8",
                     errors="replace", bufsize=1,
                     env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1", "PYTHONUNBUFFERED": "1"},
@@ -1523,6 +1556,26 @@ def validate_at5_prefix(value):
         raise ValueError("AT5名の先頭文字は32文字以内で指定してください")
     return prefix
 
+def output_chart_check(data):
+    from at5_output import chart_snapshot, chart_signature, source_notice_filename
+    raw = str(data.get("copyTo", "")).strip()
+    if not raw or not Path(raw).is_dir():
+        raise ValueError(f"出力先フォルダーがありません: {raw}")
+    destination = Path(raw).resolve()
+    name = validate_at5_prefix(data.get("at5Prefix", ""))
+    base_map = str(data.get("baseMap", DEFAULT_BASE_MAP))
+    if base_map not in BASE_MAPS and base_map != "local_imagery":
+        raise ValueError("Invalid base map")
+    zoom = int(data.get("zoom", DEFAULT_ZOOM))
+    if zoom not in (15, 16, 17):
+        raise ValueError("Invalid zoom")
+    notice = source_notice_filename(name, {"base_map": base_map, "zoom": zoom,
+                                          "requested_bbox": validate_bbox(data.get("bbox"))})
+    existing = chart_snapshot(destination, name, notice)
+    return {"files": sorted(existing), "destination": str(destination),
+            "signature": chart_signature(destination, name, notice, existing)}
+
+
 def preview_source_for_path(path):
     route = path.split("/")[1] if path.startswith("/") else ""
     return next((key for key, info in TILE_SOURCES.items()
@@ -1664,6 +1717,8 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_json(200, open_existing_at5(data))
             elif path == "/state":
                 self.send_json(200, state.save(data))
+            elif path == "/chart-conflicts":
+                self.send_json(200, output_chart_check(data))
             elif path == "/build":
                 state.start_build(data)
                 self.send_json(202, {"started": True})
