@@ -17,11 +17,14 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    outputs:
+      release_tag: ${{ steps.create-tag.outputs.release_tag }}
     steps:
       - name: リポジトリを取得
         uses: actions/checkout@v4
 
       - name: VERSIONを検証してタグを作成
+        id: create-tag
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -50,3 +53,18 @@ jobs:
             -f "ref=refs/tags/$tag" \
             -f "sha=$GITHUB_SHA"
           echo "タグ $tag を作成しました。"
+          # 正式版のみパッケージ化。既存タグ（上の分岐）やプレリリースは自動生成しない。
+          if [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "release_tag=$tag" >> "$GITHUB_OUTPUT"
+          fi
+
+  build-packages:
+    name: 正式バージョンのパッケージを作成
+    needs: create-version-tag
+    if: needs.create-version-tag.outputs.release_tag != ''
+    # タグ作成用の書き込み権限をパッケージ作成に引き継がない。
+    permissions:
+      contents: read
+    uses: ./.github/workflows/app-packages.yml
+    with:
+      release_tag: ${{ needs.create-version-tag.outputs.release_tag }}

@@ -6,7 +6,7 @@
 
 ## 1. パッケージ関連
 
-パッケージは [Windows installer and Android APK](https://github.com/tocoma0201/at5-map-builder/actions/workflows/app-packages.yml) の手動実行で作成します。処理詳細は同ワークフロー定義を参照してください。
+パッケージは [Windows installer and Android APK](https://github.com/tocoma0201/at5-map-builder/actions/workflows/app-packages.yml) で作成します（正式タグ作成時の自動実行・開発時の手動実行）。処理詳細は同ワークフロー定義を参照してください。
 
 | ファイル | 役割 |
 |---|---|
@@ -34,7 +34,7 @@
 | `imc-diagnostic.yml` | WindowsでIMCの合成データ診断 |
 | `seabathy-smoke.yml` | WindowsでSeaBathy変換テスト |
 | `release-check.yml` | 公開前のAT5・UI総合確認（合成データまたは許可済みオンライン地図） |
-| `version-tag.yml` | mainのVERSIONからGitタグを作成 |
+| `version-tag.yml` | mainのVERSIONからGitタグを作成し、正式版のパッケージ作成を呼び出す |
 
 | スクリプト | 目的 |
 |---|---|

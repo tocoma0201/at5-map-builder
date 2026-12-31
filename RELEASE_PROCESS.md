@@ -22,7 +22,9 @@
 
 同じタグが既に同じコミットにある場合、再実行は成功扱いになります。同名タグが別のコミットに存在する場合は、既存タグを上書きせずエラーにします。その場合は `VERSION` を未使用の新しい番号に変更してください。
 
-このActionsが作成するのはGitタグです。GitHubの「Releases」に説明文や配布ファイルを掲載するリリース公開は自動では行いません。
+新しい正式版タグ（例: `v0.7.0`）の作成後は、同一コミットからWindowsインストーラーとAndroid APKを自動生成します。個別に作成してpushした正式版タグも対象です。通常のコミットや同一タグの再確認、プレリリースタグでは自動生成しません。
+
+開発時や再生成時には [Windows installer and Android APK](https://github.com/tocoma0201/at5-map-builder/actions/workflows/app-packages.yml) を手動実行できます。成果物はActionsのArtifactsから確認します。正式署名の設定は別途必要です。GitHubの「Releases」への添付・公開は自動では行いません。
 
 ## ブランチ運用
 

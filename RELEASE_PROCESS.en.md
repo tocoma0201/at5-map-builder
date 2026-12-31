@@ -22,7 +22,9 @@ The workflow uses the `GITHUB_TOKEN` with `contents: write` permission limited t
 
 If the same tag already points to the same commit, rerunning succeeds. If the tag points to a different commit, the workflow fails without overwriting it. Change `VERSION` to a new, unused version.
 
-This workflow creates a Git tag only. It does not automatically publish a GitHub Release with release notes or downloadable files.
+After creating a new stable version tag (for example `v0.7.0`), the workflow builds the Windows installer and Android APK from the same commit. A separately pushed stable version tag also triggers packaging. Ordinary commits, rechecking existing tags, and prerelease tags do not automatically build packages.
+
+For development or rebuilding, manually run [Windows installer and Android APK](https://github.com/tocoma0201/at5-map-builder/actions/workflows/app-packages.yml). Check the generated artifacts in Actions. Production signing requires separate configuration. Attaching files to a GitHub Release and publishing it remain manual.
 
 ## Branch workflow
 

@@ -6,7 +6,7 @@ This developer index identifies the purpose of repository scripts and modules. S
 
 ## 1. Packaging
 
-Packages are built through the manual [Windows installer and Android APK](https://github.com/tocoma0201/at5-map-builder/actions/workflows/app-packages.yml) workflow. See its definition for execution details.
+Packages are built through the [Windows installer and Android APK](https://github.com/tocoma0201/at5-map-builder/actions/workflows/app-packages.yml) workflow (automatically for release tags, manually for development). See its definition for execution details.
 
 | File | Role |
 |---|---|
@@ -34,7 +34,7 @@ These workflows call test and diagnostic scripts. See each YAML definition for c
 | `imc-diagnostic.yml` | Windows IMC synthetic diagnostic |
 | `seabathy-smoke.yml` | Windows SeaBathy conversion test |
 | `release-check.yml` | Pre-release AT5 and UI checks with synthetic or approved online maps |
-| `version-tag.yml` | Git tag from VERSION on main |
+| `version-tag.yml` | Git tag from VERSION on main; call the package workflow for stable releases |
 
 | Script | Purpose |
 |---|---|

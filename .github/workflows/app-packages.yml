@@ -1,18 +1,58 @@
 name: Windows installer and Android APK
 
 on:
+  # 開発時はActions画面からブランチまたはタグを選んで手動実行する。
   workflow_dispatch:
+  # 手動で作成・pushされた正式バージョンタグを対象にする。
+  # 通常のブランチpushではパッケージを生成しない。
   push:
-    branches: [test/imc-sb-device-maps]
-    paths:
-      - 'packaging/**'
-      - '.github/workflows/app-packages.yml'
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+  # GITHUB_TOKENで自動作成したタグのpushは別のActionsを起動しないため、
+  # version-tag.ymlから同一コミットのこのワークフローを直接呼び出す。
+  workflow_call:
+    inputs:
+      release_tag:
+        description: Created release tag
+        type: string
+        required: true
 
 permissions:
   contents: read
 
 jobs:
+  validate-version:
+    # タグ削除では生成しない。手動実行と自動リリースでは同じ検査を通す。
+    if: github.event_name != 'push' || !github.event.deleted
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify package version and release tag
+        shell: bash
+        env:
+          RELEASE_TAG: ${{ inputs.release_tag || (github.ref_type == 'tag' && github.ref_name) || '' }}
+        run: |
+          set -euo pipefail
+          version="$(tr -d '\r\n' < VERSION)"
+          # AndroidのversionCodeも数値3要素から生成する。
+          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Package VERSION must use major.minor.patch (for example 0.7.0)."
+            exit 1
+          fi
+          if [[ -n "$RELEASE_TAG" ]]; then
+            if [[ "$RELEASE_TAG" != "v$version" ]]; then
+              echo "::error::VERSION and release tag differ."
+              exit 1
+            fi
+            # タグと実際のチェックアウト先が異なるパッケージを作らない。
+            # 注釈付きタグもコミットへ展開して比較する。
+            git fetch --no-tags origin "refs/tags/$RELEASE_TAG"
+            if [[ "$(git rev-parse 'FETCH_HEAD^{commit}')" != "$(git rev-parse HEAD)" ]]; then
+              echo "::error::Release tag does not point to the checked-out commit."
+              exit 1
+            fi
+          fi
   windows:
+    needs: validate-version
     runs-on: windows-latest
     timeout-minutes: 30
     steps:
@@ -59,6 +99,7 @@ jobs:
           path: packaging/windows/dist/*Setup.exe
           if-no-files-found: error
   android:
+    needs: validate-version
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -84,6 +125,7 @@ jobs:
         run: |
           python -m pip install Pillow==12.1.1 numpy==2.4.6 rasterio==1.5.2 certifi zstandard==0.25.0
           python -m unittest -v test_android_package test_local_imagery
+      # prepare.pyが生成領域を初期化するため、GeoTIFFネイティブ資材は後から配置する。
       - name: Stage Android GeoTIFF shared libraries and data
         run: python packaging/android/stage_geo_native.py
       - name: Build test APK
