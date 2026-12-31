@@ -2,66 +2,27 @@
 
 [日本語](DEVELOPMENT_SCRIPTS.md) | [Development and release process](RELEASE_PROCESS.en.md)
 
-This guide is for developers maintaining the application, tests and packages. It centralizes script purposes and execution order. Run commands from the repository root unless otherwise stated.
+This developer index identifies the purpose of repository scripts and modules. Scripts and workflow definitions are the source of truth for commands, dependency versions and execution order; this index does not duplicate them.
 
-## 1. Build distribution packages
+## 1. Packaging
 
-Windows and Android reuse the common Python source and root VERSION file. Rebuild the packages from the commit to distribute; changing the repository does not update packages already distributed.
-
-Run [Windows installer and Android APK](https://github.com/tocoma0201/at5-map-builder/actions/workflows/app-packages.yml) via GitHub Actions and choose the target branch. On the current test branch, changes to `packaging/**` or that workflow also trigger it. Ordinary Python-only changes do not automatically build packages. Successful runs provide Artifacts; publishing a GitHub Release is a separate, currently manual step.
+Packages are built through the manual [Windows installer and Android APK](https://github.com/tocoma0201/at5-map-builder/actions/workflows/app-packages.yml) workflow. See its definition for execution details.
 
 | File | Role |
 |---|---|
-| `.github/workflows/app-packages.yml` | Build, test and upload Windows and Android packages |
 | `packaging/windows/stage.py` | Stage standalone Python, dependencies and application |
 | `packaging/windows/Launch_AT5.bat` | Start the installed application with bundled Python |
 | `packaging/windows/installer.iss` | Inno Setup installer/uninstaller definitions |
 | `packaging/android/prepare.py` | Stage shared Python and Leaflet |
-| `packaging/android/stage_geo_native.py` | Stage Android native libraries, projection data and license documents |
+| `packaging/android/stage_geo_native.py` | Stage Flet Android shared libraries, PROJ/GDAL data and license documents (pins and hashes in script) |
 | `packaging/android/build.gradle`, `settings.gradle`, `app/build.gradle` | Gradle, Chaquopy, SDK, dependencies, ABIs and version |
 | `packaging/android/android_runtime.py` | Android HTTP server, background build, storage, Viewer and ZIP export |
 | `packaging/android/mobile_bc1.py` | Android BC1 encoder |
 | `packaging/android/app/src/main/java/org/at5mapbuilder/mobile/MainActivity.java` | WebView, system file/folder dialogs and export |
 
-### Windows x64 local build
-
-Use official CPython 3.12 x64 with Tcl/Tk, Inno Setup 6 and network access to obtain dependencies.
-
-```powershell
-python packaging/windows/stage.py
-$version = (Get-Content VERSION -Raw).Trim()
-Push-Location packaging/windows
-try {
-    & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppVersion=$version" installer.iss
-    if ($LASTEXITCODE -ne 0) { throw "Installer compilation failed" }
-} finally { Pop-Location }
-```
-
-Staging: `packaging/windows/stage/`; installer: `packaging/windows/dist/`. CI checks isolated installation, Python and application imports, and uninstall. Verify GUI launch, map creation and Viewer on Windows before formal distribution. The current installer is unsigned.
-
-### Android local build (Linux or CI)
-
-Use Python 3.12, Java 17, Gradle 8.9, Android SDK 35, npm and network access. Keep this order: prepare.py removes the previous staged bundle.
-
-```bash
-tmp=$(mktemp -d)
-mkdir -p "$tmp/leaflet"
-npm pack leaflet@1.9.4 --pack-destination "$tmp"
-tar -xzf "$tmp/leaflet-1.9.4.tgz" -C "$tmp/leaflet"
-cp "$tmp/leaflet/package/LICENSE" "$tmp/leaflet/package/dist/LICENSE"
-python packaging/android/prepare.py "$tmp/leaflet/package/dist"
-python -m pip install zstandard==0.25.0
-python packaging/android/stage_geo_native.py
-(cd packaging/android && AT5_BUILD_PYTHON=python gradle --no-daemon :app:assembleDebug)
-```
-
-APK: `packaging/android/app/build/outputs/apk/debug/`. The bundle and shared libraries are generated under `packaging/android/app/src/main/python/at5_bundle/` and `app/src/main/jniLibs/<ABI>/` under the Android project; keep generated files out of Git.
-
-The APK uses prebuilt Flet wheels (NumPy 2.4.6, Rasterio 1.5.2 and GDAL 3.13.3) and Android shared libraries. Architecture-independent PROJ 9.9.0 and GDAL 3.13.3 data come from pinned, SHA-256-verified conda-forge packages; no Linux executables are included. License documents supplied by these wheels and data packages are retained in the APK. Review the full dependency license set before formal distribution. [Flet wheel index](https://pypi.flet.dev/).
-
-Supported ABIs: arm64-v8a and x86_64. The test APK uses application ID `org.at5mapbuilder.mobile.test`; release signing is not configured. APKs signed with different keys cannot update each other; export important maps before uninstalling. Android does not bundle IMC or SeaBathy. Android-only adaptations reside in its runtime to preserve desktop behavior.
-
 ## 2. Automated tests and diagnostics
+
+These workflows call test and diagnostic scripts. See each YAML definition for commands and triggers.
 
 | Workflow (.github/workflows/) | Purpose |
 |---|---|
@@ -75,21 +36,8 @@ Supported ABIs: arm64-v8a and x86_64. The test APK uses application ID `org.at5m
 | `release-check.yml` | Pre-release AT5 and UI checks with synthetic or approved online maps |
 | `version-tag.yml` | Git tag from VERSION on main |
 
-Offline regression tests (Python 3.12, Node.js):
-
-```bash
-python -m pip install -r requirements.txt -r requirements-local-imagery.txt
-python -m unittest discover -v
-node test_provider_ui.js
-node test_provider_ui.js --test
-node --test test_at5_viewer.js
-```
-
-Record the tested commit, dependency versions and Actions run ID. See each workflow for its precise dependency versions and triggers. Download online maps or upload chart artifacts only with verified rights. CI success alone does not establish device compatibility.
-
 | Script | Purpose |
 |---|---|
-| `test_*.py`, `test_*.js` | Shared functions, providers, UI, engines, output, overwrite and mobile regression tests |
 | `test_android_package.py` | Android runtime adapter tests on host Python |
 | `test_android_geotiff_probe.py` | Synthetic GeoTIFF import through export inside the probe APK |
 | `android-emulator-smoke.sh` | ADB startup/UI checks, logs and screenshots |
@@ -101,15 +49,37 @@ Record the tested commit, dependency versions and Actions run ID. See each workf
 | `diagnose_imc.py`, `inspect_imc_output.py` | IMC diagnostics and output inspection |
 | `imc_ci_license.py` | IMC license-confirmation handling for CI |
 
+### Individual regression tests
+
+| File | Coverage |
+|---|---|
+| `test_at5_native.py`, `test_at5_validation.py` | Native AT5 generation, structure and image validation |
+| `test_build_completion.py` | Viewer on success and existing chart protection |
+| `test_canada_imagery.py`, `test_cbmt.py` | Canadian imagery, bathymetry and CBMT |
+| `test_device_mode.py`, `test_device_pairs.py` | Device-test mode and three-engine comparison |
+| `test_imc_ui_errors.py`, `test_seabathy_backend.py` | IMC error messages and SeaBathy adapter |
+| `test_local_imagery.py` | GeoTIFF position, color, missing data and AT5 |
+| `test_mobile_build.py` | Background build from phone layout |
+| `test_provider_registry.py`, `test_provider_regression.py` | Provider registry, restrictions, imagery and attribution |
+| `test_provider_ui.js` | Provider UI switching and device-test mode |
+| `test_at5_viewer.js` | Viewer resolutions, position, scale and touch |
+| `test_release_test.py` | Release verification logic |
+| `test_requirements_encoding.py` | pip encoding compatibility on non-UTF-8 locales |
+| `test_tile_fallback.py` | Missing tiles |
+| `test_version_check.py` | Update notifications and network failure handling |
+
 ## 3. Shared application and conversion code
 
 | File | Purpose |
 |---|---|
-| `setup.ps1`, `Install_Python.bat`, `Start_AT5_Map_Builder.bat` | Source-based setup and launch |
+| `Install_Python.bat` | Install Python for the source version |
+| `setup.ps1`, `requirements.txt` | Source version dependency setup |
+| `Start_AT5_Map_Builder.bat` | Launch the source version |
 | `Test_AT5_Map_Builder.bat` | Device-test mode launcher |
 | `at5_map_builder_ui.py` | Browser UI, state and build initiation |
 | `build_at5_map.py`, `build_map_raster.py` | Build orchestration and source raster generation |
-| `map_providers/`, `map_raster_source.py` | Provider definitions and map coordinate/image handling |
+| `map_providers/` | Region-specific providers (gsi, usgs, canada, nrcan, manitoba, australia, argentina, uruguay, eox) |
+| `map_raster_source.py` | Map coordinate and image handling |
 | `local_imagery.py`, `requirements-local-imagery.txt` | Local GeoTIFF, reprojection and optional dependencies |
 | `manitoba_contours.py` | Manitoba lake contours |
 | `at5_native.py`, `at5_raster.py`, `at5_writer.py` | Native stage, raster and AT5 writing |

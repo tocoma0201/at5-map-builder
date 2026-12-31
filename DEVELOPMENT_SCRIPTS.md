@@ -2,66 +2,27 @@
 
 [English](DEVELOPMENT_SCRIPTS.en.md) | [開発・リリース手順](RELEASE_PROCESS.md)
 
-この文書は開発、テスト、配布パッケージの作成を担当する人向けです。個々のスクリプトの目的と実行順序をここで管理します。以下のコマンドは特記がなければリポジトリ直下で実行します。
+リポジトリ内のスクリプト・モジュールの役割を調べるための開発者向け索引です。実行コマンド、依存バージョン、処理順序は各スクリプト・Actions定義を正とし、この一覧では重複管理しません。
 
-## 1. 配布パッケージの作成
+## 1. パッケージ関連
 
-共通Pythonコードとバージョンはリポジトリ上で一元管理します。WindowsインストーラーとAndroid APKのためにPythonコードを別々に保守する必要はありません。ソースを更新しただけでは配布済みパッケージは更新されないため、配布するコミットを確定した時点で再ビルドします。
-
-GitHub Actions の [Windows installer and Android APK](https://github.com/tocoma0201/at5-map-builder/actions/workflows/app-packages.yml) を手動実行し、対象ブランチを選択します。現在の試験ブランチでは `packaging/**` または同ワークフローの変更時にも自動実行します。通常のPython変更だけではパッケージ作成を自動実行しません。成果物は成功した実行の Artifacts にあります。正式リリースへの添付は別作業であり、現時点で自動公開はしません。
+パッケージは [Windows installer and Android APK](https://github.com/tocoma0201/at5-map-builder/actions/workflows/app-packages.yml) の手動実行で作成します。処理詳細は同ワークフロー定義を参照してください。
 
 | ファイル | 役割 |
 |---|---|
-| `.github/workflows/app-packages.yml` | Windows/Androidの作成、検査、成果物アップロード |
 | `packaging/windows/stage.py` | Python、依存ライブラリ、アプリを独立ランタイムへ配置 |
 | `packaging/windows/Launch_AT5.bat` | インストール済みPythonでUIを起動 |
 | `packaging/windows/installer.iss` | Inno Setupのインストール・アンインストール定義 |
 | `packaging/android/prepare.py` | 共通PythonとLeafletをAPK用に配置 |
-| `packaging/android/stage_geo_native.py` | Android用ネイティブライブラリ、座標変換データ、ライセンス文書を配置 |
+| `packaging/android/stage_geo_native.py` | FletのAndroid用共有ライブラリとPROJ/GDALデータ、ライセンス文書を配置（固定バージョン・ハッシュはスクリプト内） |
 | `packaging/android/build.gradle`, `settings.gradle`, `app/build.gradle` | Gradle・Chaquopy・Android SDK・依存関係・ABI・バージョン定義 |
 | `packaging/android/android_runtime.py` | Android専用HTTPサーバー、バックグラウンド変換、ファイル管理、Viewer、ZIP |
 | `packaging/android/mobile_bc1.py` | Android用BC1圧縮実装 |
 | `packaging/android/app/src/main/java/org/at5mapbuilder/mobile/MainActivity.java` | WebView、端末のファイル/フォルダー選択と書き出し |
 
-### Windows x64（ローカル作成）
-
-公式CPython 3.12 x64（Tcl/Tk付き）、Inno Setup 6、依存ライブラリ取得のためのネットワーク接続が必要です。
-
-```powershell
-python packaging/windows/stage.py
-$version = (Get-Content VERSION -Raw).Trim()
-Push-Location packaging/windows
-try {
-    & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppVersion=$version" installer.iss
-    if ($LASTEXITCODE -ne 0) { throw "Installer compilation failed" }
-} finally { Pop-Location }
-```
-
-中間配置先は `packaging/windows/stage/`、インストーラー出力は `packaging/windows/dist/`。Actionsでは隔離フォルダーへのインストール、Python/GUI依存ライブラリとアプリのimport、およびアンインストールを確認します。正式配布前にはWindowsで実際のUI起動、地図生成、Viewerを確認します。現段階のインストーラーは未署名です。
-
-### Android（LinuxまたはCIでローカル作成）
-
-Python 3.12、Java 17、Gradle 8.9、Android SDK 35、npm、ネットワーク接続が必要です。ステージングは必ずこの順序で行います（prepare.pyは前回の生成物を削除します）。
-
-```bash
-tmp=$(mktemp -d)
-mkdir -p "$tmp/leaflet"
-npm pack leaflet@1.9.4 --pack-destination "$tmp"
-tar -xzf "$tmp/leaflet-1.9.4.tgz" -C "$tmp/leaflet"
-cp "$tmp/leaflet/package/LICENSE" "$tmp/leaflet/package/dist/LICENSE"
-python packaging/android/prepare.py "$tmp/leaflet/package/dist"
-python -m pip install zstandard==0.25.0
-python packaging/android/stage_geo_native.py
-(cd packaging/android && AT5_BUILD_PYTHON=python gradle --no-daemon :app:assembleDebug)
-```
-
-APK出力は `packaging/android/app/build/outputs/apk/debug/`。Pythonパッケージの展開先は `app/src/main/python/at5_bundle/`、ネイティブライブラリは `app/src/main/jniLibs/<ABI>/`（いずれも `packaging/android/` 以下、生成物はGit管理しません）。
-
-Fletの配布済みAndroid用wheel（NumPy 2.4.6、Rasterio 1.5.2、GDAL 3.13.3）とAndroid用共有ライブラリを利用します。PROJ 9.9.0とGDAL 3.13.3のCPU非依存データはconda-forgeの固定パッケージからSHA-256を確認して取り出します。Linux用実行バイナリは同梱しません。wheelとデータパッケージのライセンス文書を収録し、正式配布前に依存ライブラリ全体のライセンスを確認します。[Flet wheel配布元](https://pypi.flet.dev/)。
-
-Androidはarm64-v8a/x86_64、テストAPKのアプリIDは `org.at5mapbuilder.mobile.test`。正式配布用の署名は未設定です。異なる署名鍵で作成されたAPKは上書きインストールできません。重要な地図はアンインストール前に書き出してください。IMC/SeaBathyをAndroidに組み込まない設計です。共有コードのAndroid固有処理はランタイム側で差し替え、Windowsの動作を維持します。
-
 ## 2. 自動テスト・診断
+
+下記のワークフローがテストや診断を呼び出します。具体的な実行条件とコマンドは各YAMLを参照してください。
 
 | Actions定義（.github/workflows/） | 実行目的 |
 |---|---|
@@ -75,21 +36,8 @@ Androidはarm64-v8a/x86_64、テストAPKのアプリIDは `org.at5mapbuilder.mo
 | `release-check.yml` | 公開前のAT5・UI総合確認（合成データまたは許可済みオンライン地図） |
 | `version-tag.yml` | mainのVERSIONからGitタグを作成 |
 
-オフライン回帰テスト（Python 3.12、Node.js環境）:
-
-```bash
-python -m pip install -r requirements.txt -r requirements-local-imagery.txt
-python -m unittest discover -v
-node test_provider_ui.js
-node test_provider_ui.js --test
-node --test test_at5_viewer.js
-```
-
-再現時は対象コミット、Python・依存ライブラリのバージョン、Actionsのrun IDを記録します。正確な依存バージョン・実行条件は各ワークフローを参照してください。オンライン地図取得・成果物公開は権利確認後のみ実施し、CI成功だけで実機表示を保証しません。
-
 | スクリプト | 目的 |
 |---|---|
-| `test_*.py`, `test_*.js` | 共通機能、各地図提供元、UI、3エンジン、出力・上書き・モバイルの回帰テスト |
 | `test_android_package.py` | AndroidアダプターをPC上で検証 |
 | `test_android_geotiff_probe.py` | 実APK内で合成GeoTIFFの取り込みから書き出しまでを検証 |
 | `android-emulator-smoke.sh` | adbでAPKを起動・操作し、ログと画面を収集 |
@@ -101,15 +49,37 @@ node --test test_at5_viewer.js
 | `diagnose_imc.py`, `inspect_imc_output.py` | IMC診断・出力確認 |
 | `imc_ci_license.py` | IMC CI実行時のライセンス確認処理 |
 
+### 個別の回帰テスト
+
+| ファイル | 検証対象 |
+|---|---|
+| `test_at5_native.py`, `test_at5_validation.py` | 内製AT5生成、構造・画像の検証 |
+| `test_build_completion.py` | ビルド成功後のViewerと同名地図の保護 |
+| `test_canada_imagery.py`, `test_cbmt.py` | カナダ航空写真・水深・CBMT処理 |
+| `test_device_mode.py`, `test_device_pairs.py` | 実機テストモードと3エンジン比較 |
+| `test_imc_ui_errors.py`, `test_seabathy_backend.py` | IMCの診断表示とSeaBathyアダプター |
+| `test_local_imagery.py` | GeoTIFFの位置・色・欠落・AT5変換 |
+| `test_mobile_build.py` | スマホ画面からのバックグラウンド実行 |
+| `test_provider_registry.py`, `test_provider_regression.py` | 提供元登録・制限・画像生成・出典 |
+| `test_provider_ui.js` | 地図提供元のUI切替、実機テストモード |
+| `test_at5_viewer.js` | Viewerの解像度、位置・倍率、タッチ操作 |
+| `test_release_test.py` | リリース検証処理 |
+| `test_requirements_encoding.py` | 日本語Windows等のpip文字コード互換性 |
+| `test_tile_fallback.py` | タイル欠落処理 |
+| `test_version_check.py` | バージョン通知と通信障害時の動作 |
+
 ## 3. 共通アプリ・変換処理
 
 | ファイル | 目的 |
 |---|---|
-| `setup.ps1`, `Install_Python.bat`, `Start_AT5_Map_Builder.bat` | ソース版セットアップ・起動 |
+| `Install_Python.bat` | ソース版のPython導入 |
+| `setup.ps1`, `requirements.txt` | ソース版の依存ライブラリセットアップ |
+| `Start_AT5_Map_Builder.bat` | ソース版の起動 |
 | `Test_AT5_Map_Builder.bat` | 実機確認用のテストモード起動 |
 | `at5_map_builder_ui.py` | ブラウザUI、状態管理、ビルド開始 |
 | `build_at5_map.py`, `build_map_raster.py` | 地図生成の全体制御、入力ラスタ生成 |
-| `map_providers/`, `map_raster_source.py` | 提供元定義・地図座標/画像処理 |
+| `map_providers/` | 国・地域別の地図提供元定義（gsi、usgs、canada、nrcan、manitoba、australia、argentina、uruguay、eox） |
+| `map_raster_source.py` | 地図座標・画像処理 |
 | `local_imagery.py`, `requirements-local-imagery.txt` | ローカルGeoTIFF、座標変換、画像生成と追加依存 |
 | `manitoba_contours.py` | マニトバ州湖沼等深線 |
 | `at5_native.py`, `at5_raster.py`, `at5_writer.py` | 内製タイル中間処理、ラスタ処理、AT5書き出し |
