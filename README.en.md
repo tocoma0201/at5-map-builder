@@ -58,7 +58,7 @@ You can create AT5 maps from your own aerial photography instead of using online
 
 ### 1. Prepare your aerial imagery
 
-Use **GeoTIFF (.tif / .tiff) files with an embedded coordinate reference system and geographic positioning information**. Supported images are 8-bit RGB (color) or RGBA (color with transparency).
+Use **GeoTIFF (.tif / .tiff) files with an embedded coordinate reference system and geographic positioning information**. Supported images are 8-bit RGB (color), RGBA (color with transparency), or grayscale.
 
 Store the images in a folder of your choice. Multiple images and subfolders are supported.
 
