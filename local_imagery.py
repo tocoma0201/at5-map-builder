@@ -93,7 +93,7 @@ def rgb_vrt(ds, alpha):
     # 独立した有効領域マスクがAlphaと共存する場合にも両方を尊重する。
     independent_mask = (MaskFlags.per_dataset in ds.mask_flag_enums[0]
                         and MaskFlags.alpha not in ds.mask_flag_enums[0])
-    for i, (band, color) in enumerate(zip([1,2,3]+([alpha] if alpha else []),
+    for i, (band, color) in enumerate(zip(([1,1,1] if ds.count == 1 else [1,2,3])+([alpha] if alpha else []),
                                          ["Red","Green","Blue"]+(["Alpha"] if alpha else [])), 1):
         node = SubElement(root, "VRTRasterBand", dataType="Byte", band=str(i))
         SubElement(node, "ColorInterp").text = color
@@ -138,9 +138,10 @@ class Imagery:
             with rio.Env(GDAL_PAM_ENABLED="NO", PROJ_NETWORK="OFF"), rio.open(p, GEOREF_SOURCES="INTERNAL") as ds:
                 if ds.driver != "GTiff" or not ds.crs or ds.transform.is_identity:
                     raise ValueError(f"内部CRS/位置情報がありません / Missing internal georeferencing: {p.name}")
-                if ds.count < 3 or ds.count > 4 or tuple(ds.colorinterp[:3]) != (
-                        ColorInterp.red, ColorInterp.green, ColorInterp.blue):
-                    raise ValueError(f"8-bit RGB/RGBA GeoTIFF required: {p.name}")
+                gray = ds.count == 1 and ds.colorinterp[0] == ColorInterp.gray
+                if not gray and (ds.count < 3 or ds.count > 4 or tuple(ds.colorinterp[:3]) != (
+                        ColorInterp.red, ColorInterp.green, ColorInterp.blue)):
+                    raise ValueError(f"8bit RGB/RGBA/グレースケールGeoTIFFが必要です / 8-bit RGB/RGBA/grayscale GeoTIFF required: {p.name}")
                 if any(t != "uint8" for t in ds.dtypes):
                     raise ValueError(f"8-bit GeoTIFF required: {p.name}")
                 b = tuple(transform_bounds(ds.crs, "EPSG:3857", *ds.bounds, densify_pts=21))
