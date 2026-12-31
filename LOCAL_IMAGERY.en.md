@@ -4,9 +4,11 @@
 
 Convert georeferenced GeoTIFFs stored on your computer to AT5 without relying on a particular country or online imagery provider. Imagery processing is local; the feature does not transmit the imagery to external services. Loading browser mapping libraries may still require an internet connection.
 
-## Optional setup
+## Setup
 
-Open PowerShell in the repository folder:
+- [Windows installer](WINDOWS_PACKAGE.en.md): the required libraries are bundled; no additional setup is needed.
+- [Android app](MOBILE_APP.en.md#local-aerial-imagery-geotiff): the required libraries are bundled. Follow the Android guide for importing an imagery folder from the device.
+- Windows source version: the extra setup below is required only for this feature. Open PowerShell in the repository folder:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\setup.ps1 -LocalImagery
@@ -16,9 +18,11 @@ This installs the additional Rasterio dependency (including GDAL). The regular s
 
 ## Workflow
 
+These instructions apply to Windows. For Android, follow the linked Android user guide above.
+
 1. Start the regular AT5 Map Builder and choose Local aerial imagery as the map source.
 2. Choose the directory containing GeoTIFFs, then select Load and preview. Check the detected file count, coordinate systems and source resolutions. Initially the whole imagery extent is shown; zoom in for detail directly from the original imagery. Use Fit all imagery to return to the overview without changing the selected build area. Preview zoom is independent of output ZL.
-3. Enter attribution if applicable, choose ZL15–17, a chart name and an empty PC output directory. Confirm your rights to convert and use the imagery, then build.
+3. Enter attribution if applicable, choose ZL15–17, a chart name and a PC output directory. Confirm your rights to convert and use the imagery, then build.
 4. Check the automatic Validator result and open the generated chart in AT5 Map Viewer. Reading an image and verifying AT5 rendering on a device are separate checks.
 
 ## Inputs and limitations

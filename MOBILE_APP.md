@@ -11,7 +11,7 @@
 - インターネット接続（オンライン地図取得）と十分な空き容量が必要です。
 - Python、PC、IMC、SeaBathyの別途インストールは不要です。
 
-[GitHub Actionsのパッケージ作成](https://github.com/tocoma0201/at5-map-builder/actions/workflows/app-packages.yml) の成功したテストブランチの実行から、`Android-Test-APK-<run_id>` をダウンロードしてZIPを展開します。APKをAndroid端末へコピーし、ファイル管理アプリから開いてインストールしてください。OSから確認された場合は、信頼できるこのリポジトリのファイルに限りインストールを許可し、完了後はその許可を元に戻してください。テストAPKはデバッグ署名です。別の署名で上書きインストールはできません。アンインストールする前に必要な地図をZIP保存してください。
+正式リリースのAPKが [GitHub Releases](https://github.com/tocoma0201/at5-map-builder/releases) に添付されている場合は、その版のAssetsから取得します。現在の評価版は [GitHub Actionsのパッケージ作成](https://github.com/tocoma0201/at5-map-builder/actions/workflows/app-packages.yml) の成功したテストブランチの実行から、`Android-Test-APK-<run_id>` をダウンロードしてZIPを展開します（成果物の保存期間内に取得してください）。APKをAndroid端末へコピーし、ファイル管理アプリから開いてインストールしてください。OSから確認された場合は、信頼できるこのリポジトリのファイルに限りインストールを許可し、完了後はその許可を元に戻してください。テストAPKはデバッグ署名です。別の署名で上書きインストールはできません。アンインストールする前に必要な地図をZIP保存してください。
 
 ## 基本操作
 

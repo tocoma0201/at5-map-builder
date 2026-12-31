@@ -2,7 +2,7 @@
 
 **[Changelog](./CHANGELOG.en.md)** | [日本語の変更履歴](./CHANGELOG.md)
 
-This Windows tool downloads map tiles and uses the native Python engine (default) to build AT5 raster maps for compatible Lowrance devices. Insight Map Creator (IMC) and SeaBathy are available as optional conversion engines. Select an area in the browser-based map interface, configure the output, and run the generated PowerShell command. Even if you do not normally use Python or command-line tools, you can follow the setup instructions below.
+AT5 Map Builder converts online map tiles and local aerial imagery into AT5 raster maps for compatible Lowrance devices using the native Python engine (default). It is available for Windows, with an Android app under evaluation. Choose an area in the map interface. On Windows, Insight Map Creator (IMC) and SeaBathy are also available as optional conversion engines.
 
 [日本語のREADMEはこちら](./README.md)
 
@@ -10,23 +10,33 @@ This Windows tool downloads map tiles and uses the native Python engine (default
 
 > If you have verified another model, please share the model name, software version and display results in the [Facebook user community](https://www.facebook.com/groups/4632475730403699/) or [GitHub Discussions](https://github.com/tocoma0201/at5-map-builder/discussions).
 
-> **Operating systems:** Windows 10/11 (desktop), Android 7.0+ 64-bit (test APK). iOS is not implemented.
->
-> - [Windows installer instructions](WINDOWS_PACKAGE.en.md) (bundled Python and GeoTIFF dependencies, evaluation package)
-> - [Android app installation and user guide](MOBILE_APP.en.md) (on-device conversion and local GeoTIFF, evaluation APK)
-> - [Responsive desktop-browser phone layout and testing](MOBILE_LAYOUT.md)
->
-> The instructions below describe the original Windows source-based installation. Test installer/APK builds are produced by the test-branch Actions workflow; release follows device verification.
-
 ## Getting started
 
-The following steps are the same for Japan, the United States, Canada, Australia, Argentina and Uruguay. Start with setup.
+Choose the installation method for your device. The Windows installer and Android APK bundle Python and the required libraries, including GeoTIFF dependencies; no separate Python setup is needed.
 
-**The default native Python engine does not require Insight Map Creator (IMC) or SeaBathy.** This tool handles conversion and validation itself. USGS charts from all three engines have been checked for rendering and zoom on Elite Ti2. When using a different device for the first time, write to a PC folder and check the result on that device. If you specifically want to try IMC or SeaBathy, see [Optional conversion engines](#optional-conversion-engines).
+| Platform | Distribution | Instructions |
+| --- | --- | --- |
+| Windows 10/11 x64 | Installer (recommended once officially released) | [Windows installer](WINDOWS_PACKAGE.en.md) |
+| Android 7.0+ / 64-bit ARM | APK | [Android installation and user guide](MOBILE_APP.en.md) |
+| Windows 10/11 | Existing source ZIP/Git + Python | [Requirements and setup](#requirements) |
 
-1. [Requirements and setup](#requirements)
-2. [Launch and build a map](#launch-and-build-a-map)
-3. [Copy to and display on the fish finder](#copy-to-and-display-on-the-fish-finder)
+**The installer and APK are currently development/test builds.** When official packages are attached to a release on [GitHub Releases](https://github.com/tocoma0201/at5-map-builder/releases), download them from that release's Assets. For test downloads, see the corresponding guides. The original Windows source installation remains available until and after the official package release. An iOS app has not been implemented.
+
+### Windows installer
+
+1. Download the installer and extract the ZIP if applicable.
+2. Run `AT5MapBuilder-<version>-Windows-x64-Setup.exe` and install the app.
+3. Start AT5 Map Builder from the Start menu and continue to [Launch and build a map](#launch-and-build-a-map).
+
+There is no need to install Python or run `setup.ps1`. The source-based installation remains usable. See the [Windows installer guide](WINDOWS_PACKAGE.en.md) for details.
+
+### Android app
+
+Save and install the APK on your Android device, then launch AT5 Map Builder. Build charts on the device, inspect the log and Viewer, and export AT5 files as a ZIP. See the [Android user guide](MOBILE_APP.en.md) for details. IMC and SeaBathy are not available on Android.
+
+**The default native Python engine does not require Insight Map Creator (IMC) or SeaBathy.** This tool handles conversion and validation itself. USGS charts from all three Windows engines have been checked for rendering and zoom on Elite Ti2 (Android device verification remains pending). When using a different device for the first time, start with a small chart and inspect it on that device. If you specifically want to use IMC or SeaBathy on Windows, see [Optional conversion engines](#optional-conversion-engines).
+
+Windows map-building steps are the same for Japan, the United States, Canada, Australia, Argentina and Uruguay. After installation, continue to [Launch and build a map](#launch-and-build-a-map) and [Copy to and display on the fish finder](#copy-to-and-display-on-the-fish-finder).
 
 For source-specific details and examples, see [Japan](#japanese-map-support), [United States](#usgs-map-support), [Canada](#canadian-map-support-version-040), [Australia](#australian-map-support), or [Argentina and Uruguay](#argentina-and-uruguay-map-support). Please also review the [data rights and safe-use notes](#data-rights-and-safe-use).
 
@@ -40,7 +50,7 @@ Join the [AT5 Map Builder for Lowrance Fish Finders Facebook group](https://www.
 - Enter the south, west, north and east coordinates directly.
 - Select a country or region by its full name to switch to its first map source. The map source menu retains all options in the original order and can still be used directly. Startup continues to restore the saved map or the usual default.
 - Choose GSI standard maps or aerial imagery, USGS topographic maps or aerial imagery, Canadian CBMT standard maps or EOX satellite imagery, Australian GA topographic maps or EOX satellite imagery, Argentine IGN standard maps or EOX satellite imagery, or Uruguayan IDE standard maps or aerial imagery.
-- Import locally stored georeferenced GeoTIFFs, preview, select an area and build AT5 (optional setup required). See [Local aerial imagery](LOCAL_IMAGERY.en.md).
+- Import locally stored georeferenced GeoTIFFs, preview, select an area and build AT5 (additional setup is required only for the Windows source version). See [Local aerial imagery](LOCAL_IMAGERY.en.md).
 - Overlay GSI lake contours in Japan or surveyed Manitoba lake contours in Canada.
 - Select an output zoom level from ZL15–17 (USGS aerial imagery: ZL15–16).
 - See the area, tile count and estimated AT5 size.
@@ -56,6 +66,8 @@ On first launch, the Windows country or region setting determines the default ma
 On startup, the tool checks the published version (GitHub's `main/VERSION`) in the background. It shows a small version label in the header only when a newer version is available. Successful checks are cached for 24 hours and failed checks for 6 hours. If the check fails, it remains silent and does not delay startup or map creation. No automatic updates are performed.
 
 ## Requirements
+
+This section and the following Setup section apply only to the original Windows source-based installation. Skip them for the installer and Android app.
 
 1. Windows 10 or 11.
 2. Python 3.9 or later for Windows, available via `py`, `python` or `python3`.
@@ -94,26 +106,30 @@ The script detects Python on Windows and runs `pip install --user -r requirement
 
 ## Troubleshooting setup
 
-If the native engine reports `Pillow DDS BC1 encoder unavailable; upgrade Pillow` in an existing Python environment, upgrade Pillow in the Python installation used by setup. See [AT5_NATIVE.md](./AT5_NATIVE.md) for the native engine's tested environment.
+If the native engine reports `Pillow DDS BC1 encoder unavailable; upgrade Pillow` in an existing Python environment used by the Windows source version, upgrade Pillow in the Python installation used by setup. See [AT5_NATIVE.md](./AT5_NATIVE.md) for the native engine's tested environment.
 
 If installation is difficult, you can share the repository URL (https://github.com/tocoma0201/at5-map-builder) with an AI assistant for help. Before sharing screenshots or logs, check that they do not reveal usernames or personal folder names.
 
 ## Launch and build a map
 
-1. Double-click `Start_AT5_Map_Builder.bat`. The area selection interface opens in your browser.
+These steps apply to both Windows distributions. For Android, see the [Android user guide](MOBILE_APP.en.md).
+
+1. For the installer, start AT5 Map Builder from the Start menu. For the source version, double-click `Start_AT5_Map_Builder.bat`. The area selection interface opens in your browser.
 2. Drag the map to pan. Turn on **Select area** and drag to select the area to build.
 3. Alternatively, enter four decimal-degree values in **Area (south, west, north, east)** and press Enter. Either method updates the selected map rectangle and PowerShell command. Choose DDM or DMS in the center-coordinate display to match your fish finder; expand the corner coordinates if needed.
 4. Select the background map and output zoom. Review the estimated size (actual output may differ). Enter a unique alphanumeric name in **Chart name / AT5 filename prefix (required)**, for example `TestUSGS16`. It is used as the AT5 filename prefix and Atlas Description.
 5. Leave **Conversion engine** set to **Native Python**, the default. No IMC or SeaBathy configuration is needed.
 6. Enter the output folder. The generated PowerShell command at the bottom may be edited if needed. Select **Run in PowerShell** to build the map in a separate window, where progress and details are displayed.
 
-Native Python requires a chart name (1–24 ASCII letters, digits or hyphens, including at least one letter). After conversion, all engines use the native validator by default. Choose **Open existing AT5 (AT5 Map Viewer)** to view generated charts. See [AT5_VALIDATION.md](./AT5_VALIDATION.md). USGS charts from all three engines were verified on Elite Ti2. Viewer is a PC tool for inspecting AT5 data.
+Native Python requires a chart name (1–24 ASCII letters, digits or hyphens, including at least one letter). After conversion, all engines use the native validator by default. Choose **Open existing AT5 (AT5 Map Viewer)** to view generated charts. See [AT5_VALIDATION.md](./AT5_VALIDATION.md). USGS charts from all three engines were verified on Elite Ti2. Viewer is a tool for inspecting AT5 data and is also included in the Android app.
 
 The area, output folder, selected conversion engine and other settings are saved on this PC and restored on the next launch.
 
 The output zoom is ZL15–17, except USGS aerial imagery which is limited to ZL16. Coverage depends on the source. GSI lake contours cover only surveyed lakes; tiles outside that coverage are transparent. Give each map set a different name so the fish finder can distinguish them.
 
 ## Copy to and display on the fish finder
+
+The following output instructions apply to Windows. On Android, use [AT5 ZIP export](MOBILE_APP.en.md#save-and-view-files).
 
 The selected output folder receives the generated AT5 files and a `<map-name>_SOURCE_NOTICES.txt` file listing source attribution and usage notices. When no map name is specified, the notice filename includes the source, zoom and area.
 
@@ -123,7 +139,7 @@ On the fish finder, select the map name specified during the build from **Chart 
 
 ## Optional conversion engines
 
-Normally, use the native Python engine. Expand the relevant instructions only if you want to convert using IMC or SeaBathy, for example to compare outputs or check compatibility. There is no need to install both. All engines use the built-in validator by default. The built-in AT5 Map Viewer is also available; neither tool requires another external engine.
+Normally, use the native Python engine. IMC and SeaBathy are Windows-only and are not bundled with the installer. Expand the relevant instructions only if you want to convert using IMC or SeaBathy, for example to compare outputs or check compatibility. There is no need to install both. All engines use the built-in validator by default. The built-in AT5 Map Viewer is also available; neither tool requires another external engine.
 
 <details>
 <summary>Using Insight Map Creator (IMC)</summary>
