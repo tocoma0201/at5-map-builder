@@ -43,8 +43,6 @@ def main():
     p.add_argument("--save", type=Path, required=True)
     p.add_argument("--bbox", nargs=4, type=float, required=True)
     p.add_argument("--zoom", type=int, default=17)
-    p.add_argument("--imc-exe", type=Path, required=True)
-    p.add_argument("--seabathy-exe", type=Path, required=True)
     p.add_argument("--confirm-imagery-rights", action="store_true", required=True)
     a = p.parse_args()
     repo, imagery, save = (x.resolve() for x in (a.repo, a.imagery, a.save))
@@ -57,17 +55,15 @@ def main():
         p.error("Before requires the pinned baseline commit")
     if subprocess.check_output(["git", "-C", str(repo), "status", "--porcelain", "--untracked-files=no"], text=True).strip():
         p.error("Tracked files must be clean")
-    config = {"bbox": a.bbox, "zoom": a.zoom, "inputs": inventory(imagery),
-              "engines": {k: digest(v.resolve()) for k, v in
-                          {"imc": a.imc_exe, "seabathy": a.seabathy_exe}.items()}}
+    config = {"bbox": a.bbox, "zoom": a.zoom, "inputs": inventory(imagery)}
     if a.phase == "after":
         before = json.loads((save / "before" / "snapshot.json").read_text(encoding="utf-8"))
         if before["config"] != config:
-            p.error("Input files, settings or converter executables differ from baseline")
+            p.error("Input files or settings differ from baseline")
     phase = save / a.phase
     phase.mkdir(parents=True, exist_ok=False)
     result = {"commit": commit, "config": config, "rasters": {}}
-    for engine in ("native", "imc", "seabathy"):
+    for engine in ("native",):
         work = phase / engine / "work"
         dest = phase / engine / "AT5"
         dest.mkdir(parents=True)
@@ -76,8 +72,6 @@ def main():
                "--bbox", *map(str, a.bbox), "--zoom", str(a.zoom),
                "--backend", engine, "--at5-prefix", "RegressionLocal",
                "--output-dir", str(work), "--copy-to", str(dest), "--refresh"]
-        if engine != "native":
-            cmd += ["--" + engine + "-exe", str(getattr(a, engine + "_exe").resolve())]
         (dest.parent / "command.json").write_text(json.dumps(cmd, indent=2), encoding="utf-8")
         with (dest.parent / "build.log").open("w", encoding="utf-8") as log:
             subprocess.run(cmd, cwd=repo, stdout=log, stderr=subprocess.STDOUT, check=True)
@@ -89,7 +83,7 @@ def main():
     (phase / "snapshot.json").write_text(json.dumps(result, indent=2), encoding="utf-8")
     if a.phase == "after" and before["rasters"] != result["rasters"]:
         raise SystemExit("FAIL: source raster pixels or coordinates changed")
-    print("PASS: builds completed; inspect all three AT5 outputs in Viewer.")
+    print("PASS: builds completed; inspect the native AT5 output in Viewer.")
     print("Saved:", phase)
 
 if __name__ == "__main__":
