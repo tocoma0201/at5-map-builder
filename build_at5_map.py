@@ -171,7 +171,7 @@ def make_keyhole_pgws(imc_exe, template_sap, source_folder, output_dir, run_tag,
 
 
 # 画像取得からIMC変換、AT5検証、指定先へのコピーまでを制御する。
-def validate_at5_output(work_dir, metadata_path, source_folder, finest, coarsest, decoder_exe, *, view=False, resolution_policy="strict"):
+def validate_at5_output(work_dir, metadata_path, source_folder, finest, coarsest, decoder_exe, *, resolution_policy="strict"):
     """AT5の出力先へのコピーは、検証が正常終了してから行う。"""
     root = Path(__file__).resolve().parent
     report = work_dir.parent / (work_dir.name + "-validation.json")
@@ -188,15 +188,22 @@ def validate_at5_output(work_dir, metadata_path, source_folder, finest, coarsest
         omitted = json.loads(report.read_text(encoding="utf-8"))["resolution_validation"]["omitted_coarse"]
         if omitted:
             print(f"注意: IMCの未生成の粗い解像度 (m/px): {omitted}。生成済み全層を検証しました。", flush=True)
-    if view:
-        viewer_dir = work_dir.parent / (work_dir.name + "-viewer")
-        command = [sys.executable, str(root / "at5_map_viewer.py"),
-                   "--input", str(work_dir), "--out", str(viewer_dir)]
-        try:
-            run(command + decoder_args, cwd=root)
-        except (OSError, RuntimeError) as exc:
-            print(f"AT5 Viewer warning (validation already passed): {exc}", flush=True)
     return report
+
+
+def open_completed_at5_viewer(work_dir, decoder_exe):
+    """ビルド全体の正常終了後にのみ生成済み地図を表示する。"""
+    root = Path(__file__).resolve().parent
+    viewer_dir = work_dir.parent / (work_dir.name + "-viewer")
+    command = [sys.executable, str(root / "at5_map_viewer.py"),
+               "--input", str(work_dir), "--out", str(viewer_dir)]
+    decoder_args = (["--native"] if decoder_exe == "native" else
+                    ["--decoder-exe", str(decoder_exe)] if decoder_exe else [])
+    try:
+        run(command + decoder_args, cwd=root)
+    except (OSError, RuntimeError) as exc:
+        print(f"AT5 Viewer warning (build already completed): {exc}", flush=True)
+
 
 
 def main(argv=None):
@@ -219,7 +226,7 @@ def main(argv=None):
                         help="上級者向け: IMC付属設定の自動検出に代えて設定ファイルを指定")
     parser.add_argument("--backend", choices=("imc", "seabathy", "native", "native-stage"), default=None, help="既定は内製Python。従来の --imc-exe 指定もIMCとして扱う")
     parser.add_argument("--decoder-exe", type=Path, help="Optional external diagnostic verifier (sat2at5 v1.5.0)")
-    parser.add_argument("--view-at5", action="store_true", help="Open a decoded AT5 browser overview after validation")
+    parser.add_argument("--view-at5", action="store_true", help="Open a decoded AT5 browser overview after successful build and output")
     parser.add_argument("--seabathy-exe", type=Path, help="SeaBathy program/sat2at5.exe (experimental)")
     parser.add_argument("--imc-exe", type=Path,
                         default=None, help="InsightMapCreator.exeの場所（IMC選択時のみ）")
@@ -292,6 +299,11 @@ def main(argv=None):
     destination = args.copy_to.resolve() if args.copy_to else None
     if destination is not None and not destination.is_dir():
         parser.error(f"コピー先フォルダーがありません（SDカード接続・ドライブ文字を確認）: {destination}")
+    # 内製・SeaBathyの既存の上書き防止を、画像取得・変換の開始前にも実行する。
+    # IMCは従来の同名地図置換仕様を維持する。
+    if destination is not None and args.backend in ("native", "seabathy"):
+        from at5_output import check_chart_available
+        check_chart_available(destination, args.at5_prefix)
     bbox = args.bbox or (35.140, 139.130, 35.330, 139.590)
     bbox_tag = "-".join(("m" if v < 0 else "p") + f"{round(abs(v)*1_000_000):09d}" for v in bbox)
     source_tag = args.base_map
@@ -369,7 +381,7 @@ def main(argv=None):
         work_dir = job / "at5"
         files = export_at5(target, work_dir, args.at5_prefix)
         validate_at5_output(work_dir, output_dir / "source-metadata.json", source_folder,
-                            args.min_resolution, args.max_resolution, "native", view=args.view_at5)
+                            args.min_resolution, args.max_resolution, "native")
         notice_dir = destination if destination is not None else work_dir
         metadata["conversion_backend"] = "Native Python Atlas v12 (experimental)"
         if destination is not None:
@@ -377,6 +389,8 @@ def main(argv=None):
         write_source_notice(notice_dir, args.at5_prefix, metadata)
         print(f"Native AT5 conversion completed: {notice_dir}")
         print("Device compatibility is not verified; not for navigation.")
+        if args.view_at5:
+            open_completed_at5_viewer(work_dir, "native")
         return
 
     if args.backend == "seabathy":
@@ -389,7 +403,7 @@ def main(argv=None):
         files = convert(seabathy_exe, mbtiles, work_dir, args.at5_prefix,
                         args.zoom, args.min_resolution, args.max_resolution)
         validate_at5_output(work_dir, output_dir / "source-metadata.json", source_folder,
-                            args.min_resolution, args.max_resolution, decoder_exe, view=args.view_at5)
+                            args.min_resolution, args.max_resolution, decoder_exe)
         notice_dir = destination if destination is not None else work_dir
         metadata["conversion_backend"] = "SeaBathy AT5 Chart Maker (experimental)"
         if destination is not None:
@@ -397,6 +411,8 @@ def main(argv=None):
         write_source_notice(notice_dir, args.at5_prefix, metadata)
         print(f"SeaBathy conversion completed: {notice_dir}")
         print("Device compatibility is not verified; not for navigation.")
+        if args.view_at5:
+            open_completed_at5_viewer(work_dir, decoder_exe)
         return
 
     resolution_label = f"{args.min_resolution:g}-{args.max_resolution:g}"
@@ -425,9 +441,8 @@ def main(argv=None):
     run([sys.executable, str(inspector), "--work-dir", str(work_dir)], cwd=root)
     # 従来のIMCは粗い解像度を省略する場合がある。生成済み全層の検証は必須。
     validate_at5_output(work_dir, output_dir / "source-metadata.json", source_folder,
-                        args.min_resolution, args.max_resolution, decoder_exe, view=args.view_at5,
+                        args.min_resolution, args.max_resolution, decoder_exe,
                         resolution_policy="imc-max-bound")
-    print(f"Build成功: {work_dir / 'BoundAT5s'}")
     if args.copy_to:
         if not destination.is_dir():
             raise FileNotFoundError(f"Build後にコピー先が見つかりません: {destination}")
@@ -527,6 +542,9 @@ def main(argv=None):
         notice_dir = at5_files[0].parent if at5_files else work_dir
         write_source_notice(notice_dir, args.at5_prefix, metadata)
         print("コピー先は指定されていません。AT5と出典記録はBuildフォルダー内にあります。")
+    print(f"Build成功: {work_dir / 'BoundAT5s'}")
+    if args.view_at5:
+        open_completed_at5_viewer(work_dir, decoder_exe)
 
 
 if __name__ == "__main__":

@@ -21,17 +21,23 @@ def prefixed_raster_name(filename, name):
     return f"{name}_3DTexture_{match[1]}"
 
 
+def check_chart_available(destination, name):
+    """同じ地図名の既存AT5がないことを確認（ビルド開始前・コピー直前で共用）。"""
+    validate_chart_name(name)
+    # Windowsのファイル名比較と旧命名の地図セットも考慮する。
+    prefixes = (f"{name}_3DTexture_".casefold(), f"_3DTexture_{name}_".casefold())
+    if any(p.name.casefold().startswith(prefixes) and p.suffix.casefold() == ".at5"
+           for p in destination.iterdir()):
+        raise RuntimeError("AT5 chart name already exists. Choose a different name or manually remove the old chart.")
+
 def copy_outputs(files, destination, name):
     """IMCと同じ名前で排他的にコピーし、失敗時は今回の出力だけを削除する。"""
     files = list(files)
     names = [prefixed_raster_name(p.name, name) for p in files]
     if len(set(n.casefold() for n in names)) != len(names):
         raise RuntimeError("Duplicate AT5 raster names")
-    # Windowsのファイル名比較と旧命名の地図セットも考慮する。
-    prefixes = (f"{name}_3DTexture_".casefold(), f"_3DTexture_{name}_".casefold())
-    if any(p.name.casefold().startswith(prefixes) and p.suffix.casefold() == ".at5"
-           for p in destination.iterdir()):
-        raise RuntimeError("AT5 chart name already exists. Choose a different name or manually remove the old chart.")
+    # 変換中に同名地図が追加された場合も、コピーの直前に再確認する。
+    check_chart_available(destination, name)
     if shutil.disk_usage(destination).free < sum(p.stat().st_size for p in files):
         raise OSError("Not enough space for AT5 output")
     copied = []
