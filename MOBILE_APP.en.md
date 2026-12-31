@@ -2,7 +2,7 @@
 
 [日本語](MOBILE_APP.md) | [Windows README](README.en.md)
 
-> Development/test APK. Conversion runs on the device. Previous Elite Ti2 verification of desktop maps does not establish Android compatibility. Test the APK and its output on the device before release. Not for navigation.
+> Map creation runs on your phone. Rendering can differ by fish finder model and software version, so start with a small map and check the result on your device. Not for navigation.
 
 ## Requirements and installation
 
@@ -11,7 +11,7 @@
 - Internet access for online maps and sufficient free storage.
 - No separate Python, PC, IMC, or SeaBathy installation.
 
-When an official APK is attached to a [GitHub release](https://github.com/tocoma0201/at5-map-builder/releases), download it from that release’s Assets. For the current evaluation build, open a successful test-branch run of [GitHub Actions package builds](https://github.com/tocoma0201/at5-map-builder/actions/workflows/app-packages.yml), download `Android-Test-APK-<run_id>` before the artifact expires, and unzip it. Transfer the APK to the Android device and open it in the file manager. If Android requests permission to install this file, grant it only for the trusted repository's test APK, and restore the permission afterward. The test APK is debug-signed; an APK with a different signature cannot replace it. Export maps before uninstalling any previous test app.
+When an official APK is attached to a [GitHub release](https://github.com/tocoma0201/at5-map-builder/releases), download it from that release’s Assets. For pre-release testing, open a successful test-branch run of [GitHub Actions package builds](https://github.com/tocoma0201/at5-map-builder/actions/workflows/app-packages.yml), download `Android-Test-APK-<run_id>` before the artifact expires, and unzip it. Transfer the APK to the Android device and open it in the file manager. If Android requests permission to install this file, grant it only for the trusted repository's test APK, and restore the permission afterward. The test APK is debug-signed; an APK with a different signature cannot replace it. Export maps before uninstalling any previous test app.
 
 ## Build a map
 

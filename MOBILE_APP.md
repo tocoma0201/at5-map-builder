@@ -2,7 +2,7 @@
 
 [English](MOBILE_APP.en.md) | [Windows版README](README.md)
 
-> 開発・評価用APKです。データ生成は端末内で実行します。PC版での実機検証結果はAndroid版の動作保証ではありません。Android端末・魚探での確認を終えるまで正式リリースではありません。航海用海図としては使用しないでください。
+> 地図作成はスマートフォン内で実行します。魚群探知機の機種やソフトウェアバージョンによって表示が異なる場合があるため、最初は小さな範囲を作成して確認してください。航海用海図としては使用しないでください。
 
 ## 対応環境と導入
 
@@ -11,7 +11,7 @@
 - インターネット接続（オンライン地図取得）と十分な空き容量が必要です。
 - Python、PC、IMC、SeaBathyの別途インストールは不要です。
 
-正式リリースのAPKが [GitHub Releases](https://github.com/tocoma0201/at5-map-builder/releases) に添付されている場合は、その版のAssetsから取得します。現在の評価版は [GitHub Actionsのパッケージ作成](https://github.com/tocoma0201/at5-map-builder/actions/workflows/app-packages.yml) の成功したテストブランチの実行から、`Android-Test-APK-<run_id>` をダウンロードしてZIPを展開します（成果物の保存期間内に取得してください）。APKをAndroid端末へコピーし、ファイル管理アプリから開いてインストールしてください。OSから確認された場合は、信頼できるこのリポジトリのファイルに限りインストールを許可し、完了後はその許可を元に戻してください。テストAPKはデバッグ署名です。別の署名で上書きインストールはできません。アンインストールする前に必要な地図をZIP保存してください。
+正式リリースのAPKが [GitHub Releases](https://github.com/tocoma0201/at5-map-builder/releases) に添付されている場合は、その版のAssetsから取得します。公開前に動作確認する場合は [GitHub Actionsのパッケージ作成](https://github.com/tocoma0201/at5-map-builder/actions/workflows/app-packages.yml) の成功したテストブランチの実行から、`Android-Test-APK-<run_id>` をダウンロードしてZIPを展開します（成果物の保存期間内に取得してください）。APKをAndroid端末へコピーし、ファイル管理アプリから開いてインストールしてください。OSから確認された場合は、信頼できるこのリポジトリのファイルに限りインストールを許可し、完了後はその許可を元に戻してください。テストAPKはデバッグ署名です。別の署名で上書きインストールはできません。アンインストールする前に必要な地図をZIP保存してください。
 
 ## 基本操作
 

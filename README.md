@@ -2,7 +2,7 @@
 
 **[変更履歴（CHANGELOG）](./CHANGELOG.md)** | [English changelog](./CHANGELOG.en.md)
 
-オンライン地図やローカル航空写真から、Lowrance機器向けのAT5ラスター地図を作成するツールです。Windows版とAndroid版（評価中）があり、地図範囲は画面で選べます。
+オンライン地図やローカル航空写真から、Lowrance機器向けのAT5ラスター地図を作成するツールです。Windows版とAndroid版があり、地図範囲は画面で選べます。
 
 English documentation: [README.en.md](./README.en.md)
 
@@ -34,7 +34,7 @@ Windows 10/11 x64に対応します。インストーラーにはPython本体・
 
 ## その他の利用方法
 
-- [Android版の導入・操作説明書](MOBILE_APP.md) — Android 7.0以降・64ビットARM端末向け（評価用APK）。iOS版は未実装です。
+- [Android版の導入・操作説明書](MOBILE_APP.md) — Android 7.0以降・64ビットARM端末向け。iOS版は未実装です。
 - [従来のWindowsソース版の導入手順](WINDOWS_SOURCE.md) — ZIP・Gitで取得し、PC上のPythonで実行する場合。
 
 ## 起動と地図作成

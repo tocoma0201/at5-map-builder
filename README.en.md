@@ -2,7 +2,7 @@
 
 **[Changelog](./CHANGELOG.en.md)** | [日本語の変更履歴](./CHANGELOG.md)
 
-AT5 Map Builder creates AT5 raster maps for compatible Lowrance devices from online maps and local aerial imagery. It is available for Windows, with an Android app under evaluation. Choose an area in the map interface.
+AT5 Map Builder creates AT5 raster maps for compatible Lowrance devices from online maps and local aerial imagery. It is available for Windows and Android. Choose an area in the map interface.
 
 [日本語のREADMEはこちら](./README.md)
 
@@ -34,7 +34,7 @@ Work data is generated inside the installation folder. Before updating or uninst
 
 ## Alternative installation methods
 
-- [Android installation and user guide](MOBILE_APP.en.md) — Android 7.0+ / 64-bit ARM devices (evaluation APK). iOS is not implemented.
+- [Android installation and user guide](MOBILE_APP.en.md) — Android 7.0+ / 64-bit ARM devices. iOS is not implemented.
 - [Existing Windows source installation](WINDOWS_SOURCE.en.md) — for users who want to download the source ZIP or use Git and run with their own Python installation.
 
 ## Launch and build a map

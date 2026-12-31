@@ -30,7 +30,7 @@ Main changes since v0.6.0.
 ### Smartphone support
 
 - Added a layout for small smartphone screens. Switch between the Map, Menu and Log tabs, use touch gestures to pan, zoom and select a map area, and tap the ? buttons for help. Build progress and error messages appear in the Log tab. The Viewer also supports touch controls. The PC and iPad layouts remain unchanged.
-- Added an Android app (under evaluation). Create AT5 maps directly on your phone from online maps or local aerial imagery, inspect them in the Viewer and save the results as ZIP files, without using a PC. [Android user guide](./MOBILE_APP.en.md)
+- Added an Android app. Create AT5 maps directly on your phone from online maps or local aerial imagery, inspect them in the Viewer and save the results as ZIP files, without using a PC. [Android user guide](./MOBILE_APP.en.md)
 
 ### Notes
 

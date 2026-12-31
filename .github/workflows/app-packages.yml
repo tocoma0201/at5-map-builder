@@ -7,6 +7,8 @@ on:
   # 通常のブランチpushではパッケージを生成しない。
   push:
     tags: ['v[0-9]+.[0-9]+.[0-9]+']
+    # v0.7.0 Android実機確認用の今回限りの起動条件（起動後に削除）
+    branches: ['test/imc-sb-device-maps']
   # GITHUB_TOKENで自動作成したタグのpushは別のActionsを起動しないため、
   # version-tag.ymlから同一コミットのこのワークフローを直接呼び出す。
   workflow_call:
@@ -52,6 +54,8 @@ jobs:
             fi
           fi
   windows:
+    # 今回限りのテストブランチ起動ではAndroidだけを作成する。
+    if: github.event_name != 'push' || github.ref_type == 'tag'
     needs: validate-version
     runs-on: windows-latest
     timeout-minutes: 30
