@@ -27,12 +27,12 @@ These instructions apply to Windows. For Android, follow the linked Android user
 
 ## Inputs and limitations
 
-- Searches subdirectories for 8-bit RGB/RGBA GeoTIFFs and RGB with an undefined fourth band. An undefined band is not treated as alpha. Other band layouts and higher bit depths are not supported.
+- Searches subdirectories for 8-bit RGB/RGBA or single-band grayscale GeoTIFFs and RGB with an undefined fourth band. An undefined band is not treated as alpha. Other band layouts and higher bit depths are not supported.
 - Uses internal GeoTIFF CRS and affine georeferencing, ignoring external TFW/PAM information. Rejects images without internal georeferencing. Reprojects images to Web Mercator and mosaics in sorted file order, with later valid pixels on top.
 - Respects explicit alpha, NoData and independent validity masks. Explicit alpha and an independent mask can coexist; combined explicit alpha and RGB NoData are rejected as unsupported. The current AT5 pipeline assumes opaque RGB, so missing and transparent areas are composited on black. Valid black pixels are not made transparent. A build aborts if the requested area contains no valid pixels.
 - MrSID is not supported. Keep MrSID separate from the GeoTIFF folder, and keep different acquisition years separate. Check the source's usage conditions before converting or distributing imagery.
 - The preview uses a reduced overview for wide views and 256-pixel source-derived tiles when zoomed in, with an in-memory cache limited to 128 tiles. AT5 generation still processes bounded chunks instead of decompressing the entire collection at once. Performance, memory usage and preview time on large real datasets remain to be measured.
-- Connects to all three existing conversion engines. Linux automated tests use Native Python. The synthetic shared-input comparison with SeaBathy also passed in the [Windows smoke test](https://github.com/tocoma0201/at5-map-builder/actions/runs/52735397282). Cade’s 2015 GeoTIFF data was converted and displayed in Viewer with all three engines. Device testing of the local-imagery charts remains pending. Not for navigation.
+- Connects to all three existing conversion engines. Linux automated tests use Native Python. The synthetic shared-input comparison with SeaBathy also passed in the [Windows smoke test](https://github.com/tocoma0201/at5-map-builder/actions/runs/52735397282). Cade’s 2015 GeoTIFF data was converted and displayed in Viewer with all three engines. Manitoba grayscale GeoTIFF (7005490neg.tif) was converted with Native Python and displayed in Viewer. Existing color imagery was visually compared in Viewer before and after the change. Device testing of local-imagery charts has not been performed. Not for navigation.
 
 ## CLI
 
