@@ -30,6 +30,7 @@ class AndroidPackageTests(unittest.TestCase):
         from at5_map_builder_ui import AppState
         self.old_state = rt.ui.state
         self.original = rt.at5_native.encode_bc1
+        self.original_publish = rt.at5_native.publish_stage
         self.saved = (rt.ui.STATE_DIR,rt.ui.STATE_FILE,rt.ui.DEFAULT_COPY_TO)
         self.env = patch.dict(os.environ)
         self.env.start()
@@ -44,6 +45,7 @@ class AndroidPackageTests(unittest.TestCase):
             rt.server.shutdown();rt.server.server_close()
         rt.server=rt.app=rt.base=None
         rt.at5_native.encode_bc1=self.original
+        rt.at5_native.publish_stage=self.original_publish
         rt.ui.state=self.old_state
         rt.ui.STATE_DIR,rt.ui.STATE_FILE,rt.ui.DEFAULT_COPY_TO=self.saved
 
@@ -57,6 +59,26 @@ class AndroidPackageTests(unittest.TestCase):
         self.assertEqual(decoded.getpixel((100,10)),(255,0,0,255))
         self.assertEqual(decoded.getpixel((100,200)),(0,0,255,255))
         self.assertEqual(decoded.getchannel("A").getextrema(),(255,255))
+
+    def test_android_stage_publication(self):
+        work = self.folder / "stage.db"
+        destination = self.folder / "output.at5stage"
+        work.write_bytes(b"verified")
+        destination.write_bytes(b"existing")
+        with self.assertRaises(FileExistsError):
+            self.rt.publish_android_stage(work, destination)
+        self.assertEqual(destination.read_bytes(), b"existing")
+        self.assertEqual(work.read_bytes(), b"verified")
+        destination.unlink()
+        with patch("os.replace", side_effect=PermissionError("rename failed")):
+            with self.assertRaises(PermissionError):
+                self.rt.publish_android_stage(work, destination)
+        self.assertFalse(destination.exists())
+        self.assertEqual(work.read_bytes(), b"verified")
+        with patch("os.link", side_effect=PermissionError("Android hardlinks forbidden")):
+            self.rt.publish_android_stage(work, destination)
+        self.assertEqual(destination.read_bytes(), b"verified")
+        self.assertFalse(work.exists())
 
     def test_http_access_and_real_build(self):
         rt=self.rt
@@ -91,7 +113,7 @@ class AndroidPackageTests(unittest.TestCase):
         def generate_fixture(out,plan,**kw):
             return generate(out,plan,tile_loader=tiles,**kw)
         check=post("/chart-conflicts",payload)
-        with patch.object(raster,"generate_images",side_effect=generate_fixture), patch("subprocess.Popen",side_effect=AssertionError("Android spawned a process")):
+        with patch.object(raster,"generate_images",side_effect=generate_fixture), patch("subprocess.Popen",side_effect=AssertionError("Android spawned a process")), patch("os.link",side_effect=PermissionError("Android hardlinks forbidden")):
             post("/build",{**payload,"expectedChart":check["signature"]})
             deadline=time.monotonic()+90
             while self.state.running and time.monotonic()<deadline:
@@ -166,7 +188,7 @@ class AndroidPackageTests(unittest.TestCase):
             post("/build",payload)
         payload["confirmImageryRights"]=True
         check=post("/chart-conflicts",payload)
-        with patch("subprocess.Popen",side_effect=AssertionError("Android spawned a process")):
+        with patch("subprocess.Popen",side_effect=AssertionError("Android spawned a process")), patch("os.link",side_effect=PermissionError("Android hardlinks forbidden")):
             post("/build",{**payload,"expectedChart":check["signature"]})
             deadline=time.monotonic()+90
             while self.state.running and time.monotonic()<deadline:

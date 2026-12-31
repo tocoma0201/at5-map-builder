@@ -11,7 +11,3 @@ Windows 10/11 x64向けテストインストーラーです。従来のZIP・Git
 5. IMC・SeaBathyは同梱していません。必要な場合のみ従来の方法で個別に設定してください。
 
 既存Git作業ツリーとシステムPythonには書き込みません。従来のユーザー設定（%LOCALAPPDATA%\AT5MapBuilder）は共通です。作業データはインストールフォルダー内に生成されるため、アップデート・削除前には必要な成果物を別の場所へ保存してください。アンインストールはWindowsの設定から実行できます。作成した地図を自動削除する仕組みは入れていません。
-
-## 開発者向け
-
-公式CPython 3.12 x64、Inno Setup 6を使います。リポジトリ直下で `python packaging/windows/stage.py` を実行し、`packaging/windows/installer.iss` をISCCでコンパイルします。GitHub Actionsではランタイムの再配置、インストール先でのimport、アンインストールを確認します。正式配布前に実機で起動・ビルド・Viewerも確認してください。

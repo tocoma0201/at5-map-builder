@@ -11,7 +11,3 @@ Test installer for 64-bit Windows 10/11. The existing source ZIP/Git/Python inst
 5. IMC and SeaBathy are not bundled. Configure them separately only if needed.
 
 The installed copy does not change the Git working tree or system Python. Existing user settings in %LOCALAPPDATA%\AT5MapBuilder are shared. Work data is generated in the install folder; save important generated charts separately before upgrading or uninstalling. Uninstall via Windows Settings. The installer does not deliberately delete generated charts.
-
-## Developers
-
-Use official CPython 3.12 x64 and Inno Setup 6. Run `python packaging/windows/stage.py` from repository root, then compile `packaging/windows/installer.iss` with ISCC. GitHub Actions checks relocated Python, installation, imports in the installed directory and uninstall. Verify GUI launch, building and Viewer on Windows before release.

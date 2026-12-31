@@ -398,6 +398,20 @@ class Handler(ui.Handler):
             self.send_json(400,{"error":str(exc)})
 
 
+def publish_android_stage(work, destination):
+    """Androidのアプリ専用作業領域ではハードリンクを使わず確定する。"""
+    # 排他的に出力名を予約し、既存ファイルを上書きしない。
+    # 同一ファイルシステム内の検証済みデータをリネームする。
+    # ビルドは単一ワーカーで、確定前の作業ファイルを外部に公開しない。
+    with destination.open("xb"):
+        pass
+    try:
+        os.replace(work, destination)
+    except BaseException:
+        destination.unlink(missing_ok=True)
+        raise
+
+
 def start(folder):
     global server, app, base
     if server:
@@ -411,6 +425,7 @@ def start(folder):
     import certifi
     os.environ["SSL_CERT_FILE"] = certifi.where()
     at5_native.encode_bc1 = encode_bc1
+    at5_native.publish_stage = publish_android_stage
     from PIL import Image
     if len(encode_bc1(Image.new("RGB",(256,256))))!=32768:
         raise RuntimeError("Android BC1 encoder check failed")

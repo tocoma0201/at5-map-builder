@@ -59,7 +59,3 @@ The Android package uses Flet's prebuilt Rasterio, GDAL, PROJ and NumPy wheels w
 | iOS | Not implemented |
 
 As an initial memory safeguard, Android is limited to 16 million selected source pixels, up to 8,192 pixels on either side. Windows is unchanged. Divide large areas or use a lower zoom. Cache, work data and Viewer use additional storage. Resuming a build after process termination or power loss is not supported. The same source terms and safety notices apply as on PC.
-
-### Android build (developers)
-
-The APK uses prebuilt Flet wheels (NumPy 2.4.6, Rasterio 1.5.2 and GDAL 3.13.3). Shared libraries are placed in the APK JNI search path. Architecture-independent PROJ 9.9.0 and GDAL 3.13.3 data files come from pinned, SHA-256-verified conda-forge packages; no Linux executables are bundled. License documents supplied by these wheels and data packages are retained in the APK. Review the full dependency license set before formal distribution. [Flet wheel index](https://pypi.flet.dev/).

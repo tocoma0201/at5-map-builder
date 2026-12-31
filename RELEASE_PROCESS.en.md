@@ -1,5 +1,11 @@
 # Development and release process
 
+## Developer documentation
+
+- [Scripts and Actions index](DEVELOPMENT_SCRIPTS.en.md) — shared code, packaging, tests and diagnostics
+- [Pre-release checks](RELEASE_CHECK.md)
+- [日本語の開発・リリース手順](RELEASE_PROCESS.md)
+
 ## Versions and tags
 
 The version number is managed in the root `VERSION` file. Use a value such as `0.1.0`, without the leading `v`.

@@ -134,6 +134,12 @@ def verify_stage(path, source_dir=None, expected=None):
     return report
 
 
+def publish_stage(work, destination):
+    """Windows/Linuxでは既存ファイルを上書きせず検証済みファイルを確定する。"""
+    import os
+    os.link(work, destination)
+
+
 def convert(metadata, source_dir, destination, finest=1, coarsest=8192, *, max_tiles=100000):
     """中間タイルを生成・検証し、検証済み中間ファイルだけを確定する。"""
     destination = Path(destination).resolve()
@@ -165,9 +171,7 @@ def convert(metadata, source_dir, destination, finest=1, coarsest=8192, *, max_t
                                    (level,x,y,payload,hashlib.sha256(payload).hexdigest()))
         elapsed = time.perf_counter()-start
         report = verify_stage(work,source_dir,metadata)
-        # Windows/Linuxで既存ファイルを上書きせず、検証済みファイルを確定する。
-        import os
-        os.link(work,destination)
+        publish_stage(work,destination)
     report.update(conversion_seconds=round(elapsed,3),tiles_per_second=round(count/max(elapsed,1e-9),2))
     return report
 
