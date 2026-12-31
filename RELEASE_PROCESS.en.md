@@ -24,7 +24,9 @@ If the same tag already points to the same commit, rerunning succeeds. If the ta
 
 After creating a new stable version tag (for example `v0.7.0`), the workflow builds the Windows installer and Android APK from the same commit. A separately pushed stable version tag also triggers packaging. Ordinary commits, rechecking existing tags, and prerelease tags do not automatically build packages.
 
-For development or rebuilding, manually run [Windows installer and Android APK](https://github.com/tocoma0201/at5-map-builder/actions/workflows/app-packages.yml). Check the generated artifacts in Actions. Production signing requires separate configuration. Attaching files to a GitHub Release and publishing it remain manual.
+For development or rebuilding, manually run [Windows installer and Android APK](https://github.com/tocoma0201/at5-map-builder/actions/workflows/app-packages.yml). Retrieve the generated artifacts in Actions. Production signing needs separate configuration. A manual development run does not publish to Releases.
+
+For an official release, check the `Windows-x64-Installer-<run_id>` artifact built from the exact tagged commit, extract the ZIP, and attach `AT5MapBuilder-<version>-Windows-x64-Setup.exe` to the corresponding [GitHub release](https://github.com/tocoma0201/at5-map-builder/releases) as an asset (attachment and publication are manual). Attach the Android APK as well once its release verification is complete. Confirm the version matches the tag before publishing and verify that users can download the assets afterward. The user-facing README directs users to Releases.
 
 ## Branch workflow
 

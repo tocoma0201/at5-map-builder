@@ -14,12 +14,9 @@ AT5 Map Builder creates AT5 raster maps for compatible Lowrance devices from onl
 
 Supports 64-bit Windows 10/11. The installer bundles Python and the required libraries, including the GeoTIFF dependencies. No separate Python installation or administrator privileges are required.
 
-**The installer is currently a development/test build.** Once officially released, the installer is the recommended method. Before official distribution, general users can use the existing Windows source version linked below.
-
 ### 1. Download
 
-- After official distribution: download `AT5MapBuilder-<version>-Windows-x64-Setup.exe` from the selected version's Assets on [GitHub Releases](https://github.com/tocoma0201/at5-map-builder/releases).
-- Current evaluation build: open a successful test-branch run of the [package workflow](https://github.com/tocoma0201/at5-map-builder/actions/workflows/app-packages.yml), download `Windows-x64-Installer-<run_id>` from Artifacts before it expires and extract the ZIP. The test installer is not code-signed; run it only if you trust the source and have verified the build.
+Open [GitHub Releases](https://github.com/tocoma0201/at5-map-builder/releases) and download `AT5MapBuilder-<version>-Windows-x64-Setup.exe` from the latest release's Assets.
 
 ### 2. Install
 

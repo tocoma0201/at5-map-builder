@@ -14,12 +14,9 @@ English documentation: [README.en.md](./README.en.md)
 
 Windows 10/11 x64に対応します。インストーラーにはPython本体・必要なライブラリー（ローカルGeoTIFF用も含む）が同梱されるため、別途Pythonなどを導入する必要はありません。管理者権限も不要です。
 
-**現在は開発・評価用のインストーラーです。** 正式配布後はインストーラー版を推奨します。正式配布前の一般利用には、後述の従来のWindowsソース版を利用できます。
-
 ### 1. ダウンロード
 
-- 正式配布後：[GitHub Releases](https://github.com/tocoma0201/at5-map-builder/releases) の対象バージョンのAssetsから `AT5MapBuilder-<version>-Windows-x64-Setup.exe` をダウンロードします。
-- 現在の評価版：[パッケージ作成Actions](https://github.com/tocoma0201/at5-map-builder/actions/workflows/app-packages.yml) の成功したテストブランチの実行を開き、Artifactsの `Windows-x64-Installer-<run_id>` を保存期間内にダウンロードしてZIPを展開します。評価版はコード署名されていないため、配布元とビルド結果を確認できる場合だけ実行してください。
+[GitHub Releases](https://github.com/tocoma0201/at5-map-builder/releases) を開き、最新版のAssetsから `AT5MapBuilder-<version>-Windows-x64-Setup.exe` をダウンロードします。
 
 ### 2. インストール
 

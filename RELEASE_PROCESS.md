@@ -24,7 +24,9 @@
 
 新しい正式版タグ（例: `v0.7.0`）の作成後は、同一コミットからWindowsインストーラーとAndroid APKを自動生成します。個別に作成してpushした正式版タグも対象です。通常のコミットや同一タグの再確認、プレリリースタグでは自動生成しません。
 
-開発時や再生成時には [Windows installer and Android APK](https://github.com/tocoma0201/at5-map-builder/actions/workflows/app-packages.yml) を手動実行できます。成果物はActionsのArtifactsから確認します。正式署名の設定は別途必要です。GitHubの「Releases」への添付・公開は自動では行いません。
+開発時や再生成時には [Windows installer and Android APK](https://github.com/tocoma0201/at5-map-builder/actions/workflows/app-packages.yml) を手動実行できます。成果物はActionsのArtifactsから取得します。正式署名の設定は別途必要です。開発時の手動実行でReleasesへの公開は行いません。
+
+正式リリースでは、正式タグと同じコミットから作成した `Windows-x64-Installer-<run_id>` の成果物を確認し、ZIPを展開した `AT5MapBuilder-<version>-Windows-x64-Setup.exe` をタグに対応する [GitHub Releases](https://github.com/tocoma0201/at5-map-builder/releases) のAssetsに添付して公開します（添付・公開は手動）。Android APKも正式配布の検証が完了した版をAssetsに添付します。公開前にタグとファイルの版番号が一致していること、公開後に利用者がAssetsからダウンロードできることを確認します。利用者向けREADMEではReleasesからの導入を案内します。
 
 ## ブランチ運用
 
