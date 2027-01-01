@@ -24,9 +24,17 @@ If the same tag already points to the same commit, rerunning succeeds. If the ta
 
 After creating a new stable version tag (for example `v0.7.0`), the workflow builds the Windows installer and Android APK from the same commit. A separately pushed stable version tag also triggers packaging. Ordinary commits, rechecking existing tags, and prerelease tags do not automatically build packages.
 
-For development or rebuilding, manually run [Windows installer and Android APK](https://github.com/tocoma0201/at5-map-builder/actions/workflows/app-packages.yml). Retrieve the generated artifacts in Actions. Production signing needs separate configuration. A manual development run does not publish to Releases.
+For development or rebuilding, manually run [Windows installer and Android APK](https://github.com/tocoma0201/at5-map-builder/actions/workflows/app-packages.yml). Retrieve the generated artifacts in Actions. A stable tag builds a signed release APK; development branches build debug APKs. A manual development run does not publish to Releases.
 
-For an official release, check the `Windows-x64-Installer-<run_id>` artifact built from the exact tagged commit, extract the ZIP, and attach `AT5MapBuilder-<version>-Windows-x64-Setup.exe` to the corresponding [GitHub release](https://github.com/tocoma0201/at5-map-builder/releases) as an asset (attachment and publication are manual). Attach the Android APK as well once its release verification is complete. Confirm the version matches the tag before publishing and verify that users can download the assets afterward. The user-facing README directs users to Releases.
+For an official release, check the `Windows-x64-Installer-<run_id>` artifact built from the exact tagged commit, extract the ZIP, and attach `AT5MapBuilder-<version>-Windows-x64-Setup.exe` to the corresponding [GitHub release](https://github.com/tocoma0201/at5-map-builder/releases) as an asset (attachment and publication are manual). Attach `AT5MapBuilder-Android-v<version>.apk` from the matching `Android-Release-APK-<run_id>` artifact. Confirm the version matches the tag before publishing and verify that users can download the assets afterward. The user-facing README directs users to Releases.
+
+### Android release signing (one-time setup)
+
+Generate and securely back up a dedicated signing key with the JDK keytool. Register its Base64-encoded keystore as `ANDROID_KEYSTORE_BASE64`, the store password as `ANDROID_KEYSTORE_PASSWORD`, alias as `ANDROID_KEY_ALIAS` and key password as `ANDROID_KEY_PASSWORD` in repository Settings → Secrets and variables → Actions. Never commit the key or passwords. All official versions must use the same signing key to preserve installed users' ability to upgrade.
+
+### Update verification before release
+
+Run the 「パッケージの更新テスト」 Actions workflow manually on develop or another development branch. It builds two consecutive versions in a disposable checkout with a local release fixture, downloads and installs the upgrade, and verifies data and settings retention on Windows and Android. Android uses an ephemeral test key and an emulator to exercise cancellation and the system installer. No official VERSION, tags, Releases or production signing keys are changed. Test packages are not published.
 
 ## Branch workflow
 

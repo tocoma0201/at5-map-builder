@@ -5,6 +5,10 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.content.pm.PackageInfo;
+import android.content.pm.Signature;
+import android.provider.Settings;
+import androidx.core.content.FileProvider;
 import android.location.Location;
 import android.location.LocationListener;
 import android.location.LocationManager;
@@ -41,12 +45,15 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 public class MainActivity extends Activity {
-    private static final int IMPORT = 41, EXPORT = 42, IMAGERY = 43, GPS_PERMISSION = 44;
+    private static final int IMPORT = 41, EXPORT = 42, IMAGERY = 43, GPS_PERMISSION = 44, UPDATE_PERMISSION = 45, UPDATE_INSTALL = 46;
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private WebView web;
     private PyObject runtime;
     private String origin = "", home = "";
     private File pendingZip;
+    private File pendingUpdate;
+    private AtomicBoolean updateCancelled;
+    private boolean updateJapanese;
     private boolean busy = false;
     private boolean japanese;
     private LocationManager gpsManager;
@@ -134,6 +141,8 @@ public class MainActivity extends Activity {
                     else if (home.equals(view.getUrl()) && "gps".equals(uri.getHost())) {
                         int id = gpsId(uri);
                         if(id>0) requestGps(id);
+                    } else if (home.equals(view.getUrl()) && "update".equals(uri.getHost())) {
+                        requestUpdate(uri.getQueryParameter("version"), "ja".equals(uri.getQueryParameter("lang")));
                     } else if (home.equals(view.getUrl()) && "cancel-gps".equals(uri.getHost())) {
                         int id = gpsId(uri);
                         if(id>0 && gpsRequest==id) stopGps();
@@ -154,7 +163,7 @@ public class MainActivity extends Activity {
                 if (!Python.isStarted()) Python.start(new AndroidPlatform(this));
                 runtime = Python.getInstance().getModule("at5_bundle.android_runtime");
                 String url = runtime.callAttr("start",getFilesDir().getAbsolutePath(),
-                        deviceLocale.getLanguage(),deviceLocale.getCountry()).toString();
+                        deviceLocale.getLanguage(),deviceLocale.getCountry(),!getPackageName().endsWith(".test")).toString();
                 Uri u = Uri.parse(url);
                 origin = u.getScheme()+"://"+u.getHost()+":"+u.getPort();
                 home = origin+"/";
@@ -336,6 +345,110 @@ public class MainActivity extends Activity {
         super.onStop();
     }
 
+    // 更新APKは公開ReleaseのSHA256に加え、インストール済みアプリのID・署名・版番号を照合。
+    private String updateTr(String ja, String en) { return updateJapanese ? ja : en; }
+
+    private void requestUpdate(String version, boolean ja) {
+        if (getPackageName().endsWith(".test") || runtime==null || busy || gpsRequest!=0
+                || version==null || !version.matches("[0-9]{1,9}\\.[0-9]{1,9}\\.[0-9]{1,9}")) return;
+        updateJapanese=ja;
+        busy=true;
+        AlertDialog confirmation=new AlertDialog.Builder(this)
+            .setTitle(updateTr("アプリの更新","App update"))
+            .setMessage(updateTr("v"+version+" に更新しますか？\nAPKをダウンロードし、Androidのインストール画面を開きます。",
+                                "Update to v"+version+"? The APK will be downloaded and Android will ask you to install it."))
+            .setNegativeButton(updateTr("キャンセル","Cancel"),(dialog,which)->busy=false)
+            .setPositiveButton("OK",(dialog,which)->downloadUpdate(version))
+            .create();
+        confirmation.setOnCancelListener(dialog->busy=false);
+        confirmation.show();
+    }
+
+    private void downloadUpdate(String version) {
+        AtomicBoolean cancelled=new AtomicBoolean(false);
+        updateCancelled=cancelled;
+        AlertDialog progress=new AlertDialog.Builder(this)
+            .setTitle(updateTr("新版をダウンロード中","Downloading update"))
+            .setMessage(updateTr("ダウンロードと検証が完了するまでお待ちください。","Please wait for the download and verification."))
+            .setNegativeButton(updateTr("キャンセル","Cancel"),null).setCancelable(false).create();
+        progress.show();
+        progress.getButton(AlertDialog.BUTTON_NEGATIVE).setOnClickListener(v->{
+            cancelled.set(true);
+            progress.getButton(AlertDialog.BUTTON_NEGATIVE).setEnabled(false);
+            progress.setMessage(updateTr("キャンセル中…","Cancelling…"));
+        });
+        executor.execute(()->{
+            File apk=null;
+            try {
+                apk=new File(runtime.callAttr("download_update",version,cancelled).toString());
+                verifyUpdate(apk,version);
+                final File verified=apk;
+                runOnUiThread(()->{
+                    progress.dismiss();
+                    updateCancelled=null;
+                    pendingUpdate=verified;
+                    if(cancelled.get() || isFinishing() || isDestroyed()) { clearUpdate(); return; }
+                    try {
+                        if(android.os.Build.VERSION.SDK_INT>=26 && !getPackageManager().canRequestPackageInstalls()) {
+                            startActivityForResult(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                                Uri.parse("package:"+getPackageName())),UPDATE_PERMISSION);
+                        } else openUpdateInstaller();
+                    } catch(Exception e) { updateError(e); clearUpdate(); }
+                });
+            } catch(Exception e) {
+                if(apk!=null)removeUpdateFile(apk);
+                try { runtime.callAttr("finish_update"); } catch(Exception ignored) {}
+                runOnUiThread(()->{
+                    progress.dismiss();updateCancelled=null;busy=false;
+                    if(!cancelled.get()&&!isDestroyed())updateError(e);
+                });
+            }
+        });
+    }
+
+    @SuppressWarnings("deprecation")
+    private void verifyUpdate(File apk,String version) throws Exception {
+        PackageManager pm=getPackageManager();
+        int flags=android.os.Build.VERSION.SDK_INT>=28 ? PackageManager.GET_SIGNING_CERTIFICATES : PackageManager.GET_SIGNATURES;
+        PackageInfo installed=pm.getPackageInfo(getPackageName(),flags);
+        PackageInfo candidate=pm.getPackageArchiveInfo(apk.getAbsolutePath(),flags);
+        if(candidate==null || !getPackageName().equals(candidate.packageName) || !version.equals(candidate.versionName))
+            throw new IOException("Package name or version mismatch");
+        long current=android.os.Build.VERSION.SDK_INT>=28?installed.getLongVersionCode():installed.versionCode;
+        long next=android.os.Build.VERSION.SDK_INT>=28?candidate.getLongVersionCode():candidate.versionCode;
+        Signature[] oldCerts=android.os.Build.VERSION.SDK_INT>=28?installed.signingInfo.getApkContentsSigners():installed.signatures;
+        Signature[] newCerts=android.os.Build.VERSION.SDK_INT>=28?candidate.signingInfo.getApkContentsSigners():candidate.signatures;
+        if(next<=current || oldCerts==null || newCerts==null || oldCerts.length==0
+            || !new java.util.HashSet<>(java.util.Arrays.asList(oldCerts)).equals(new java.util.HashSet<>(java.util.Arrays.asList(newCerts))))
+            throw new IOException("APK version or signing certificate mismatch");
+    }
+
+    private void openUpdateInstaller() {
+        if(pendingUpdate==null) { clearUpdate(); return; }
+        Uri apk=FileProvider.getUriForFile(this,getPackageName()+".updates",pendingUpdate);
+        Intent install=new Intent(Intent.ACTION_INSTALL_PACKAGE,apk)
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            .putExtra(Intent.EXTRA_RETURN_RESULT,true);
+        startActivityForResult(install,UPDATE_INSTALL);
+    }
+
+    private void updateError(Exception e) {
+        new AlertDialog.Builder(this).setTitle(updateTr("更新できませんでした","Update failed"))
+            .setMessage(updateTr("現在のアプリと地図は変更していません。\n","The installed app and maps have not been changed.\n")+e.toString())
+            .setPositiveButton("OK",null).show();
+    }
+
+    private static void removeUpdateFile(File apk) {
+        apk.delete();
+        apk.getParentFile().delete();
+    }
+
+    private void clearUpdate() {
+        if(pendingUpdate!=null) { removeUpdateFile(pendingUpdate); pendingUpdate=null; }
+        if(runtime!=null)try {runtime.callAttr("finish_update");}catch(Exception ignored){}
+        busy=false;
+    }
+
     private void showError(Exception e) {
         new AlertDialog.Builder(this).setTitle(tr("処理に失敗しました","Operation failed"))
             .setMessage(e.toString()).setPositiveButton("OK",null).show();
@@ -505,7 +618,15 @@ public class MainActivity extends Activity {
 
     @Override protected void onActivityResult(int request,int result,Intent data) {
         super.onActivityResult(request,result,data);
-        if(request==IMAGERY) {
+        if(request==UPDATE_PERMISSION) {
+            try {
+                if(android.os.Build.VERSION.SDK_INT>=26 && getPackageManager().canRequestPackageInstalls())
+                    openUpdateInstaller();
+                else clearUpdate();
+            } catch(Exception e) {updateError(e);clearUpdate();}
+        } else if(request==UPDATE_INSTALL) {
+            clearUpdate();
+        } else if(request==IMAGERY) {
             if(result==RESULT_OK && data!=null && data.getData()!=null)importImagery(data.getData());
         } else if(request==EXPORT) {
             File archive=pendingZip; pendingZip=null;
@@ -577,6 +698,7 @@ public class MainActivity extends Activity {
     }
 
     @Override protected void onDestroy() {
+        if(updateCancelled!=null)updateCancelled.set(true);
         stopGps();
         gpsDeferredResult=null;
         super.onDestroy();

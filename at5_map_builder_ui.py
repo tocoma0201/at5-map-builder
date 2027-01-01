@@ -27,7 +27,7 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 from configure_imc_raster_sap import ImcConfigurationError, find_raster_template
-from version_check import VersionCheck
+from version_check import ReleaseCheck, download_package
 from map_providers import (BASE_MAPS, REGIONS, TILE_SOURCES, ui_configuration,
                            plausible_area, validate_area, validate_ui_zoom, intersects_tile, test_preset)
 from html import escape as html_escape
@@ -96,7 +96,7 @@ HTML = r"""<!doctype html>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
 *{box-sizing:border-box} body{margin:0;font:15px system-ui,sans-serif;color:#18212b}
-header{padding:10px 16px;background:#173c58;color:white;display:flex;justify-content:space-between;align-items:center;gap:16px} h1{font-size:19px;margin:0} .version{font-size:13px;color:#d8e7f1;white-space:nowrap}.version-notice{font-size:12px;color:#d8e7f1;font-weight:400;white-space:nowrap}.header-tools{display:flex;align-items:center;gap:12px}.header-tools label{display:inline;margin:0;color:white;font-size:13px}.header-tools select{width:auto;padding:4px 8px;font-size:13px}
+header{padding:10px 16px;background:#173c58;color:white;display:flex;justify-content:space-between;align-items:center;gap:16px} h1{font-size:19px;margin:0} .version{font-size:13px;color:#d8e7f1;white-space:nowrap}.version-notice{font-size:12px;color:#d8e7f1;font-weight:400;white-space:nowrap}.header-tools{display:flex;align-items:center;gap:12px}.version-link{width:auto;background:transparent;border:0;padding:0;color:inherit;display:inline-flex;gap:8px;align-items:center;white-space:nowrap}.version-link:disabled{opacity:1;cursor:default;background:transparent;color:inherit;border:0}.version-link:not(:disabled):hover,.version-link:not(:disabled):focus-visible{text-decoration:underline}.header-tools label{display:inline;margin:0;color:white;font-size:13px}.header-tools select{width:auto;padding:4px 8px;font-size:13px}
 main{display:grid;grid-template-columns:minmax(330px,390px) 1fr;min-height:calc(100vh - 48px)}
 aside{padding:14px;border-right:1px solid #ccd4da;overflow:auto}
 #map{height:calc(100vh - 48px);min-height:520px}
@@ -175,7 +175,7 @@ dialog{border:1px solid #aab6bf;border-radius:8px;width:min(480px,calc(100vw - 3
 </style>
 </head>
 <body>
-<header><h1 data-i18n="title">Lowrance魚群探知機用 AT5地図作成ツール</h1><div class="header-tools"><label for="language" data-i18n="languageLabel">Language</label><select id="language" aria-label="Language"><option value="en">English</option><option value="ja">日本語</option></select><span class="version">v__TOOL_VERSION__</span><span id="versionNotice" class="version-notice" hidden></span></div></header>
+<header><h1 data-i18n="title">Lowrance魚群探知機用 AT5地図作成ツール</h1><div class="header-tools"><label for="language" data-i18n="languageLabel">Language</label><select id="language" aria-label="Language"><option value="en">English</option><option value="ja">日本語</option></select><button id="versionUpdate" class="version-link" type="button" disabled><span class="version">v__TOOL_VERSION__</span><span id="versionNotice" class="version-notice" hidden></span></button></div></header>
 <main>
 <aside id="settingsPanel">
 __TEST_MODE_BANNER__
@@ -331,9 +331,11 @@ function showImcResponseError(response,fallback){
 let language=__DEFAULT_LANGUAGE_JSON__;
 let languageExplicit=false;
 let newerVersion=null;
+let updateInProgress=false;
 function renderVersionNotice(){
  const el=document.getElementById('versionNotice');
  el.hidden=!newerVersion;
+ document.getElementById('versionUpdate').disabled=!newerVersion||updateInProgress;
  el.textContent=newerVersion?(language==='ja'?'新版 v':'New version v')+newerVersion:'';
 }
 // 本体初期化とは独立した任意の確認。失敗時は何も表示しない。
@@ -347,6 +349,28 @@ async function checkVersion(){
   }
  }catch(e){}
 }
+// Windowsでは従来の右上の版番号をクリック。Androidは専用の通知行へ差し替える。
+async function requestPackageUpdate(){
+ if(!newerVersion||updateInProgress)return;
+ if(running||buildSubmitting||phoneLogData?.running){alert(language==='ja'?'地図作成が終わってから更新してください。':'Wait until map creation finishes.');return;}
+ const message=language==='ja'?'v'+newerVersion+' に更新しますか？\nインストーラーをダウンロードし、起動します。':'Update to v'+newerVersion+'?\nDownload and open the installer.';
+ if(!confirm(message))return;
+ updateInProgress=true;
+ const button=document.getElementById('versionUpdate');
+ button.disabled=true;
+ const notice=document.getElementById('versionNotice');
+ notice.textContent=language==='ja'?'ダウンロード中…':'Downloading…';
+ try {
+  const response=await fetch('/package-update',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({version:newerVersion})});
+  const result=await response.json();
+  if(!response.ok)throw Error(result.error||'Update failed');
+  notice.textContent=language==='ja'?'インストーラーを起動しました':'Installer opened';
+ }catch(e){
+  updateInProgress=false;renderVersionNotice();
+  alert((language==='ja'?'更新できませんでした。再度お試しください。\n':'Update failed. Please try again.\n')+e.message);
+ }
+}
+document.getElementById('versionUpdate').onclick=requestPackageUpdate;
 messages.ja.mapCountryLabel='国・地域';
 messages.en.mapCountryLabel='Country / region';
 const languageBox=document.getElementById('language');
@@ -851,7 +875,7 @@ if(phoneMedia){
 
 // 必須項目を確認してから、ローカルサーバー経由でPowerShellを起動する。
 async function runBuild(inBackground=false){
- if(running||buildSubmitting)return;
+ if(running||buildSubmitting||updateInProgress)return;
  let a=parseBox(box.value),dest=copyTo.value.trim(),name=mapName.value.trim(),imc=imcExePath,command=commandBox.value.trim();
  if(!valid(a)){status(t('bboxError'));return}
  if(localSelected()&&(!localPreview||!localIntersects(a,localPreview.bounds))){status(t('localRequired'),true,true);return}
@@ -949,6 +973,7 @@ class AppState:
         self.lock = threading.Lock()
         self.settings_lock = threading.RLock()
         self.running = False
+        self.updating = False
         self.log = ""
         self.log_mode = ""
         self.result = ""
@@ -1194,8 +1219,8 @@ class AppState:
         if data.get("backend", "native") != "native":
             raise ValueError("Phone builds support only the native Python backend")
         with self.lock:
-            if self.running:
-                raise RuntimeError("Buildはすでに実行中です")
+            if self.running or self.updating:
+                raise RuntimeError("Buildまたは更新はすでに実行中です")
             bbox = validate_bbox(data.get("bbox"))
             copy_to = str(data.get("copyTo", "")).strip()
             at5_prefix = validate_at5_prefix(data.get("at5Prefix", ""))
@@ -1304,8 +1329,8 @@ class AppState:
         if os.name != "nt":
             raise RuntimeError("PowerShell実行ボタンはWindows上で起動した場合に使えます")
         with self.lock:
-            if self.running:
-                raise RuntimeError("Buildはすでに実行中です")
+            if self.running or self.updating:
+                raise RuntimeError("Buildまたは更新はすでに実行中です")
         bbox = validate_bbox(data.get("bbox"))
         copy_to = str(data.get("copyTo", "")).strip()
         at5_prefix = validate_at5_prefix(data.get("at5Prefix", ""))
@@ -1361,8 +1386,8 @@ try {{
 }}
 """
         with self.lock:
-            if self.running:
-                raise RuntimeError("Buildはすでに実行中です")
+            if self.running or self.updating:
+                raise RuntimeError("Buildまたは更新はすでに実行中です")
             self.running = True
             self.run_id = run_id
             self.log = ""
@@ -1720,7 +1745,35 @@ class Handler(BaseHTTPRequestHandler):
         try:
             length = int(self.headers.get("Content-Length", "0"))
             data = json.loads(self.rfile.read(length).decode("utf-8"))
-            if path == "/select-output-dir":
+            if path == "/package-update":
+                # 任意のサイトからローカルPCのインストーラーを起動できないようにする。
+                expected = f"127.0.0.1:{self.server.server_port}"
+                if (os.name != "nt" or self.headers.get("Host") != expected
+                        or self.headers.get("Origin") != "http://" + expected
+                        or not isinstance(getattr(self.server, "version_check", None), ReleaseCheck)
+                        or state.test_mode):
+                    self.send_error(403)
+                    return
+                with state.lock:
+                    if state.running or state.updating:
+                        raise RuntimeError("Build or update in progress")
+                    state.updating = True
+                package = None
+                try:
+                    asset = self.server.version_check.confirm(data.get("version"))
+                    package = download_package(asset, STATE_DIR / "updates")
+                    subprocess.Popen([str(package)], cwd=package.parent,
+                                     creationflags=subprocess.CREATE_NEW_PROCESS_GROUP | subprocess.DETACHED_PROCESS)
+                except BaseException:
+                    if package is not None:
+                        shutil.rmtree(package.parent, ignore_errors=True)
+                    with state.lock:
+                        state.updating = False
+                    raise
+                # Inno Setupが使用中のファイルを置換できるよう、起動元だけ終了する。
+                self.send_json(200, {"started": True})
+                self.server.shutdown()
+            elif path == "/select-output-dir":
                 self.send_json(200, select_output_directory(data))
             elif path == "/select-imagery-dir":
                 self.send_json(200, select_output_directory(data, "航空写真フォルダーを選択"))
@@ -1784,8 +1837,9 @@ def main(argv=None):
     if not BUILDER.is_file():
         raise SystemExit(f"Buildスクリプトがありません: {BUILDER}")
     server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
-    server.version_check = VersionCheck(TOOL_VERSION, STATE_DIR / "version-check.json")
-    server.version_check.start()
+    if os.name == "nt" and not args.test:
+        server.version_check = ReleaseCheck(TOOL_VERSION, "windows")
+        server.version_check.start()
     url = f"http://127.0.0.1:{server.server_port}/"
     print(f"AT5範囲設定UI: {url}", flush=True)
     print("ブラウザーの利用中は、この起動元ターミナルを閉じないでください。 / Keep this launcher terminal open while using the browser.", flush=True)

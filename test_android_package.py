@@ -80,6 +80,63 @@ class AndroidPackageTests(unittest.TestCase):
         self.assertEqual(self.state.read_saved()["language"],"en")
         self.assertEqual(self.state.read_saved()["baseMap"],rt.ui.REGIONS["CA"]["default_source"])
 
+    @unittest.skipUnless(shutil.which("node"), "Node.js is required for update UI tests")
+    def test_android_update_notice_separate_from_language(self):
+        # 実際の共有HTML・Android HTMLから通知関数とクリック処理を抜き出して確認。
+        for mobile in (False, True):
+            html=self.rt.render_mobile(True) if mobile else self.rt.ui.render_html()
+            header,rest=html.split("</header>",1)
+            self.assertEqual(html.count('id="versionUpdate"'),1)
+            self.assertEqual(html.count('id="versionNotice"'),1)
+            self.assertIn('id="language"',header)
+            if mobile:
+                self.assertNotIn('id="versionUpdate"',header)
+                self.assertTrue(rest.startswith('<button type="button" id="versionUpdate"'))
+                self.assertIn("android-update-row",html)
+            else:
+                self.assertIn('id="versionUpdate"',header)
+            scripts=re.search(r"function renderVersionNotice\(\)\{.*?\n\}",html,re.S).group(0)
+            handler=re.search(r"document.getElementById\('versionUpdate'\).onclick=.*?;\n",html).group(0)
+            request=re.search(r"async function requestPackageUpdate\(\)\{.*?\n\}",html,re.S).group(0)
+            code=r"""
+const assert=require('node:assert/strict');
+let language='ja',newerVersion=null,updateInProgress=false,running=false,buildSubmitting=false,phoneLogData={running:false};
+let confirmResult=false,requests=[],confirms=0;
+let location={href:''},map={invalidateSize(){}};
+const requestAnimationFrame=f=>f();
+const elements={versionUpdate:{hidden:true,disabled:true},versionNotice:{}};
+const document={getElementById:id=>elements[id]};
+const confirm=()=>{confirms++;return confirmResult;};
+const alert=()=>{};
+const fetch=async(...a)=>{requests.push(a);return {ok:true,json:async()=>({started:true})};};
+"""
+            code+=scripts+"\n"+request+"\n"+handler
+            code+=r"""
+(async()=>{
+ renderVersionNotice();assert.equal(elements.versionUpdate.disabled,true);
+ newerVersion='0.7.1';renderVersionNotice();
+ assert.equal(elements.versionUpdate.disabled,false);
+ assert.match(elements.versionNotice.textContent,/新版 v0\.7\.1/);
+ language='en';renderVersionNotice();assert.match(elements.versionNotice.textContent,/New version v0\.7\.1/);
+"""
+            if mobile:
+                code+=r"""
+ assert.equal(elements.versionUpdate.hidden,false);
+ elements.versionUpdate.onclick();
+ assert.equal(location.href,'at5app://update?version=0.7.1&lang=en');
+ running=true;location.href='';elements.versionUpdate.onclick();assert.equal(location.href,'');
+ newerVersion=null;renderVersionNotice();assert.equal(elements.versionUpdate.hidden,true);
+"""
+            else:
+                code+=r"""
+ await elements.versionUpdate.onclick();assert.equal(confirms,1);assert.equal(requests.length,0);
+ confirmResult=true;running=true;await elements.versionUpdate.onclick();assert.equal(requests.length,0);
+ running=false;await elements.versionUpdate.onclick();assert.equal(requests[0][0],'/package-update');
+ assert.deepEqual(JSON.parse(requests[0][1].body),{version:'0.7.1'});
+"""
+            code+="})().catch(e=>{console.error(e);process.exit(1)});"
+            subprocess.run(["node","-"],input=code,text=True,check=True)
+
     @unittest.skipUnless(shutil.which("node"), "Node.js is required for the GPS UI test")
     def test_gps_area_and_ui(self):
         # AndroidにだけGPS UIを追加し、共有のPC用HTMLには影響させない。

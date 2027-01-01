@@ -30,6 +30,8 @@ After installation, continue to [Launch and build a map](#launch-and-build-a-map
 
 ### Update and uninstall
 
+When a new official Windows installer is published, the new version appears at the top right. Click the version, confirm with OK, then follow the downloaded installer. Updates cannot start while building a map.
+
 Work data is generated inside the installation folder. Before updating or uninstalling, save necessary charts and work data outside that folder. Uninstall through Windows Settings. The installer does not modify the existing source working tree or system Python. User settings (`%LOCALAPPDATA%\AT5MapBuilder`) are shared with the source installation.
 
 ## Alternative installation methods

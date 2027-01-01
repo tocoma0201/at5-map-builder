@@ -35,6 +35,7 @@ from mobile_bc1 import encode_bc1
 from at5_output import chart_snapshot, validate_chart_name
 from at5_decoder import files_for, open_chart
 from at5_map_viewer import export_viewer
+from version_check import ReleaseCheck, download_package
 
 server = None
 app = None
@@ -452,6 +453,17 @@ def render_mobile(geo_enabled=False):
         '@media (max-width:600px), (max-width:1100px) and (max-height:600px) and (orientation:landscape){',
         '@media all{',1)
     html = html.replace("Boolean(phoneMedia?.matches)", "true")
+    # 版番号はヘッダーに残し、更新操作だけ言語選択から離れた独立行にする。
+    html = html.replace('<button id="versionUpdate" class="version-link" type="button" disabled><span class="version">v__TOOL_VERSION__</span><span id="versionNotice" class="version-notice" hidden></span></button>'.replace("__TOOL_VERSION__", ui.TOOL_VERSION),
+                        '<span class="version">v'+ui.TOOL_VERSION+'</span>', 1)
+    html = html.replace('</header>', '</header><button type="button" id="versionUpdate" class="android-update-row" hidden disabled><span id="versionNotice" hidden></span></button>', 1)
+    html = html.replace('</style>', '.android-update-row{background:#e8f6ec;color:#175b2b;border:0;border-bottom:1px solid #b9d9bf;border-radius:0;min-height:44px;flex-shrink:0;padding:8px 12px;font-size:14px;text-align:center;white-space:normal;overflow-wrap:anywhere}</style>', 1)
+    html = html.replace(" el.hidden=!newerVersion;", " el.hidden=!newerVersion;document.getElementById('versionUpdate').hidden=!newerVersion;requestAnimationFrame(()=>map.invalidateSize());", 1)
+    html = html.replace("el.textContent=newerVersion?(language==='ja'?'新版 v':'New version v')+newerVersion:'';",
+                        "el.textContent=newerVersion?(language==='ja'?'新版 v'+newerVersion+' が利用可能です　更新':'New version v'+newerVersion+' available · Update'):'';", 1)
+    html = html.replace("document.getElementById('versionUpdate').onclick=requestPackageUpdate;",
+                        "document.getElementById('versionUpdate').onclick=()=>{if(newerVersion&&!running&&!buildSubmitting&&!phoneLogData.running)location.href='at5app://update?version='+encodeURIComponent(newerVersion)+'&lang='+language;else if(newerVersion)alert(language==='ja'?'地図作成が終わってから更新してください。':'Wait until map creation finishes.');};",1)
+
     # ライブラリを初期化できない端末でもオンライン地図は使用できる。
     if not geo_enabled:
         html = html.replace('<option value="LOCAL">ローカル画像（全地域）</option>', '')
@@ -589,7 +601,7 @@ def publish_android_stage(work, destination):
         raise
 
 
-def start(folder, device_language="", device_country=""):
+def start(folder, device_language="", device_country="", updates_enabled=False):
     global server, app, base
     if server:
         app.set_device_locale(device_language, device_country)
@@ -611,6 +623,10 @@ def start(folder, device_language="", device_country=""):
     ui.state = app
     server = ThreadingHTTPServer(("127.0.0.1",0),Handler)
     base = "http://127.0.0.1:"+str(server.server_port)
+    # 開発APKは別のパッケージID・署名であり、正式APKでは上書き更新できない。
+    if updates_enabled:
+        server.version_check = ReleaseCheck(ui.TOOL_VERSION, "android")
+        server.version_check.start()
     threading.Thread(target=server.serve_forever,daemon=True).start()
     return base+"/start?key="+token
 
@@ -664,3 +680,23 @@ def finish_imagery_import():
 
 def clear_imagery():
     app.clear_imagery()
+
+
+def download_update(version, cancelled):
+    """ネイティブのユーザー確認後だけ、公開APKをアプリ専用領域へ保存する。"""
+    with app.io_lock, app.lock:
+        checker = getattr(server, "version_check", None)
+        if not checker or app.running or app.updating or app.imagery_pending:
+            raise RuntimeError("Update unavailable or another operation is running")
+        app.updating = True
+    try:
+        asset = checker.confirm(version)
+        return str(download_package(asset, app.folder / "updates", cancelled.get))
+    except BaseException:
+        finish_update()
+        raise
+
+
+def finish_update():
+    with app.lock:
+        app.updating = False

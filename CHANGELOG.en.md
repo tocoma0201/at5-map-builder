@@ -11,6 +11,8 @@ Main changes since v0.6.0.
 
 ### Installation
 
+- When a new official version is published, a notification appears. Click the version (or the separate update notification on Android) and confirm to update.
+
 - Added a Windows installer. You no longer need to install Python separately, and you can start the application from the Start menu after installation.
 
 ### Map creation

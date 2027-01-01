@@ -28,6 +28,7 @@ These workflows call test and diagnostic scripts. See each YAML definition for c
 |---|---|
 | `regression.yml` | Shared Python and JavaScript regression tests |
 | `app-packages.yml` | Build and check Windows installer and Android APK |
+| `package-update-test.yml` | Build two temporary packages and test installation updates and data retention |
 | `android-apk-smoke.yml` | Start existing APK and check menu; manual run takes successful package workflow run ID |
 | `android-geotiff-test.yml` | Isolated probe APK tests synthetic GeoTIFF reprojection, preview, AT5, Viewer, ZIP; probe excluded from distribution |
 | `device-map-pairs.yml` | Three-engine comparison on identical data, subject to data rights |
@@ -67,6 +68,7 @@ These workflows call test and diagnostic scripts. See each YAML definition for c
 | `test_requirements_encoding.py` | pip encoding compatibility on non-UTF-8 locales |
 | `test_tile_fallback.py` | Missing tiles |
 | `test_version_check.py` | Update notifications and network failure handling |
+| `test_package_update.py` | Local release fixture and Windows/Android upgrade validation in disposable Actions runners |
 
 ## 3. Shared application and conversion code
 

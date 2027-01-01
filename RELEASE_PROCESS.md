@@ -24,9 +24,17 @@
 
 新しい正式版タグ（例: `v0.7.0`）の作成後は、同一コミットからWindowsインストーラーとAndroid APKを自動生成します。個別に作成してpushした正式版タグも対象です。通常のコミットや同一タグの再確認、プレリリースタグでは自動生成しません。
 
-開発時や再生成時には [Windows installer and Android APK](https://github.com/tocoma0201/at5-map-builder/actions/workflows/app-packages.yml) を手動実行できます。成果物はActionsのArtifactsから取得します。正式署名の設定は別途必要です。開発時の手動実行でReleasesへの公開は行いません。
+開発時や再生成時には [Windows installer and Android APK](https://github.com/tocoma0201/at5-map-builder/actions/workflows/app-packages.yml) を手動実行できます。成果物はActionsのArtifactsから取得します。正式タグでは署名済みAPKを作成し、通常の開発ブランチではデバッグAPKを作成します。開発時の手動実行でReleasesへの公開は行いません。
 
-正式リリースでは、正式タグと同じコミットから作成した `Windows-x64-Installer-<run_id>` の成果物を確認し、ZIPを展開した `AT5MapBuilder-<version>-Windows-x64-Setup.exe` をタグに対応する [GitHub Releases](https://github.com/tocoma0201/at5-map-builder/releases) のAssetsに添付して公開します（添付・公開は手動）。Android APKも正式配布の検証が完了した版をAssetsに添付します。公開前にタグとファイルの版番号が一致していること、公開後に利用者がAssetsからダウンロードできることを確認します。利用者向けREADMEではReleasesからの導入を案内します。
+正式リリースでは、正式タグと同じコミットから作成した `Windows-x64-Installer-<run_id>` の成果物を確認し、ZIPを展開した `AT5MapBuilder-<version>-Windows-x64-Setup.exe` をタグに対応する [GitHub Releases](https://github.com/tocoma0201/at5-map-builder/releases) のAssetsに添付して公開します（添付・公開は手動）。Androidは同じコミットの `Android-Release-APK-<run_id>` から `AT5MapBuilder-Android-v<version>.apk` を添付します。公開前にタグとファイルの版番号が一致していること、公開後に利用者がAssetsからダウンロードできることを確認します。利用者向けREADMEではReleasesからの導入を案内します。
+
+### Android正式版の署名（初回のみ）
+
+正式版の更新には全バージョン共通の署名鍵が必要です。開発者のPC上でJDKのkeytoolを使って専用の署名鍵を作成し、安全な場所にバックアップしてください。GitHubリポジトリの Settings → Secrets and variables → Actions に、鍵ファイルをBase64にした値を `ANDROID_KEYSTORE_BASE64`、鍵ストアのパスワードを `ANDROID_KEYSTORE_PASSWORD`、鍵の別名を `ANDROID_KEY_ALIAS`、鍵のパスワードを `ANDROID_KEY_PASSWORD` として登録します。鍵とパスワードはリポジトリへコミットしないでください。鍵の紛失・変更は既存利用者の上書き更新を不可能にします。
+
+### 公開前の更新テスト
+
+Actionsの「パッケージの更新テスト」をdevelop等から手動実行できます。使い捨ての作業領域で現在の版とパッチ番号を1つ増やした版を組み立て、ローカルの仮Releaseから実際にダウンロード・インストールします。Androidは同一の一時署名鍵で作成し、エミュレーターで確認画面のキャンセル、Android標準インストーラーの更新操作、地図と設定の保持を確認します。WindowsはInno Setupで更新し、版番号とデータ保持を確認します。正式VERSION・タグ・Release・正式署名鍵は変更しません。テスト用APKやインストーラーは公開しません。
 
 ## ブランチ運用
 

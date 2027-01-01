@@ -17,6 +17,16 @@ on:
         description: Created release tag
         type: string
         required: true
+    # 正式版の署名鍵はリポジトリSecretsに保管する。デバッグ版には不要。
+    secrets:
+      ANDROID_KEYSTORE_BASE64:
+        required: false
+      ANDROID_KEYSTORE_PASSWORD:
+        required: false
+      ANDROID_KEY_ALIAS:
+        required: false
+      ANDROID_KEY_PASSWORD:
+        required: false
 
 permissions:
   contents: read
@@ -104,6 +114,8 @@ jobs:
     needs: validate-version
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    env:
+      RELEASE_TAG: ${{ inputs.release_tag || (github.ref_type == 'tag' && github.ref_name) || '' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -130,17 +142,54 @@ jobs:
       - name: Test Android Python adapter, language defaults, location permissions and distance selection
         run: |
           python -m pip install Pillow==12.1.1 numpy==2.4.6 rasterio==1.5.2 certifi zstandard==0.25.0
-          python -m unittest -v test_android_package test_local_imagery
+          python -m unittest -v test_android_package test_local_imagery test_version_check
       # prepare.pyが生成領域を初期化するため、GeoTIFFネイティブ資材は後から配置する。
       - name: Stage Android GeoTIFF shared libraries and data
         run: python packaging/android/stage_geo_native.py
       - name: Build test APK
+        if: env.RELEASE_TAG == ''
         env:
           AT5_BUILD_PYTHON: python
         working-directory: packaging/android
         run: gradle --no-daemon :app:assembleDebug
       - uses: actions/upload-artifact@v4
+        if: env.RELEASE_TAG == ''
         with:
           name: Android-Test-APK-${{ github.run_id }}
           path: packaging/android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+
+      # タグの正式APKのみ同じ鍵で署名し、版番号の付いたファイル名で保管。
+      - name: Build signed release APK
+        if: env.RELEASE_TAG != ''
+        env:
+          AT5_BUILD_PYTHON: python
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          AT5_SIGNING_STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          AT5_SIGNING_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          AT5_SIGNING_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        working-directory: packaging/android
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "$KEYSTORE_BASE64" || -z "$AT5_SIGNING_STORE_PASSWORD" || -z "$AT5_SIGNING_KEY_ALIAS" || -z "$AT5_SIGNING_KEY_PASSWORD" ]]; then
+            echo "::error::正式APKの署名に必要な4つのリポジトリSecretsを設定してください。"
+            exit 1
+          fi
+          umask 077
+          export AT5_SIGNING_KEYSTORE="$RUNNER_TEMP/at5-signing.jks"
+          trap 'rm -f "$AT5_SIGNING_KEYSTORE"' EXIT
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$AT5_SIGNING_KEYSTORE"
+          gradle --no-daemon :app:assembleRelease
+          apk=app/build/outputs/apk/release/app-release.apk
+          # 未署名APKや破損APKを公開用成果物として渡さない。
+          apksigner="$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)"
+          "$apksigner" verify --verbose "$apk"
+          mkdir -p dist
+          cp "$apk" "dist/AT5MapBuilder-Android-${RELEASE_TAG}.apk"
+      - uses: actions/upload-artifact@v4
+        if: env.RELEASE_TAG != ''
+        with:
+          name: Android-Release-APK-${{ github.run_id }}
+          path: packaging/android/dist/*.apk
           if-no-files-found: error

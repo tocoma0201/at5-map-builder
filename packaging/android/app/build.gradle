@@ -15,9 +15,24 @@ android {
         versionCode parts[0]*1000000 + parts[1]*1000 + parts[2]
         ndk { abiFilters 'arm64-v8a', 'x86_64' }
     }
+    // 正式版は継続して同一の秘密鍵を使用する。開発APKには使用しない。
+    def releaseKeystore = System.getenv("AT5_SIGNING_KEYSTORE")
+    signingConfigs {
+        if (releaseKeystore) {
+            release {
+                storeFile file(releaseKeystore)
+                storePassword System.getenv("AT5_SIGNING_STORE_PASSWORD")
+                keyAlias System.getenv("AT5_SIGNING_KEY_ALIAS")
+                keyPassword System.getenv("AT5_SIGNING_KEY_PASSWORD")
+            }
+        }
+    }
     buildTypes {
         debug { applicationIdSuffix '.test'; versionNameSuffix '-test' }
-        release { minifyEnabled false }
+        release {
+            minifyEnabled false
+            if (releaseKeystore) signingConfig signingConfigs.release
+        }
     }
     sourceSets { main { java.srcDirs = ['src/main/java'] } }
 }
@@ -43,3 +58,6 @@ chaquopy {
         extractPackages "at5_bundle", "rasterio", "osgeo", "numpy"
     }
 }
+
+// 署名済みの更新APKだけをAndroid標準インストーラーへ渡す。
+dependencies { implementation 'androidx.core:core:1.15.0' }

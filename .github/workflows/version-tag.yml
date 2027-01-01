@@ -66,5 +66,6 @@ jobs:
     permissions:
       contents: read
     uses: ./.github/workflows/app-packages.yml
+    secrets: inherit
     with:
       release_tag: ${{ needs.create-version-tag.outputs.release_tag }}

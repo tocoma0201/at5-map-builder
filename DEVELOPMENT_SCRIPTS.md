@@ -28,6 +28,7 @@
 |---|---|
 | `regression.yml` | 共通Python・JavaScriptの回帰テスト |
 | `app-packages.yml` | Windowsインストーラー、Android APKの作成・検査 |
+| `package-update-test.yml` | 旧版・新版のパッケージを一時生成し、実際の更新と地図・設定の保持を検証 |
 | `android-apk-smoke.yml` | 作成済みAPKの起動・メニュー確認。手動時は成功したパッケージ作成のrun IDを指定 |
 | `android-geotiff-test.yml` | 検証専用APKでGeoTIFF再投影、プレビュー、AT5、Viewer、ZIPを確認（合成画像、配布APKへテストは含めない） |
 | `device-map-pairs.yml` | 3変換エンジンの同一地図比較。地図の利用・再配布条件を確認したうえで実行 |
@@ -67,6 +68,7 @@
 | `test_requirements_encoding.py` | 日本語Windows等のpip文字コード互換性 |
 | `test_tile_fallback.py` | タイル欠落処理 |
 | `test_version_check.py` | バージョン通知と通信障害時の動作 |
+| `test_package_update.py` | Actions内の仮Release、WindowsインストーラーとAndroid更新操作の検証（使い捨て環境専用） |
 
 ## 3. 共通アプリ・変換処理
 
