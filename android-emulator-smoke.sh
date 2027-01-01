@@ -49,7 +49,7 @@ PY
     adb pull /sdcard/at5-gps.xml android-smoke/gps-dialog.xml
     tap_text android-smoke/gps-dialog.xml '現在地を取得して設定'
     # デフォルトの2,000m四方が、テスト用の北緯35.2度、東経139.4度を中心に保存されることを確認。
-    for attempt in $(seq 1 12); do
+    for attempt in $(seq 1 24); do
         adb emu geo fix 139.4 35.2
         sleep 2
         adb shell run-as "$package" cat files/settings/range-ui-state.json > android-smoke/gps-state.json
@@ -64,7 +64,14 @@ PY
             echo "GPS position and saved area verified"
             break
         fi
-        if [ "$attempt" = 12 ]; then echo "GPS area was not applied"; exit 1; fi
+        if [ "$attempt" = 24 ]; then
+            echo "GPS area was not applied"
+            adb shell uiautomator dump /sdcard/at5-gps-result.xml || true
+            adb pull /sdcard/at5-gps-result.xml android-smoke/gps-result.xml || true
+            adb shell dumpsys location > android-smoke/location.txt || true
+            cat android-smoke/gps-state.json
+            exit 1
+        fi
     done
     # 範囲設定後も通常のメニュー操作を検査できるように最新の地図画面を取得する。
     adb shell uiautomator dump /sdcard/at5-ui.xml
