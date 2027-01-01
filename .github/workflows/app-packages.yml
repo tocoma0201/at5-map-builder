@@ -127,7 +127,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Test Android Python adapter and location permission recovery and distance selection
+      - name: Test Android Python adapter, language defaults, location permissions and distance selection
         run: |
           python -m pip install Pillow==12.1.1 numpy==2.4.6 rasterio==1.5.2 certifi zstandard==0.25.0
           python -m unittest -v test_android_package test_local_imagery

@@ -5,13 +5,19 @@ trap 'adb logcat -d > android-smoke/logcat.txt || true; adb exec-out screencap -
 apk="$(find apk -name '*.apk' -print -quit)"
 test -n "$apk"
 adb install "$apk"
+package=org.at5mapbuilder.mobile.test
+if [[ "${AT5_TEST_LOCALE_LAYOUT:-0}" == 1 ]]; then
+    # アプリのAndroid構成を日本語にし、保存済み設定を使わない初回起動を再現。
+    adb shell cmd locale set-app-locales "$package" --user 0 --locales ja-JP
+fi
 if [[ "${AT5_TEST_GPS:-0}" == 1 ]]; then
     # 検証専用エミュレーターにだけ既知の地図範囲を設定する。権限は実際のダイアログで許可する。
-    package=org.at5mapbuilder.mobile.test
     adb shell cmd location set-location-enabled true
-    adb shell run-as "$package" mkdir -p files/settings
-    printf '%s' '{"baseMap":"standard","bbox":[35.14,139.13,35.33,139.59],"language":"ja"}' |
+    if [[ "${AT5_TEST_LOCALE_LAYOUT:-0}" != 1 ]]; then
+        adb shell run-as "$package" mkdir -p files/settings
+        printf '%s' '{"baseMap":"standard","bbox":[35.14,139.13,35.33,139.59],"language":"ja","languageExplicit":true}' |
         adb shell "run-as $package sh -c 'cat > files/settings/range-ui-state.json'"
+    fi
 fi
 adb shell am start -W -n org.at5mapbuilder.mobile.test/org.at5mapbuilder.mobile.MainActivity
 # WebViewのPython起動・Leaflet読み込み・ローカルHTTP応答を確認する。
@@ -25,8 +31,8 @@ for attempt in $(seq 1 30); do
     if [ "$attempt" = 30 ]; then echo "Builder UI not available"; exit 1; fi
     sleep 2
 done
-if [[ "${AT5_TEST_GPS:-0}" == 1 ]]; then
-    # Androidの実際のWebViewをタップし、GPS_PROVIDERに架空の座標を注入する。
+if [[ "${AT5_TEST_GPS:-0}" == 1 || "${AT5_TEST_LOCALE_LAYOUT:-0}" == 1 ]]; then
+    # 実際のUIからボタン・選択欄をタップする。
     tap_text() {
         local file="$1" label="$2" xy
         xy=$(python - "$file" "$label" <<'PY'
@@ -41,6 +47,52 @@ PY
 )
         adb shell input tap $xy
     }
+fi
+if [[ "${AT5_TEST_LOCALE_LAYOUT:-0}" == 1 ]]; then
+    # 初回状態を日本語に自動設定し、WebViewの実際の境界がシステムバーの内側にあることを検査。
+    grep -q '現在地から範囲指定' android-smoke/map.xml
+    adb shell wm size > android-smoke/display-size.txt
+    python - <<'PYTEST'
+import re, xml.etree.ElementTree as ET
+nodes=list(ET.parse("android-smoke/map.xml").iter("node"))
+web=next(n for n in nodes if n.get("class")=="android.webkit.WebView")
+x1,y1,x2,y2=map(int,re.findall(r"\d+",web.get("bounds")))
+height=int(re.findall(r"\d+x(\d+)",open("android-smoke/display-size.txt").read())[-1])
+assert y1>0 and y2<height, (web.get("bounds"),height)
+print("WebView is inside both system bars:",web.get("bounds"))
+PYTEST
+    adb exec-out screencap -p > android-smoke/japanese-insets.png
+    # 言語欄を実際に開き、英語への切り替えと日本語への復帰が可能なことを確認。
+    tap_text android-smoke/map.xml language
+    sleep 1
+    adb shell uiautomator dump /sdcard/at5-language.xml
+    adb pull /sdcard/at5-language.xml android-smoke/language-options.xml
+    tap_text android-smoke/language-options.xml English
+    sleep 2
+    adb shell uiautomator dump /sdcard/at5-ui.xml
+    adb pull /sdcard/at5-ui.xml android-smoke/english.xml
+    grep -q 'Area around current location' android-smoke/english.xml
+    adb shell run-as "$package" cat files/settings/range-ui-state.json > android-smoke/language-state.json
+    python - <<'PYTEST'
+import json
+state=json.load(open("android-smoke/language-state.json"))
+assert state["language"]=="en" and state["languageExplicit"] is True
+assert state["baseMap"]=="standard", state["baseMap"]
+s,w,n,e=state["bbox"]
+assert 20<s<n<46 and 122<w<e<154, state["bbox"]
+PYTEST
+    tap_text android-smoke/english.xml language
+    sleep 1
+    adb shell uiautomator dump /sdcard/at5-language.xml
+    adb pull /sdcard/at5-language.xml android-smoke/language-options-ja.xml
+    tap_text android-smoke/language-options-ja.xml '日本語'
+    sleep 2
+    adb shell uiautomator dump /sdcard/at5-ui.xml
+    adb pull /sdcard/at5-ui.xml android-smoke/map.xml
+    grep -q '現在地から範囲指定' android-smoke/map.xml
+    echo "System locale, system bar margins and language selection verified"
+fi
+if [[ "${AT5_TEST_GPS:-0}" == 1 ]]; then
     tap_text android-smoke/map.xml '現在地から範囲指定'
     sleep 1
     adb shell uiautomator dump /sdcard/at5-gps.xml

@@ -34,7 +34,7 @@ class AndroidPackageTests(unittest.TestCase):
         self.old_state = rt.ui.state
         self.original = rt.at5_native.encode_bc1
         self.original_publish = rt.at5_native.publish_stage
-        self.saved = (rt.ui.STATE_DIR,rt.ui.STATE_FILE,rt.ui.DEFAULT_COPY_TO)
+        self.saved = (rt.ui.STATE_DIR,rt.ui.STATE_FILE,rt.ui.DEFAULT_COPY_TO,rt.ui.DEFAULT_LANGUAGE)
         self.env = patch.dict(os.environ)
         self.env.start()
         self.addCleanup(self.env.stop)
@@ -50,7 +50,35 @@ class AndroidPackageTests(unittest.TestCase):
         rt.at5_native.encode_bc1=self.original
         rt.at5_native.publish_stage=self.original_publish
         rt.ui.state=self.old_state
-        rt.ui.STATE_DIR,rt.ui.STATE_FILE,rt.ui.DEFAULT_COPY_TO=self.saved
+        rt.ui.STATE_DIR,rt.ui.STATE_FILE,rt.ui.DEFAULT_COPY_TO,rt.ui.DEFAULT_LANGUAGE=self.saved
+
+    def test_android_language_initial_and_explicit_choice(self):
+        rt=self.rt
+        # 実機のAndroid設定が日本語・日本なら、Pythonのlocaleとは無関係に日本語で開始。
+        self.state.set_device_locale("ja","JP")
+        initial=self.state.read_saved()
+        self.assertEqual(initial["language"],"ja")
+        self.assertEqual(initial["baseMap"],rt.ui.REGIONS["JP"]["default_source"])
+        self.assertEqual(initial["bbox"],rt.ui.REGIONS["JP"]["default_bbox"])
+        self.assertIn('let language="ja";',rt.render_mobile())
+        # 旧APKで自動保存された言語は更新時に端末設定へ戻すが、地図や範囲は変えない。
+        old={"language":"en","baseMap":"standard","bbox":[35.14,139.13,35.33,139.59]}
+        rt.ui.STATE_DIR.mkdir(exist_ok=True)
+        rt.ui.STATE_FILE.write_text(json.dumps(old),encoding="utf-8")
+        restored=self.state.read_saved()
+        self.assertEqual(restored["language"],"ja")
+        self.assertEqual(restored["bbox"],old["bbox"])
+        self.assertFalse(restored["languageExplicit"])
+        # メニューで英語を明示的に選んだ後は、通常の設定保存でも失われない。
+        self.state.save({**restored,"language":"en","languageExplicit":True})
+        self.assertEqual(self.state.read_saved()["language"],"en")
+        self.state.save({"bbox":old["bbox"],"baseMap":"standard"})
+        self.assertTrue(self.state.read_saved()["languageExplicit"])
+        self.assertEqual(self.state.read_saved()["language"],"en")
+        rt.ui.STATE_FILE.unlink()
+        self.state.set_device_locale("en","CA")
+        self.assertEqual(self.state.read_saved()["language"],"en")
+        self.assertEqual(self.state.read_saved()["baseMap"],rt.ui.REGIONS["CA"]["default_source"])
 
     @unittest.skipUnless(shutil.which("node"), "Node.js is required for the GPS UI test")
     def test_gps_area_and_ui(self):

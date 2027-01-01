@@ -15,7 +15,7 @@ When an official APK is attached to a [GitHub release](https://github.com/tocoma
 
 ## Build a map
 
-1. Launch **AT5 Map Builder**.
+1. Launch **AT5 Map Builder**. The initial language is Japanese on a Japanese-language device, and English otherwise. You can change it at the top of the screen; your choice is remembered. On first launch the map also follows the device region, falling back to the US for unsupported regions.
 2. In Menu, choose country/region, map source, zoom and a chart name (up to 24 ASCII letters/digits/hyphens, including a letter).
 3. In Map, drag and pinch to navigate. Enable range selection and drag one finger to select a rectangle; alternatively, enter south, west, north and east coordinates in Menu and apply to map.
 4. Tap question marks for readable help. Start with a small area at ZL15.

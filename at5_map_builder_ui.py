@@ -329,6 +329,7 @@ function showImcResponseError(response,fallback){
  setImcMessage(key,Array.isArray(response.paths)?response.paths:[]);
 }
 let language=__DEFAULT_LANGUAGE_JSON__;
+let languageExplicit=false;
 let newerVersion=null;
 function renderVersionNotice(){
  const el=document.getElementById('versionNotice');
@@ -690,12 +691,12 @@ function persist(){
   status(t('nameError'),true,true);
   return Promise.resolve(false);
  }
- const body=JSON.stringify({bbox,copyTo:copyTo.value.trim(),at5Prefix:mapName.value.trim(),...(phoneIsActive()?{}:{imcExe:imcExePath,templateSap:imcTemplatePath,backend:backendBox.value,seabathyExe:seaExe()}),baseMap:baseMapBox.value,localFolder:localFolder.value.trim(),localCredit:localCredit.value.trim(),zoom:Number(mapZoomBox.value),lakeContours:lakeContoursBox.checked,viewAt5:document.getElementById('viewAt5').checked===true,language,coordinateFormat:coordinateFormatBox.value});
+ const body=JSON.stringify({bbox,copyTo:copyTo.value.trim(),at5Prefix:mapName.value.trim(),...(phoneIsActive()?{}:{imcExe:imcExePath,templateSap:imcTemplatePath,backend:backendBox.value,seabathyExe:seaExe()}),baseMap:baseMapBox.value,localFolder:localFolder.value.trim(),localCredit:localCredit.value.trim(),zoom:Number(mapZoomBox.value),lakeContours:lakeContoursBox.checked,viewAt5:document.getElementById('viewAt5').checked===true,language,languageExplicit,coordinateFormat:coordinateFormatBox.value});
  saveQueue=saveQueue.then(async()=>{const r=await fetch('/state',{method:'POST',headers:{'Content-Type':'application/json'},body});if(!r.ok){const j=await r.json();status(j.error||String(r.status),true,true);return false}return true}).catch(e=>{status(connectionError(e),true,true);return false});
  return saveQueue;
 }
 coordinateFormatBox.onchange=()=>{updateCoordinateReadout();persist()};
-languageBox.onchange=async()=>{language=languageBox.value==='ja'?'ja':'en';applyLanguage();status(t('rangeUpdated'));await persist()};
+languageBox.onchange=async()=>{languageExplicit=true;language=languageBox.value==='ja'?'ja':'en';applyLanguage();status(t('rangeUpdated'));await persist()};
 // Enter確定時に入力範囲を地図へ反映する。Shift+Enterは改行。
 box.addEventListener('keydown',e=>{
  if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();setBox(parseBox(box.value),true,true)}
@@ -919,7 +920,7 @@ async function poll(){
  }catch(e){if(phoneIsActive())phoneEl('phoneLogStatus').textContent=t('phoneConnecting');setTimeout(poll,2000)}
 }
 checkVersion();
-(async()=>{try{const s=await (await fetch('/state')).json();language=s.language==='ja'||s.language==='en'?s.language:__DEFAULT_LANGUAGE_JSON__;coordinateFormatBox.value=s.coordinateFormat==='DMS'?'DMS':'DDM';copyTo.value=s.copyTo||copyTo.value;mapName.value=s.at5Prefix||'';baseMapBox.value=providerMaps[s.baseMap]?s.baseMap:'standard';localFolder.value=s.localFolder||'';localCredit.value=s.localCredit||'';mapZoomBox.value=String(s.zoom||15);lakeContoursBox.checked=Boolean(s.lakeContours)&&supportsContours(s.baseMap||'standard');document.getElementById('viewAt5').checked=s.viewAt5===true;backendBox.value=['imc','seabathy','native'].includes(s.backend)?s.backend:'native';seabathyExePath=s.seabathyExe||'';seabathyConfigured=Boolean(s.seabathyValid);refreshSeaStatus();refreshBackend();imcExePath=s.imcExe||'';imcTemplatePath=s.templateSap||'';imcConfigured=Boolean(s.imcValid);imcStatus.dataset.i18n=s.imcValid?'imcValid':'imcMissing';imcStatus.textContent=t(imcStatus.dataset.i18n);let initialBox=s.bbox||providers.regions.JP.default_bbox;const region=selectedRegion();const resetArea=!plausibleArea(baseMapBox.value,initialBox);if(resetArea)initialBox=region.default_bbox;map.setView([(initialBox[0]+initialBox[2])/2,(initialBox[1]+initialBox[3])/2],10);applyLanguage();setBox(initialBox,resetArea,true);status(resetArea?localized(region.reset):t('rangeLoaded'));if(!namedBackend()&&!s.imcValid)document.getElementById('imcSettings').onclick();if(seaSelected()&&!seabathyConfigured)showSeabathySettings();if(localSelected()&&localFolder.value.trim())await loadLocal(false)}catch(e){language=__DEFAULT_LANGUAGE_JSON__;map.setView([35.24,139.36],10);applyLanguage();setBox([35.140,139.130,35.330,139.590],false,true);imcStatus.dataset.i18n='imcUnset';imcStatus.textContent=t('imcUnset');backendBox.value='native';refreshBackend();refreshSeaStatus();updateCommand();status(connectionError(e),true,true)}})();
+(async()=>{try{const s=await (await fetch('/state')).json();language=s.language==='ja'||s.language==='en'?s.language:__DEFAULT_LANGUAGE_JSON__;languageExplicit=s.languageExplicit===true;coordinateFormatBox.value=s.coordinateFormat==='DMS'?'DMS':'DDM';copyTo.value=s.copyTo||copyTo.value;mapName.value=s.at5Prefix||'';baseMapBox.value=providerMaps[s.baseMap]?s.baseMap:'standard';localFolder.value=s.localFolder||'';localCredit.value=s.localCredit||'';mapZoomBox.value=String(s.zoom||15);lakeContoursBox.checked=Boolean(s.lakeContours)&&supportsContours(s.baseMap||'standard');document.getElementById('viewAt5').checked=s.viewAt5===true;backendBox.value=['imc','seabathy','native'].includes(s.backend)?s.backend:'native';seabathyExePath=s.seabathyExe||'';seabathyConfigured=Boolean(s.seabathyValid);refreshSeaStatus();refreshBackend();imcExePath=s.imcExe||'';imcTemplatePath=s.templateSap||'';imcConfigured=Boolean(s.imcValid);imcStatus.dataset.i18n=s.imcValid?'imcValid':'imcMissing';imcStatus.textContent=t(imcStatus.dataset.i18n);let initialBox=s.bbox||providers.regions.JP.default_bbox;const region=selectedRegion();const resetArea=!plausibleArea(baseMapBox.value,initialBox);if(resetArea)initialBox=region.default_bbox;map.setView([(initialBox[0]+initialBox[2])/2,(initialBox[1]+initialBox[3])/2],10);applyLanguage();setBox(initialBox,resetArea,true);status(resetArea?localized(region.reset):t('rangeLoaded'));if(!namedBackend()&&!s.imcValid)document.getElementById('imcSettings').onclick();if(seaSelected()&&!seabathyConfigured)showSeabathySettings();if(localSelected()&&localFolder.value.trim())await loadLocal(false)}catch(e){language=__DEFAULT_LANGUAGE_JSON__;map.setView([35.24,139.36],10);applyLanguage();setBox([35.140,139.130,35.330,139.590],false,true);imcStatus.dataset.i18n='imcUnset';imcStatus.textContent=t('imcUnset');backendBox.value='native';refreshBackend();refreshSeaStatus();updateCommand();status(connectionError(e),true,true)}})();
 async function restoreBuildStatus(){
  try{
   const j=await (await fetch('/log')).json();
@@ -1048,12 +1049,15 @@ class AppState:
             result["seabathyValid"] = valid_seabathy_path(result["seabathyExe"])
             return result
 
+    def _initial_region_defaults(self):
+        return initial_region_defaults()
+
     def _read_normal_saved(self):
-        default_bbox, default_base_map = initial_region_defaults()
+        default_bbox, default_base_map = self._initial_region_defaults()
         defaults = {"bbox": default_bbox, "copyTo": DEFAULT_COPY_TO, "at5Prefix": "",
                     "imcExe": DEFAULT_IMC_EXE, "templateSap": "", "backend": "native", "backendDefaultVersion": 1, "seabathyExe": "",
                     "baseMap": default_base_map, "zoom": DEFAULT_ZOOM,
-                    "lakeContours": DEFAULT_LAKE_CONTOURS, "viewAt5": False, "language": DEFAULT_LANGUAGE,
+                    "lakeContours": DEFAULT_LAKE_CONTOURS, "viewAt5": False, "language": DEFAULT_LANGUAGE, "languageExplicit": False,
                     "coordinateFormat": "DDM", "localFolder": "", "localCredit": ""}
         try:
             data = json.loads(STATE_FILE.read_text(encoding="utf-8"))
@@ -1063,6 +1067,7 @@ class AppState:
                 result["backend"] = "native"
             result["backendDefaultVersion"] = 1
             result["viewAt5"] = result["viewAt5"] is True
+            result["languageExplicit"] = result["languageExplicit"] is True
             if result["language"] not in ("ja", "en"):
                 result["language"] = DEFAULT_LANGUAGE
             if result["coordinateFormat"] not in ("DDM", "DMS"):
@@ -1112,7 +1117,8 @@ class AppState:
                  "imcExe": imc_exe, "templateSap": template_sap, "backend": backend, "backendDefaultVersion": 1, "seabathyExe": seabathy_exe,
                  "baseMap": base_map, "zoom": zoom, "lakeContours": lake_contours,
                  "viewAt5": data.get("viewAt5", previous.get("viewAt5", False)) is True,
-                 "language": language, "coordinateFormat": coordinate_format,
+                 "language": language, "languageExplicit": data.get("languageExplicit", previous.get("languageExplicit", False)) is True,
+                 "coordinateFormat": coordinate_format,
                  "localFolder": str(data.get("localFolder", previous.get("localFolder", ""))).strip(),
                  "localCredit": str(data.get("localCredit", previous.get("localCredit", ""))).strip()}
         if self.test_mode:

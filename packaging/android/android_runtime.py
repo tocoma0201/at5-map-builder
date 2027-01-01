@@ -65,8 +65,9 @@ class Log(io.TextIOBase):
 
 
 class MobileState(ui.AppState):
-    def __init__(self, folder):
+    def __init__(self, folder, device_language="", device_country=""):
         super().__init__()
+        self.set_device_locale(device_language, device_country)
         self.folder = Path(folder).resolve()
         self.charts = self.folder / "charts"
         self.work = self.folder / "work"
@@ -185,8 +186,23 @@ class MobileState(ui.AppState):
             self.remove_imagery_snapshot(old)
 
 
+    def set_device_locale(self, device_language, device_country):
+        # PythonのlocaleはAndroid本体の設定を反映しない場合がある。
+        with self.settings_lock:
+            self.device_language = ("ja" if device_language.lower() == "ja" else "en") if device_language else ui.windows_default_language()
+            self.device_country = device_country.upper() or ("JP" if self.device_language == "ja" else "US")
+            ui.DEFAULT_LANGUAGE = self.device_language
+
+    def _initial_region_defaults(self):
+        region = ui.REGIONS.get(self.device_country, ui.REGIONS["US"])
+        return region["default_bbox"], region["default_source"]
+
     def read_saved(self):
         data = super().read_saved()
+        # 旧版が自動保存した英語と手動選択を区別できないため、初回だけ端末言語に戻す。
+        # 新版で明示的に言語を選択した場合は、地図設定と同様に保存する。
+        if not data["languageExplicit"]:
+            data["language"] = self.device_language
         data.update(copyTo=str(self.charts),backend="native",imcValid=False,seabathyValid=False)
         data["localFolder"] = str(self.current_imagery) if self.geo_enabled and self.current_imagery else ""
         if data.get("baseMap") == "local_imagery" and not self.geo_enabled:
@@ -573,9 +589,10 @@ def publish_android_stage(work, destination):
         raise
 
 
-def start(folder):
+def start(folder, device_language="", device_country=""):
     global server, app, base
     if server:
+        app.set_device_locale(device_language, device_country)
         return base+"/start?key="+token
     directory = Path(folder).resolve()
     ui.STATE_DIR = directory / "settings"
@@ -590,7 +607,7 @@ def start(folder):
     from PIL import Image
     if len(encode_bc1(Image.new("RGB",(256,256))))!=32768:
         raise RuntimeError("Android BC1 encoder check failed")
-    app = MobileState(directory)
+    app = MobileState(directory, device_language, device_country)
     ui.state = app
     server = ThreadingHTTPServer(("127.0.0.1",0),Handler)
     base = "http://127.0.0.1:"+str(server.server_port)

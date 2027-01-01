@@ -24,6 +24,7 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Toast;
+import android.widget.FrameLayout;
 
 import com.chaquo.python.PyObject;
 import com.chaquo.python.Python;
@@ -61,19 +62,44 @@ public class MainActivity extends Activity {
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
-        japanese = Locale.getDefault().getLanguage().equals("ja");
+        final Locale deviceLocale = getResources().getConfiguration().getLocales().get(0);
+        japanese = deviceLocale.getLanguage().equals("ja");
         gpsManager = (LocationManager)getSystemService(LOCATION_SERVICE);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-        // Android 15のedge-to-edgeでも操作がシステムバーに隠れない。
+        // WebView自身のpaddingではなく、親のレイアウトで実際の表示領域を確保する。
+        // Android 15以降のedge-to-edgeでも時刻・ナビゲーション・切り欠きと重ならない。
+        final int barColor = 0xff173c58;
+        getWindow().setStatusBarColor(barColor);
+        getWindow().setNavigationBarColor(barColor);
+        FrameLayout root = new FrameLayout(this);
+        root.setBackgroundColor(barColor);
         web = new WebView(this);
-        web.setOnApplyWindowInsetsListener((v, insets) -> {
-            if (android.os.Build.VERSION.SDK_INT >= 30) {
-                android.graphics.Insets bars = insets.getInsets(android.view.WindowInsets.Type.systemBars());
-                v.setPadding(bars.left,bars.top,bars.right,bars.bottom);
-            }
-            return insets;
-        });
-        setContentView(web);
+        root.addView(web, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        if (android.os.Build.VERSION.SDK_INT >= 30) {
+            getWindow().setDecorFitsSystemWindows(false);
+            root.setOnApplyWindowInsetsListener((v, insets) -> {
+                android.graphics.Insets safe = insets.getInsets(
+                        android.view.WindowInsets.Type.systemBars()
+                        | android.view.WindowInsets.Type.displayCutout()
+                        | android.view.WindowInsets.Type.ime());
+                FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams)web.getLayoutParams();
+                if (lp.leftMargin != safe.left || lp.topMargin != safe.top
+                        || lp.rightMargin != safe.right || lp.bottomMargin != safe.bottom) {
+                    lp.setMargins(safe.left, safe.top, safe.right, safe.bottom);
+                    web.setLayoutParams(lp);
+                }
+                // WebViewへ二重に余白を適用しない。
+                return android.view.WindowInsets.CONSUMED;
+            });
+            if (getWindow().getInsetsController() != null)
+                getWindow().getInsetsController().setSystemBarsAppearance(0,
+                        android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+                        | android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS);
+        }
+        // API 24～29は従来通りAndroidがシステムバーの外に画面を配置する。
+        setContentView(root);
+        root.requestApplyInsets();
         web.getSettings().setJavaScriptEnabled(true);
         web.getSettings().setDomStorageEnabled(true);
         web.getSettings().setAllowFileAccess(false);
@@ -127,7 +153,8 @@ public class MainActivity extends Activity {
             try {
                 if (!Python.isStarted()) Python.start(new AndroidPlatform(this));
                 runtime = Python.getInstance().getModule("at5_bundle.android_runtime");
-                String url = runtime.callAttr("start",getFilesDir().getAbsolutePath()).toString();
+                String url = runtime.callAttr("start",getFilesDir().getAbsolutePath(),
+                        deviceLocale.getLanguage(),deviceLocale.getCountry()).toString();
                 Uri u = Uri.parse(url);
                 origin = u.getScheme()+"://"+u.getHost()+":"+u.getPort();
                 home = origin+"/";
