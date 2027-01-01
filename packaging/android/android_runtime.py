@@ -274,6 +274,125 @@ class MobileState(ui.AppState):
                        if (m:=re.fullmatch(r"([A-Za-z0-9-]+)_3DTexture_\d+(?:_\d+)?\.at5",p.name,re.I))})
 
 
+
+# GPSはAndroid専用。PCやブラウザーからはボタンも権限要求も行わない。
+ANDROID_GPS_DIALOG = """
+<dialog id="androidGpsDialog" aria-labelledby="androidGpsTitle">
+<h2 id="androidGpsTitle" data-i18n="gpsTitle">現在地から範囲指定</h2>
+<p class="note" data-i18n="gpsHelp">GPSの位置を中心に、地図の横幅と縦幅を指定します。</p>
+<div class="gps-dimensions">
+<div><label for="androidGpsWidth" data-i18n="gpsWidth">横幅（東西・m）</label><input id="androidGpsWidth" type="number" inputmode="numeric" min="10" max="50000" step="1" value="2000"></div>
+<div><label for="androidGpsHeight" data-i18n="gpsHeight">縦幅（南北・m）</label><input id="androidGpsHeight" type="number" inputmode="numeric" min="10" max="50000" step="1" value="2000"></div>
+</div>
+<p class="note" data-i18n="gpsSizeNote">各10〜50,000m。広い範囲はズームレベルを下げてください。</p>
+<p id="androidGpsStatus" class="note" role="status"></p>
+<div class="actions">
+<button type="button" id="androidGpsCancel" data-i18n="cancel">キャンセル</button>
+<button type="button" id="androidGpsApply" class="primary" data-i18n="gpsApply">現在地を取得して設定</button>
+</div></dialog>
+"""
+
+ANDROID_GPS_SCRIPT = """
+Object.assign(messages.ja,{
+ gpsTitle:'現在地から範囲指定',gpsHelp:'GPSの位置を中心に、地図の横幅と縦幅を指定します。',
+ gpsWidth:'横幅（東西・m）',gpsHeight:'縦幅（南北・m）',gpsSizeNote:'各10〜50,000m。広い範囲はズームレベルを下げてください。',
+ gpsApply:'現在地を取得して設定',gpsWaiting:'GPSで現在地を取得中…（最大45秒、屋外を推奨）',
+ gpsDimensions:'横幅と縦幅を10〜50,000mの整数で入力してください。',
+ gpsUnavailable:'この端末ではGPSを利用できません。',gpsDisabled:'端末の位置情報をONにして、もう一度お試しください。',
+ gpsPermission:'正確な位置情報の許可が必要です。必要に応じて端末のアプリ設定で変更してください。',
+ gpsTimeout:'現在地を取得できませんでした。空の開けた場所で再度お試しください。',
+ gpsFailed:'GPSの取得に失敗しました。',gpsInterrupted:'現在地の取得を中断しました。',gpsBusy:'別の処理中です。終了してからお試しください。',
+ gpsRegion:'指定範囲が現在の国・地域または背景地図の対象外です。地図を変更するか範囲を調整してください。',
+ gpsLocal:'指定範囲に読み込み済みの航空写真がありません。フォルダーまたは範囲を確認してください。',
+ gpsBoundary:'日付変更線や極付近をまたぐ範囲は指定できません。範囲を小さくしてください。',
+ gpsSuccess:(w,h,a)=>`GPSで横${w}m × 縦${h}mの範囲を設定しました（測位精度 約${a}m）。`
+});
+Object.assign(messages.en,{
+ gpsTitle:'Area around current location',gpsHelp:'Set the width and height of a map centered on your GPS position.',
+ gpsWidth:'Width (east–west, m)',gpsHeight:'Height (north–south, m)',gpsSizeNote:'10–50,000 m each. Use a lower zoom level for larger areas.',
+ gpsApply:'Get location and set area',gpsWaiting:'Getting GPS location… (up to 45 seconds; outdoors recommended)',
+ gpsDimensions:'Enter whole-meter dimensions from 10 to 50,000.',
+ gpsUnavailable:'GPS is unavailable on this device.',gpsDisabled:'Turn on device location and try again.',
+ gpsPermission:'Precise location permission is required. Change it in the app settings if necessary.',
+ gpsTimeout:'No GPS fix obtained. Try again with a clear view of the sky.',
+ gpsFailed:'Unable to get GPS location.',gpsInterrupted:'Location request interrupted.',gpsBusy:'Another operation is running. Try again when it finishes.',
+ gpsRegion:'The area is outside the selected region or map source. Change the map or adjust the area.',
+ gpsLocal:'No imported imagery intersects this area. Check the folder or dimensions.',
+ gpsBoundary:'Areas crossing the date line or near the poles are unsupported. Reduce the dimensions.',
+ gpsSuccess:(w,h,a)=>`GPS area set: ${w} m wide × ${h} m high (location accuracy about ${a} m).`
+});
+const gpsEl=id=>document.getElementById(id);
+const gpsDialog=gpsEl('androidGpsDialog');
+let gpsRequestId=0,gpsDimensions=null;
+// WGS84の局所曲率半径を使用。中心緯度で東西方向の経度幅を求める。
+// 表示と出力座標を共通の小数6桁に揃え、日付変更線・Web Mercatorの限界を超えない。
+function gpsValidDimensions(w,h){
+ return [w,h].every(v=>Number.isInteger(v)&&v>=10&&v<=50000);
+}
+function gpsArea(lat,lon,w,h){
+ if(![lat,lon].every(Number.isFinite)||!gpsValidDimensions(w,h)||Math.abs(lat)>=85||Math.abs(lon)>180)return null;
+ const rad=Math.PI/180, a=6378137, e2=0.0066943799901413165;
+ const phi=lat*rad, q=1-e2*Math.sin(phi)**2;
+ const meridian=a*(1-e2)/q**1.5, prime=a/Math.sqrt(q);
+ const dy=h/(2*meridian*rad), dx=w/(2*prime*Math.cos(phi)*rad);
+ const area=[lat-dy,lon-dx,lat+dy,lon+dx];
+ if(area[0]<-85||area[2]>85||area[1]<-180||area[3]>180)return null;
+ return area.map(v=>Number(v.toFixed(6)));
+}
+function gpsMessage(key){
+ gpsEl('androidGpsStatus').textContent=key?t(key):'';
+}
+function gpsLoading(active){
+ for(const id of ['androidGpsWidth','androidGpsHeight','androidGpsApply'])gpsEl(id).disabled=active;
+}
+function gpsBuildRunning(){return running||buildSubmitting||phoneLogData.running}
+function androidGpsAvailable(available){
+ gpsEl('androidGpsOpen').hidden=!available;
+}
+gpsEl('androidGpsOpen').onclick=()=>{
+ if(gpsDialog.open)return;
+ gpsEl('androidGpsNotice').hidden=true;gpsMessage(gpsBuildRunning()?'gpsBusy':'');
+ gpsDialog.showModal();
+};
+gpsEl('androidGpsCancel').onclick=()=>gpsDialog.close();
+gpsDialog.addEventListener('close',()=>{
+ const id=gpsRequestId;gpsRequestId=0;gpsDimensions=null;gpsLoading(false);
+ if(id)location.href='at5app://cancel-gps?id='+id;
+});
+gpsEl('androidGpsApply').onclick=()=>{
+ if(gpsRequestId)return;
+ if(gpsBuildRunning()){gpsMessage('gpsBusy');return;}
+ const w=Number(gpsEl('androidGpsWidth').value),h=Number(gpsEl('androidGpsHeight').value);
+ if(!gpsValidDimensions(w,h)){gpsMessage('gpsDimensions');return;}
+ gpsDimensions=[w,h];gpsRequestId=1+Math.floor(Math.random()*2000000000);
+ gpsLoading(true);gpsMessage('gpsWaiting');
+ location.href='at5app://gps?id='+gpsRequestId;
+};
+function androidGpsResult(id,error,fix){
+ if(id!==gpsRequestId||!gpsDialog.open||!gpsDimensions)return;
+ const [w,h]=gpsDimensions;gpsRequestId=0;gpsDimensions=null;gpsLoading(false);
+ if(error){gpsMessage(error);return;}
+ if(gpsBuildRunning()){gpsMessage('gpsBusy');return;}
+ if(!Array.isArray(fix)||fix.length!==3||!fix.every(Number.isFinite)||fix[2]<=0){gpsMessage('gpsFailed');return;}
+ const area=gpsArea(fix[0],fix[1],w,h);
+ if(!area||!valid(area)){gpsMessage('gpsBoundary');return;}
+ const info=selectedSource();
+ if(!plausibleArea(baseMapBox.value,area)||(info.restricted_bounds&&!withinBounds(area,info.restricted_bounds))){
+  gpsMessage('gpsRegion');return;
+ }
+ if(localSelected()&&(!localPreview||!localIntersects(area,localPreview.bounds))){
+  gpsMessage('gpsLocal');return;
+ }
+ // 通常の範囲選択と同じ処理で、赤い枠、概算容量、保存される範囲を同期する。
+ if(selectMode)toggleSelection();
+ gpsDialog.close();
+ showPhoneView('map');
+ setBox(area,true,true);
+ const notice=gpsEl('androidGpsNotice');notice.textContent=t('gpsSuccess',w,h,Math.ceil(fix[2]));notice.hidden=false;
+}
+
+"""
+
 def render_mobile(geo_enabled=False):
     # 認証付きローカルページにだけアプリ専用操作を追加する。
     html = ui.render_html().replace(
@@ -290,6 +409,11 @@ def render_mobile(geo_enabled=False):
     html = html.replace('<style>','<style>\n#browseOutput,#imcPanel,#seabathyPanel{display:none!important} #copyTo{font-size:12px} #backend option:not([value="native"]){display:none}',1)
     html = html.replace('<input id="copyTo"','<input readonly id="copyTo"',1)
     html = html.replace('<div class="actions"><button id="openAt5Viewer"', '<div class="actions"><button type="button" id="androidExport">Export ZIP</button></div>\n<div class="actions"><button id="openAt5Viewer"',1)
+    # GPSの有無はネイティブ側で確認してからボタンを表示する。
+    html = html.replace('<p id="phoneRangeHint"', '<button id="androidGpsOpen" type="button" data-i18n="gpsTitle" hidden>現在地から範囲指定</button><p id="phoneRangeHint"', 1)
+    html = html.replace('<div id="map"></div>', ANDROID_GPS_DIALOG + '\n<div id="map"></div>', 1)
+    html = html.replace('<p id="phoneRangeHint" class="note" aria-live="polite"></p>', '<p id="phoneRangeHint" class="note" aria-live="polite"></p><p id="androidGpsNotice" class="note" role="status" hidden></p>', 1)
+    html = html.replace('</style>', '.gps-dimensions{display:grid;grid-template-columns:1fr 1fr;gap:10px} .gps-dimensions>div{min-width:0} #androidGpsNotice{flex-basis:100%;margin:0;font-size:12px} </style>',1)
     # 同一HTMLの全機能は残し、アプリの実行条件だけを限定する。
     script = ("" if geo_enabled else "delete providerMaps.local_imagery; delete providers.regions.LOCAL;\n") + """
 
@@ -319,7 +443,7 @@ async function androidImageryChanged(path){
 }
 """
     # applyLanguage()は非同期設定読込後に実行されるため、この時点で翻訳を差し替える。
-    return html.replace("</script>\n</body>",script+"\n</script>\n</body>")
+    return html.replace("</script>\n</body>",script+ANDROID_GPS_SCRIPT+"\n</script>\n</body>")
 
 
 class Handler(ui.Handler):

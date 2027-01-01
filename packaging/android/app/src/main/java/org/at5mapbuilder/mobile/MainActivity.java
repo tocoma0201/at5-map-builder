@@ -1,11 +1,19 @@
 package org.at5mapbuilder.mobile;
 
+import android.Manifest;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.location.Location;
+import android.location.LocationListener;
+import android.location.LocationManager;
 import android.database.Cursor;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
 import android.provider.OpenableColumns;
 import android.provider.DocumentsContract;
 import android.provider.DocumentsContract.Document;
@@ -32,7 +40,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 public class MainActivity extends Activity {
-    private static final int IMPORT = 41, EXPORT = 42, IMAGERY = 43;
+    private static final int IMPORT = 41, EXPORT = 42, IMAGERY = 43, GPS_PERMISSION = 44;
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private WebView web;
     private PyObject runtime;
@@ -40,12 +48,20 @@ public class MainActivity extends Activity {
     private File pendingZip;
     private boolean busy = false;
     private boolean japanese;
+    private LocationManager gpsManager;
+    private final Handler gpsHandler = new Handler(Looper.getMainLooper());
+    private LocationListener gpsListener;
+    private Runnable gpsTimeout;
+    private int gpsRequest = 0;
+    private boolean gpsPermissionPending = false;
+    private boolean gpsForeground = false;
 
     private String tr(String ja, String en) { return japanese ? ja : en; }
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         japanese = Locale.getDefault().getLanguage().equals("ja");
+        gpsManager = (LocationManager)getSystemService(LOCATION_SERVICE);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         // Android 15のedge-to-edgeでも操作がシステムバーに隠れない。
         web = new WebView(this);
@@ -66,6 +82,17 @@ public class MainActivity extends Activity {
         CookieManager.getInstance().setAcceptThirdPartyCookies(web,false);
         web.setWebChromeClient(new WebChromeClient());
         web.setWebViewClient(new WebViewClient() {
+            @Override public void onPageStarted(WebView view,String url,android.graphics.Bitmap favicon) {
+                // 画面を開き直した場合、古いページからの測位要求を引き継がない。
+                if(gpsRequest!=0)stopGps();
+                super.onPageStarted(view,url,favicon);
+            }
+            @Override public void onPageFinished(WebView view, String url) {
+                super.onPageFinished(view,url);
+                if (home.equals(url) && home.equals(view.getUrl())) {
+                    view.evaluateJavascript("if(typeof androidGpsAvailable==='function')androidGpsAvailable("+hasGps()+")",null);
+                }
+            }
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 if (!request.isForMainFrame()) return true;
                 Uri uri = request.getUrl();
@@ -76,6 +103,13 @@ public class MainActivity extends Activity {
                     else if ("export".equals(uri.getHost())) chooseExport();
                     else if ("imagery".equals(uri.getHost())) selectImagery();
                     else if ("clear-imagery".equals(uri.getHost())) clearImagery();
+                    else if (home.equals(view.getUrl()) && "gps".equals(uri.getHost())) {
+                        int id = gpsId(uri);
+                        if(id>0) requestGps(id);
+                    } else if (home.equals(view.getUrl()) && "cancel-gps".equals(uri.getHost())) {
+                        int id = gpsId(uri);
+                        if(id>0 && gpsRequest==id) stopGps();
+                    }
                     return true;
                 }
                 // 外部の出典リンクはアプリ内で実行しない。
@@ -98,6 +132,110 @@ public class MainActivity extends Activity {
                 runOnUiThread(() -> web.loadUrl(url));
             } catch (Exception e) { runOnUiThread(() -> showError(e)); }
         });
+    }
+
+    // 現在地は明示的な操作時のみGPSから取得。キャッシュやバックグラウンド測位は使わない。
+    private boolean hasGps() {
+        return gpsManager!=null && getPackageManager().hasSystemFeature(PackageManager.FEATURE_LOCATION_GPS)
+            && gpsManager.getAllProviders().contains(LocationManager.GPS_PROVIDER);
+    }
+
+    private int gpsId(Uri uri) {
+        try { return Integer.parseInt(uri.getQueryParameter("id")); }
+        catch (NumberFormatException e) { return 0; }
+    }
+
+    private void requestGps(int id) {
+        if(gpsRequest!=0 || gpsPermissionPending || busy) {
+            sendGpsResult(id,"gpsBusy",null);
+            return;
+        }
+        gpsRequest=id;
+        if(!hasGps()) { finishGps("gpsUnavailable",null); return; }
+        if(!gpsManager.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
+            finishGps("gpsDisabled",null); return;
+        }
+        if(checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)!=PackageManager.PERMISSION_GRANTED) {
+            gpsPermissionPending=true;
+            requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION,
+                Manifest.permission.ACCESS_COARSE_LOCATION},GPS_PERMISSION);
+        } else startGps();
+    }
+
+    @Override public void onRequestPermissionsResult(int requestCode,String[] permissions,int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode,permissions,grantResults);
+        if(requestCode!=GPS_PERMISSION)return;
+        gpsPermissionPending=false;
+        if(gpsRequest==0)return; // ダイアログがすでにキャンセルされた場合
+        if(checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)!=PackageManager.PERMISSION_GRANTED)
+            finishGps("gpsPermission",null);
+        else if(!gpsForeground)finishGps("gpsInterrupted",null);
+        else startGps();
+    }
+
+    private void startGps() {
+        final int id=gpsRequest;
+        if(id==0)return;
+        try {
+            if(!gpsManager.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
+                finishGps("gpsDisabled",null); return;
+            }
+            final long requestedAt=SystemClock.elapsedRealtimeNanos();
+            gpsListener=new LocationListener() {
+                @Override public void onLocationChanged(Location fix) {
+                    if(gpsRequest!=id)return;
+                    // 過去の位置を現在地として使わない。精度のある新しい測位だけを受け付ける。
+                    long age=SystemClock.elapsedRealtimeNanos()-fix.getElapsedRealtimeNanos();
+                    if(fix.getElapsedRealtimeNanos()<requestedAt || age<0 || age>15_000_000_000L || !fix.hasAccuracy() ||
+                        !Float.isFinite(fix.getAccuracy()) || fix.getAccuracy()<=0 ||
+                        !Double.isFinite(fix.getLatitude()) || !Double.isFinite(fix.getLongitude()))return;
+                    finishGps("",fix);
+                }
+                @Override public void onProviderDisabled(String provider) {
+                    if(gpsRequest==id)finishGps("gpsDisabled",null);
+                }
+                @Override public void onProviderEnabled(String provider) {}
+                @Override public void onStatusChanged(String provider,int status,Bundle extras) {}
+            };
+            gpsTimeout=()->{if(gpsRequest==id)finishGps("gpsTimeout",null);};
+            gpsHandler.postDelayed(gpsTimeout,45_000);
+            gpsManager.requestLocationUpdates(LocationManager.GPS_PROVIDER,0L,0f,gpsListener,Looper.getMainLooper());
+        } catch(SecurityException e) { finishGps("gpsPermission",null); }
+        catch(RuntimeException e) { finishGps("gpsFailed",null); }
+    }
+
+    private void stopGps() {
+        gpsRequest=0;
+        if(gpsTimeout!=null)gpsHandler.removeCallbacks(gpsTimeout);
+        gpsTimeout=null;
+        if(gpsListener!=null) {
+            try { gpsManager.removeUpdates(gpsListener); } catch(RuntimeException ignored) {}
+            gpsListener=null;
+        }
+    }
+
+    private void finishGps(String error,Location fix) {
+        int id=gpsRequest;
+        stopGps();
+        if(id!=0)sendGpsResult(id,error,fix);
+    }
+
+    private void sendGpsResult(int id,String error,Location fix) {
+        if(web==null || !home.equals(web.getUrl()))return;
+        String result=fix==null?"null":"["+fix.getLatitude()+","+fix.getLongitude()+","+fix.getAccuracy()+"]";
+        web.evaluateJavascript("if(typeof androidGpsResult==='function')androidGpsResult("+id+","+JSONObject.quote(error)+","+result+")",null);
+    }
+
+    @Override protected void onStart() {
+        super.onStart();
+        gpsForeground=true;
+    }
+
+    @Override protected void onStop() {
+        gpsForeground=false;
+        // 権限ダイアログの応答を待つ場合を除き、アプリを離れれば測位を停止する。
+        if(gpsRequest!=0 && !gpsPermissionPending)finishGps("gpsInterrupted",null);
+        super.onStop();
     }
 
     private void showError(Exception e) {
@@ -341,6 +479,7 @@ public class MainActivity extends Activity {
     }
 
     @Override protected void onDestroy() {
+        stopGps();
         super.onDestroy();
         executor.shutdown();
         if(web!=null) web.destroy();

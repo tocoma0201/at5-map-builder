@@ -23,6 +23,15 @@ When an official APK is attached to a [GitHub release](https://github.com/tocoma
 6. See progress and errors in Log. No PowerShell is needed. Keep the app open until the build completes.
 7. Enable Open AT5 Map Viewer after successful build to automatically view the result on success only. Pan, pinch, choose a resolution or Fit, and tap to inspect coordinates. Use Android Back to return to Builder.
 
+## Set an area around your current location (GPS-equipped devices only)
+
+1. Choose your country/region and base map in Menu. On the Map tab, tap **Area around current location**.
+2. Enter the width (east–west) and height (north–south) independently in meters (default 2,000 × 2,000 m; 10–50,000 m each). For example, 5,000 m wide and 2,000 m high selects a rectangle about 5 km by 2 km centered on your position.
+3. Tap **Get location and set area**. When Android asks for permission, choose Precise and allow location only while using the app.
+4. The red selection rectangle updates and the map moves to the GPS position. Location accuracy is displayed. Inspect the area and adjust it manually if necessary before building the map normally.
+
+GPS is requested only when you tap the button and stops on completion, cancellation or leaving the app. If location is disabled, no fix is obtained within 45 seconds, or the area is outside the selected map coverage, the previous selection stays unchanged. The button is not shown on devices without GPS or on Windows. The selected area is saved in the app settings as usual; displaying online maps requests map tiles for that area. Lower the output zoom level for large areas.
+
 ## Local aerial imagery (GeoTIFF)
 
 1. Prepare 8-bit RGB/RGBA GeoTIFF files with embedded coordinates and CRS in a folder on the device.
@@ -49,6 +58,7 @@ The Android package uses Flet's prebuilt Rasterio, GDAL, PROJ and NumPy wheels w
 | Feature | Android |
 |---|---|
 | Online map providers and area selection | Supported |
+| GPS-centered area with independent width and height | GPS-equipped devices only |
 | Native AT5 generation and validation | On-device |
 | IMC / SeaBathy | Not available |
 | Local GeoTIFF | On-device imported copy |

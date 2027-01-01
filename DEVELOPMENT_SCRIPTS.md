@@ -38,7 +38,7 @@
 
 | スクリプト | 目的 |
 |---|---|
-| `test_android_package.py` | AndroidアダプターをPC上で検証 |
+| `test_android_package.py` | AndroidアダプターとGPS範囲指定画面をPC上で検証 |
 | `test_android_geotiff_probe.py` | 実APK内で合成GeoTIFFの取り込みから書き出しまでを検証 |
 | `android-emulator-smoke.sh` | adbでAPKを起動・操作し、ログと画面を収集 |
 | `check_mobile_layout.py` | スマホ・タブレット・PC画面のレイアウト検証 |

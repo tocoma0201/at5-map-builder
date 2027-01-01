@@ -38,7 +38,7 @@ These workflows call test and diagnostic scripts. See each YAML definition for c
 
 | Script | Purpose |
 |---|---|
-| `test_android_package.py` | Android runtime adapter tests on host Python |
+| `test_android_package.py` | Android runtime adapter and GPS selection UI tests on host Python/Node.js |
 | `test_android_geotiff_probe.py` | Synthetic GeoTIFF import through export inside the probe APK |
 | `android-emulator-smoke.sh` | ADB startup/UI checks, logs and screenshots |
 | `check_mobile_layout.py` | Phone, tablet and desktop layout checks |

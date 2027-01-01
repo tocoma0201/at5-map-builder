@@ -2,6 +2,9 @@
 import http.cookiejar
 import json
 import os
+import re
+import shutil
+import subprocess
 from pathlib import Path
 import sys
 import tempfile
@@ -48,6 +51,88 @@ class AndroidPackageTests(unittest.TestCase):
         rt.at5_native.publish_stage=self.original_publish
         rt.ui.state=self.old_state
         rt.ui.STATE_DIR,rt.ui.STATE_FILE,rt.ui.DEFAULT_COPY_TO=self.saved
+
+    @unittest.skipUnless(shutil.which("node"), "Node.js is required for the GPS UI test")
+    def test_gps_area_and_ui(self):
+        # AndroidにだけGPS UIを追加し、共有のPC用HTMLには影響させない。
+        for enabled in (False, True):
+            html = self.rt.render_mobile(enabled)
+            self.assertIn('id="androidGpsOpen" type="button" data-i18n="gpsTitle" hidden', html)
+            self.assertIn('id="androidGpsWidth"', html)
+            self.assertIn('id="androidGpsHeight"', html)
+            script = re.search(r"<script>(.*?)</script>", html, re.S).group(1)
+            subprocess.run(["node", "--check"], input=script, text=True, check=True)
+        self.assertNotIn("androidGpsOpen", self.rt.ui.render_html())
+        # 実際のGPS画面スクリプトを実行。ネイティブ測位と地図だけを代替する。
+        checks = r"""
+const assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
+const elements={};
+const el=id=>elements[id]||=( {
+ value:'',hidden:true,disabled:false,textContent:'',open:false,
+ addEventListener(name,fn){this[name+'Handler']=fn;},
+ showModal(){this.open=true;},
+ close(){this.open=false;this.closeHandler();}
+});
+const messages={ja:{},en:{}};
+const calls=[];
+let running=false,local=false,intersects=true,region=true,restricted=false;
+const location={href:''};
+const ctx=vm.createContext({
+ document:{getElementById:el},location,messages,
+ t:(k,...args)=>typeof messages.ja[k]==='function'?messages.ja[k](...args):messages.ja[k],
+ running:false,buildSubmitting:false,phoneLogData:{running:false},
+ valid:a=>a[0]<a[2]&&a[1]<a[3],selectedSource:()=>restricted?{restricted_bounds:[0,0,1,1]}:{},
+ plausibleArea:()=>region,withinBounds:()=>false,baseMapBox:{value:'standard'},
+ localSelected:()=>local,localPreview:{bounds:[0,0,1,1]},localIntersects:()=>intersects,
+ selectMode:false,toggleSelection(){},showPhoneView:v=>calls.push(['view',v]),
+ setBox:(a,save,fit)=>calls.push(['area',Array.from(a),save,fit])
+});
+vm.runInContext(fs.readFileSync(0,'utf8'),ctx);
+const run=s=>vm.runInContext(s,ctx);
+const request=()=>Number(location.href.match(/id=(\d+)$/)[1]);
+const open=()=>el('androidGpsOpen').onclick();
+const apply=()=>el('androidGpsApply').onclick();
+const reply=(id,error,fix)=>ctx.androidGpsResult(id,error,fix);
+ctx.androidGpsAvailable(false);assert.equal(el('androidGpsOpen').hidden,true);
+ctx.androidGpsAvailable(true);assert.equal(el('androidGpsOpen').hidden,false);
+// WGS84赤道付近の経度・緯度1度の距離で独立に比較し、縦横を取り違えていないことを確認。
+let a=run('gpsArea(0, 0, 5000, 2000)');
+assert.ok(Math.abs((a[3]-a[1])*111319.49-5000)<0.2);
+assert.ok(Math.abs((a[2]-a[0])*110574.28-2000)<0.2);
+const b=run('gpsArea(60, -92, 5000, 2000)');
+assert.ok(Math.abs((b[3]-b[1])*55800-5000)<2);
+assert.ok(Math.abs((b[2]-b[0])*111412-2000)<0.3);
+assert.ok(Math.abs((b[0]+b[2])/2-60)<1e-6);
+assert.ok(Math.abs((b[1]+b[3])/2+92)<1e-6);
+for(const exp of ['gpsArea(0,179.999,5000,2000)','gpsArea(84.999,0,2000,5000)','gpsArea(0,0,0,1000)','gpsArea(0,0,10,50001)'])
+ assert.equal(run(exp),null);
+el('androidGpsWidth').value='5000';el('androidGpsHeight').value='2000';
+open();apply();
+let id=request();assert.match(location.href,/^at5app:\/\/gps/);
+assert.equal(el('androidGpsApply').disabled,true);
+reply(id+1,'',[35,139,5]);assert.equal(calls.length,0);
+reply(id,'gpsPermission',null);assert.equal(el('androidGpsApply').disabled,false);
+assert.match(el('androidGpsStatus').textContent,/許可/);assert.equal(calls.length,0);
+apply();id=request();el('androidGpsCancel').onclick();
+assert.match(location.href,/^at5app:\/\/cancel-gps/);
+reply(id,'',[35,139,5]);assert.equal(calls.length,0);
+open();el('androidGpsHeight').value='';apply();
+assert.match(el('androidGpsStatus').textContent,/整数/);
+el('androidGpsHeight').value='2000';apply();id=request();region=false;
+reply(id,'',[35,139,5]);assert.match(el('androidGpsStatus').textContent,/対象外/);
+region=true;restricted=true;apply();reply(request(),'',[35,139,5]);
+assert.match(el('androidGpsStatus').textContent,/対象外/);
+restricted=false;local=true;intersects=false;apply();reply(request(),'',[35,139,5]);
+assert.match(el('androidGpsStatus').textContent,/航空写真/);
+assert.equal(calls.length,0);
+local=false;apply();reply(request(),'',[35,139,7.5]);
+assert.equal(el('androidGpsDialog').open,false);assert.equal(calls[0][0],'view');
+assert.equal(calls[1][0],'area');assert.deepEqual(calls[1][1],Array.from(run('gpsArea(35,139,5000,2000)')));
+assert.deepEqual(calls[1].slice(2),[true,true]);
+assert.match(el('androidGpsNotice').textContent,/横5000m × 縦2000m.*8m/);
+console.log('GPS dimensions and UI behavior OK');
+"""
+        subprocess.run(["node", "-e", checks], input=self.rt.ANDROID_GPS_SCRIPT, text=True, check=True)
 
     def test_mobile_bc1_color_and_orientation(self):
         from at5_raster import decode_bc1
