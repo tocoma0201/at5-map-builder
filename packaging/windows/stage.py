@@ -30,7 +30,7 @@ for f in root.glob("*.py"):
         shutil.copy2(f,app/f.name)
 for f in root.glob("*.md"):
     shutil.copy2(f,app/f.name)
-for name in ("VERSION","LICENSE"):
+for name in ("VERSION","LICENSE","at5-app-icon.ico"):
     shutil.copy2(root/name,app/name)
 shutil.copytree(root/"map_providers", app/"map_providers",ignore=shutil.ignore_patterns("__pycache__","*.pyc"))
 shutil.copy2(Path(__file__).with_name("Launch_AT5.bat"),stage/"Launch_AT5.bat")

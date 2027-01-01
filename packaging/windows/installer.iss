@@ -16,6 +16,8 @@ OutputBaseFilename=AT5MapBuilder-{#AppVersion}-Windows-x64-Setup
 Compression=lzma2/fast
 SolidCompression=yes
 WizardStyle=modern
+SetupIconFile=stage\app\at5-app-icon.ico
+UninstallDisplayIcon={app}\app\at5-app-icon.ico
 UninstallDisplayName=AT5 Map Builder
 DisableProgramGroupPage=yes
 LicenseFile=stage\app\LICENSE
@@ -33,8 +35,8 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 Source: "stage\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
-Name: "{group}\AT5 Map Builder"; Filename: "{cmd}"; Parameters: "/c """"{app}\Launch_AT5.bat"""""; WorkingDir: "{app}"
-Name: "{autodesktop}\AT5 Map Builder"; Filename: "{cmd}"; Parameters: "/c """"{app}\Launch_AT5.bat"""""; WorkingDir: "{app}"; Tasks: desktopicon
+Name: "{group}\AT5 Map Builder"; Filename: "{cmd}"; Parameters: "/c """"{app}\Launch_AT5.bat"""""; WorkingDir: "{app}"; IconFilename: "{app}\app\at5-app-icon.ico"
+Name: "{autodesktop}\AT5 Map Builder"; Filename: "{cmd}"; Parameters: "/c """"{app}\Launch_AT5.bat"""""; WorkingDir: "{app}"; IconFilename: "{app}\app\at5-app-icon.ico"; Tasks: desktopicon
 Name: "{group}\README"; Filename: "{app}\app\README.md"
 Name: "{group}\Uninstall AT5 Map Builder"; Filename: "{uninstallexe}"
 

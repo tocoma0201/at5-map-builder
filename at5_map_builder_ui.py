@@ -1637,6 +1637,13 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
             self.wfile.write(body)
+        elif path == "/favicon.ico" and (ROOT / "at5-app-icon.ico").is_file():
+            body = (ROOT / "at5-app-icon.ico").read_bytes()
+            self.send_response(200)
+            self.send_header("Content-Type", "image/x-icon")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
         elif path == "/version-check":
             checker = getattr(self.server, "version_check", None)
             self.send_json(200, {"newer": checker.wait() if checker else None})
