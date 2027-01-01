@@ -179,6 +179,8 @@ def adb(*args,input=None,check=True):
 
 
 def dump_ui():
+    # 古い画面のXMLを誤って参照しない。
+    adb("shell","rm","-f","/sdcard/at5-update-ui.xml",check=False)
     adb("shell","uiautomator","dump","/sdcard/at5-update-ui.xml",check=False)
     try:
         return ET.fromstring(adb("shell","cat","/sdcard/at5-update-ui.xml"))
@@ -246,10 +248,28 @@ def run_android(old,new,current,version):
         assert adb("shell",f"run-as {PACKAGE} cat files/charts/UpdateProbe_SOURCE_NOTICES.txt")=="keep chart"
         saved=json.loads(adb("shell",f"run-as {PACKAGE} cat files/settings/range-ui-state.json"))
         assert saved.get("at5Prefix")=="UpdateProbe"
-        adb("shell","am","start","-n",PACKAGE+"/org.at5mapbuilder.mobile.MainActivity")
-        time.sleep(3)
+        # パッケージの置換が済んでも、標準インストーラーが閉じるまで少し時間がかかる。
+        # ホーム画面を誤って成功キャプチャーにしないよう、新版UIを待つ。
+        activity=PACKAGE+"/org.at5mapbuilder.mobile.MainActivity"
+        time.sleep(8)
+        adb("shell","am","start","-W","-n",activity)
+        def updated_ui():
+            tree=dump_ui()
+            if tree is None:return False
+            return any(n.get("package")==PACKAGE and
+                       (n.get("text","")+" "+n.get("content-desc","")).strip() in ("v"+version, "v"+version+" v"+version)
+                       for n in tree.iter("node"))
+        try:
+            wait_until(updated_ui,35,"updated application UI")
+        except TimeoutError:
+            adb("shell","am","start","-W","-n",activity)
+            wait_until(updated_ui,90,"updated application UI after relaunch")
         screenshot_android("android-updated.png")
-        print("Android: cancel, real APK download, signature check, OS confirmation, updated version and preserved data OK")
+        print("Android: cancel, real APK download, signature check, OS confirmation, updated version, preserved data and relaunch OK")
+    except BaseException:
+        screenshot_android("android-failure.png")
+        print(adb("logcat","-d","-t","300",check=False))
+        raise
     finally:
         server.shutdown();server.server_close()
         adb("reverse","--remove",f"tcp:{PORT}",check=False)

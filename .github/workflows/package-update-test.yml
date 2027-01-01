@@ -1,6 +1,7 @@
 name: パッケージの更新テスト
 
 # developでも手動で実行できる。正式タグ・Release・リポジトリのVERSIONは変更しない。
+# Androidは新版再起動後の画面まで確認し、キャプチャーを保存する。
 on:
   workflow_dispatch:
   push:
