@@ -50,7 +50,14 @@ PY
 fi
 if [[ "${AT5_TEST_LOCALE_LAYOUT:-0}" == 1 ]]; then
     # 初回状態を日本語に自動設定し、WebViewの実際の境界がシステムバーの内側にあることを検査。
-    grep -q '現在地から範囲指定' android-smoke/map.xml
+    # Leafletの描画直後ではGPS可否通知がまだ到着していないことがある。
+    for attempt in $(seq 1 15); do
+        if grep -q '現在地から範囲指定' android-smoke/map.xml; then break; fi
+        if [ "$attempt" = 15 ]; then echo "GPS button did not become available"; cat android-smoke/map.xml; exit 1; fi
+        sleep 2
+        adb shell uiautomator dump /sdcard/at5-ui.xml
+        adb pull /sdcard/at5-ui.xml android-smoke/map.xml
+    done
     adb shell wm size > android-smoke/display-size.txt
     python - <<'PYTEST'
 import re, xml.etree.ElementTree as ET
@@ -62,8 +69,8 @@ assert y1>0 and y2<height, (web.get("bounds"),height)
 print("WebView is inside both system bars:",web.get("bounds"))
 PYTEST
     adb exec-out screencap -p > android-smoke/japanese-insets.png
-    # 言語欄を実際に開き、英語への切り替えと日本語への復帰が可能なことを確認。
-    tap_text android-smoke/map.xml language
+    # 言語欄を実際に開く。WebViewのアクセシビリティ名はHTMLのidでなくLanguage。
+    tap_text android-smoke/map.xml Language
     sleep 1
     adb shell uiautomator dump /sdcard/at5-language.xml
     adb pull /sdcard/at5-language.xml android-smoke/language-options.xml
@@ -81,7 +88,7 @@ assert state["baseMap"]=="standard", state["baseMap"]
 s,w,n,e=state["bbox"]
 assert 20<s<n<46 and 122<w<e<154, state["bbox"]
 PYTEST
-    tap_text android-smoke/english.xml language
+    tap_text android-smoke/english.xml Language
     sleep 1
     adb shell uiautomator dump /sdcard/at5-language.xml
     adb pull /sdcard/at5-language.xml android-smoke/language-options-ja.xml
