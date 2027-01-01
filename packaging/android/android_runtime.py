@@ -306,9 +306,9 @@ ANDROID_GPS_DIALOG = ANDROID_GPS_DIALOG.replace("__GPS_DISTANCE_OPTIONS__", GPS_
 
 ANDROID_GPS_SCRIPT = """
 Object.assign(messages.ja,{
- gpsTitle:'現在地から範囲指定',gpsHelp:'GPSの位置を中心に、地図の横幅と縦幅を指定します。',
+ gpsTitle:'現在地から範囲指定',gpsHelp:'現在地を中心に、地図の横幅と縦幅を指定します。',
  gpsWidth:'横幅（東西）',gpsHeight:'縦幅（南北）',gpsCustom:'カスタム',gpsSizeNote:'カスタムは各10〜50,000m。広い範囲はズームレベルを下げてください。',
- gpsApply:'現在地を取得して設定',gpsWaiting:'位置情報の許可を確認し、GPSで現在地を取得中…（最大45秒）',
+ gpsApply:'現在地を取得して設定',gpsWaiting:'位置情報の許可を確認し、現在地を取得中…（最大45秒）',
  gpsDimensions:'横幅と縦幅を10〜50,000mの整数で入力してください。',
  gpsUnavailable:'この端末ではGPSを利用できません。',gpsDisabled:'端末の位置情報をONにして、もう一度お試しください。',
  gpsPermission:'正確な位置情報の許可が必要です。必要に応じて端末のアプリ設定で変更してください。',
@@ -317,12 +317,12 @@ Object.assign(messages.ja,{
  gpsRegion:'指定範囲が現在の国・地域または背景地図の対象外です。地図を変更するか範囲を調整してください。',
  gpsLocal:'指定範囲に読み込み済みの航空写真がありません。フォルダーまたは範囲を確認してください。',
  gpsBoundary:'日付変更線や極付近をまたぐ範囲は指定できません。範囲を小さくしてください。',
- gpsSuccess:(w,h,a)=>`GPSで横${w}m × 縦${h}mの範囲を設定しました（測位精度 約${a}m）。`
+ gpsSuccess:(w,h,a)=>`現在地を中心に横${w}m × 縦${h}mの範囲を設定しました（測位精度 約${a}m）。`
 });
 Object.assign(messages.en,{
- gpsTitle:'Area around current location',gpsHelp:'Set the width and height of a map centered on your GPS position.',
+ gpsTitle:'Area around current location',gpsHelp:'Set the width and height of a map centered on your current location.',
  gpsWidth:'Width (east–west)',gpsHeight:'Height (north–south)',gpsCustom:'Custom',gpsSizeNote:'Custom values: 10–50,000 m each. Use a lower zoom level for larger areas.',
- gpsApply:'Get location and set area',gpsWaiting:'Checking location permission and getting GPS location… (up to 45 seconds)',
+ gpsApply:'Get location and set area',gpsWaiting:'Checking location permission and getting your location… (up to 45 seconds)',
  gpsDimensions:'Enter whole-meter dimensions from 10 to 50,000.',
  gpsUnavailable:'GPS is unavailable on this device.',gpsDisabled:'Turn on device location and try again.',
  gpsPermission:'Precise location permission is required. Change it in the app settings if necessary.',
@@ -331,7 +331,7 @@ Object.assign(messages.en,{
  gpsRegion:'The area is outside the selected region or map source. Change the map or adjust the area.',
  gpsLocal:'No imported imagery intersects this area. Check the folder or dimensions.',
  gpsBoundary:'Areas crossing the date line or near the poles are unsupported. Reduce the dimensions.',
- gpsSuccess:(w,h,a)=>`GPS area set: ${w} m wide × ${h} m high (location accuracy about ${a} m).`
+ gpsSuccess:(w,h,a)=>`Area around current location set: ${w} m wide × ${h} m high (location accuracy about ${a} m).`
 });
 const gpsEl=id=>document.getElementById(id);
 const gpsDialog=gpsEl('androidGpsDialog');

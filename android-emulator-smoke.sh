@@ -68,6 +68,8 @@ PY
         adb shell uiautomator dump /sdcard/at5-permission.xml
         adb pull /sdcard/at5-permission.xml android-smoke/permission-retry.xml
     fi
+    # 統合測位でもエミュレーターの初期座標ではなく試験座標を取得する。
+    adb emu geo fix 139.4 35.2
     tap_text android-smoke/permission-retry.xml permission_allow_foreground_only_button
     echo "Precise location permission granted through Android dialog"
     # デフォルトの2,000m四方が、テスト用の北緯35.2度、東経139.4度を中心に保存されることを確認。

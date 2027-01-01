@@ -50,7 +50,7 @@ public class MainActivity extends Activity {
     private boolean japanese;
     private LocationManager gpsManager;
     private final Handler gpsHandler = new Handler(Looper.getMainLooper());
-    private LocationListener gpsListener;
+    private LocationListener gpsListener, fusedListener;
     private Runnable gpsTimeout;
     private int gpsRequest = 0;
     private boolean gpsPermissionPending = false;
@@ -136,7 +136,7 @@ public class MainActivity extends Activity {
         });
     }
 
-    // 現在地は明示的な操作時のみGPSから取得。キャッシュやバックグラウンド測位は使わない。
+    // GPS搭載端末だけで明示的な操作時に測位。Android標準の統合測位も併用し、古い位置は使わない。
     private boolean hasGps() {
         return gpsManager!=null && getPackageManager().hasSystemFeature(PackageManager.FEATURE_LOCATION_GPS)
             && gpsManager.getAllProviders().contains(LocationManager.GPS_PROVIDER);
@@ -196,6 +196,30 @@ public class MainActivity extends Activity {
         startGps();
     }
 
+    // 取得時刻と精度を検査し、統合測位では精度50m以内の結果だけを採用する。
+    // 直前の測位結果も5秒以内なら現在地として利用できる（走行中でも古い位置を残さない）。
+    private boolean usableFix(Location fix,boolean fused) {
+        if(fix==null)return false;
+        long age=SystemClock.elapsedRealtimeNanos()-fix.getElapsedRealtimeNanos();
+        return age>=0 && age<=5_000_000_000L && fix.hasAccuracy()
+            && Float.isFinite(fix.getAccuracy()) && fix.getAccuracy()>0
+            && (!fused || fix.getAccuracy()<=50f)
+            && Double.isFinite(fix.getLatitude()) && Double.isFinite(fix.getLongitude());
+    }
+
+    private LocationListener locationListener(final int id,final boolean fused) {
+        return new LocationListener() {
+            @Override public void onLocationChanged(Location fix) {
+                if(gpsRequest==id && gpsResumed && usableFix(fix,fused))finishGps("",fix);
+            }
+            @Override public void onProviderDisabled(String provider) {
+                if(!fused && gpsRequest==id && fusedListener==null)finishGps("gpsDisabled",null);
+            }
+            @Override public void onProviderEnabled(String provider) {}
+            @Override public void onStatusChanged(String provider,int status,Bundle extras) {}
+        };
+    }
+
     private void startGps() {
         final int id=gpsRequest;
         if(id==0)return;
@@ -203,24 +227,32 @@ public class MainActivity extends Activity {
             if(!gpsManager.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
                 finishGps("gpsDisabled",null); return;
             }
-            final long requestedAt=SystemClock.elapsedRealtimeNanos();
-            gpsListener=new LocationListener() {
-                @Override public void onLocationChanged(Location fix) {
-                    if(gpsRequest!=id)return;
-                    // 過去の位置を現在地として使わない。精度のある新しい測位だけを受け付ける。
-                    long age=SystemClock.elapsedRealtimeNanos()-fix.getElapsedRealtimeNanos();
-                    if(fix.getElapsedRealtimeNanos()<requestedAt || age<0 || age>15_000_000_000L || !fix.hasAccuracy() ||
-                        !Float.isFinite(fix.getAccuracy()) || fix.getAccuracy()<=0 ||
-                        !Double.isFinite(fix.getLatitude()) || !Double.isFinite(fix.getLongitude()))return;
-                    finishGps("",fix);
-                }
-                @Override public void onProviderDisabled(String provider) {
-                    if(gpsRequest==id)finishGps("gpsDisabled",null);
-                }
-                @Override public void onProviderEnabled(String provider) {}
-                @Override public void onStatusChanged(String provider,int status,Bundle extras) {}
-            };
+            gpsListener=locationListener(id,false);
             gpsManager.requestLocationUpdates(LocationManager.GPS_PROVIDER,0L,0f,gpsListener,Looper.getMainLooper());
+
+            // 衛星単独の測位が遅い場合も、Android標準の統合位置情報が得られれば利用する。
+            // API 31以降はFUSED_PROVIDER。古いOSではNETWORK_PROVIDERを補助として用いる。
+            final String provider=android.os.Build.VERSION.SDK_INT>=31
+                    ? LocationManager.FUSED_PROVIDER : LocationManager.NETWORK_PROVIDER;
+            try {
+                if(gpsManager.getAllProviders().contains(provider) && gpsManager.isProviderEnabled(provider)) {
+                    fusedListener=locationListener(id,true);
+                    gpsManager.requestLocationUpdates(provider,0L,0f,fusedListener,Looper.getMainLooper());
+                    Location recent=gpsManager.getLastKnownLocation(provider);
+                    if(gpsRequest==id && usableFix(recent,true)) {
+                        finishGps("",recent);
+                        return;
+                    }
+                }
+            } catch(RuntimeException e) {
+                // 統合測位が利用できない機種でも衛星測位は続ける。
+                if(fusedListener!=null) {
+                    try { gpsManager.removeUpdates(fusedListener); } catch(RuntimeException ignored) {}
+                    fusedListener=null;
+                }
+            }
+            Location recent=gpsManager.getLastKnownLocation(LocationManager.GPS_PROVIDER);
+            if(gpsRequest==id && usableFix(recent,true))finishGps("",recent);
         } catch(SecurityException e) { finishGps("gpsPermission",null); }
         catch(RuntimeException e) { finishGps("gpsFailed",null); }
     }
@@ -233,6 +265,10 @@ public class MainActivity extends Activity {
         if(gpsListener!=null) {
             try { gpsManager.removeUpdates(gpsListener); } catch(RuntimeException ignored) {}
             gpsListener=null;
+        }
+        if(fusedListener!=null) {
+            try { gpsManager.removeUpdates(fusedListener); } catch(RuntimeException ignored) {}
+            fusedListener=null;
         }
     }
 
