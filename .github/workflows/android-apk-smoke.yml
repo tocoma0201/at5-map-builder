@@ -23,7 +23,7 @@ jobs:
     timeout-minutes: 20
     env:
       # テストブランチからは今回生成したAPKでGPSを確認する。手動実行では入力したAPKを使用。
-      PACKAGE_RUN: ${{ inputs.package_run || '53111002157' }}
+      PACKAGE_RUN: ${{ inputs.package_run || '53111298301' }}
       AT5_TEST_GPS: ${{ (github.event_name == 'push' || inputs.gps_check) && '1' || '0' }}
     steps:
       - uses: actions/checkout@v4
