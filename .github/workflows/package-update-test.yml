@@ -86,6 +86,7 @@ jobs:
           tar -xzf "$RUNNER_TEMP/leaflet-1.9.4.tgz" -C "$RUNNER_TEMP/leaflet"
           cp "$RUNNER_TEMP/leaflet/package/LICENSE" "$RUNNER_TEMP/leaflet/package/dist/LICENSE"
           python packaging/android/prepare.py "$RUNNER_TEMP/leaflet/package/dist"
+          python -m pip install zstandard==0.25.0
           python packaging/android/stage_geo_native.py
           # 正式鍵・正式パッケージIDを使わない。テストAPKは配布しない。
           export AT5_SIGNING_KEYSTORE="$RUNNER_TEMP/update-test.jks"
