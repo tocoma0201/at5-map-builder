@@ -54,7 +54,6 @@ jobs:
             fi
           fi
   windows:
-    if: github.ref_type != 'branch' || github.event_name != 'push'
     needs: validate-version
     runs-on: windows-latest
     timeout-minutes: 30
