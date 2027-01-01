@@ -11,6 +11,11 @@ on:
         required: false
         type: boolean
         default: false
+      locale_layout_check:
+        description: "Test Android locale defaults and system bar layout"
+        required: false
+        type: boolean
+        default: false
   push:
     branches: [test/imc-sb-device-maps]
     paths: ['.github/workflows/android-apk-smoke.yml']
@@ -22,9 +27,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
-      # テストブランチからは今回生成したAPKでGPSを確認する。手動実行では入力したAPKを使用。
-      PACKAGE_RUN: ${{ inputs.package_run || '53111298301' }}
+      # テストブランチからは今回生成したAPKでGPS・言語・レイアウトを確認する。手動実行では入力したAPKを使用。
+      PACKAGE_RUN: ${{ inputs.package_run || '53142391922' }}
       AT5_TEST_GPS: ${{ (github.event_name == 'push' || inputs.gps_check) && '1' || '0' }}
+      AT5_TEST_LOCALE_LAYOUT: ${{ (github.event_name == 'push' || inputs.locale_layout_check) && '1' || '0' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
