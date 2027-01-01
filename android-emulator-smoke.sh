@@ -5,6 +5,16 @@ trap 'adb logcat -d > android-smoke/logcat.txt || true; adb exec-out screencap -
 apk="$(find apk -name '*.apk' -print -quit)"
 test -n "$apk"
 adb install "$apk"
+if [[ "${AT5_TEST_GPS:-0}" == 1 ]]; then
+    # 検証専用エミュレーターにだけ既知の地図範囲と位置情報権限を設定する。
+    package=org.at5mapbuilder.mobile.test
+    adb shell cmd location set-location-enabled true
+    adb shell pm grant "$package" android.permission.ACCESS_COARSE_LOCATION
+    adb shell pm grant "$package" android.permission.ACCESS_FINE_LOCATION
+    adb shell run-as "$package" mkdir -p files/settings
+    printf '%s' '{"baseMap":"standard","bbox":[35.14,139.13,35.33,139.59],"language":"ja"}' |
+        adb shell "run-as $package sh -c 'cat > files/settings/range-ui-state.json'"
+fi
 adb shell am start -W -n org.at5mapbuilder.mobile.test/org.at5mapbuilder.mobile.MainActivity
 # WebViewのPython起動・Leaflet読み込み・ローカルHTTP応答を確認する。
 for attempt in $(seq 1 30); do
@@ -17,6 +27,49 @@ for attempt in $(seq 1 30); do
     if [ "$attempt" = 30 ]; then echo "Builder UI not available"; exit 1; fi
     sleep 2
 done
+if [[ "${AT5_TEST_GPS:-0}" == 1 ]]; then
+    # Androidの実際のWebViewをタップし、GPS_PROVIDERに架空の座標を注入する。
+    tap_text() {
+        local file="$1" label="$2" xy
+        xy=$(python - "$file" "$label" <<'PY'
+import re, sys, xml.etree.ElementTree as ET
+for n in ET.parse(sys.argv[1]).iter("node"):
+    if sys.argv[2] in (n.get("text"), n.get("content-desc")):
+        x1,y1,x2,y2=map(int,re.findall(r"\d+",n.get("bounds")))
+        print((x1+x2)//2,(y1+y2)//2)
+        break
+else: raise SystemExit("Button not found: "+sys.argv[2])
+PY
+)
+        adb shell input tap $xy
+    }
+    tap_text android-smoke/map.xml '現在地から範囲指定'
+    sleep 1
+    adb shell uiautomator dump /sdcard/at5-gps.xml
+    adb pull /sdcard/at5-gps.xml android-smoke/gps-dialog.xml
+    tap_text android-smoke/gps-dialog.xml '現在地を取得して設定'
+    # デフォルトの2,000m四方が、テスト用の北緯35.2度、東経139.4度を中心に保存されることを確認。
+    for attempt in $(seq 1 12); do
+        adb emu geo fix 139.4 35.2
+        sleep 2
+        adb shell run-as "$package" cat files/settings/range-ui-state.json > android-smoke/gps-state.json
+        if python - <<'PY'
+import json
+s,w,n,e=json.load(open("android-smoke/gps-state.json"))["bbox"]
+assert abs((s+n)/2-35.2)<1e-5 and abs((w+e)/2-139.4)<1e-5
+assert abs((n-s)*110944-2000)<5
+assert abs((e-w)*91057-2000)<5
+PY
+        then
+            echo "GPS position and saved area verified"
+            break
+        fi
+        if [ "$attempt" = 12 ]; then echo "GPS area was not applied"; exit 1; fi
+    done
+    # 範囲設定後も通常のメニュー操作を検査できるように最新の地図画面を取得する。
+    adb shell uiautomator dump /sdcard/at5-ui.xml
+    adb pull /sdcard/at5-ui.xml android-smoke/map.xml
+fi
 python - <<'PY' > android-smoke/menu-tap.txt
 import re, xml.etree.ElementTree as ET
 for n in ET.parse("android-smoke/map.xml").iter("node"):

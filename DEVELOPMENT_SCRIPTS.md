@@ -40,7 +40,7 @@
 |---|---|
 | `test_android_package.py` | AndroidアダプターとGPS範囲指定画面をPC上で検証 |
 | `test_android_geotiff_probe.py` | 実APK内で合成GeoTIFFの取り込みから書き出しまでを検証 |
-| `android-emulator-smoke.sh` | adbでAPKを起動・操作し、ログと画面を収集 |
+| `android-emulator-smoke.sh` | adbでAPKを起動・操作し、ログと画面を収集（GPS模擬測位テストも可能） |
 | `check_mobile_layout.py` | スマホ・タブレット・PC画面のレイアウト検証 |
 | `capture_release_ui.py` | 公開前確認用のUIキャプチャ |
 | `release_test.py` | 地図生成・回帰比較・公開前検証 |

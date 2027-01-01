@@ -40,7 +40,7 @@ These workflows call test and diagnostic scripts. See each YAML definition for c
 |---|---|
 | `test_android_package.py` | Android runtime adapter and GPS selection UI tests on host Python/Node.js |
 | `test_android_geotiff_probe.py` | Synthetic GeoTIFF import through export inside the probe APK |
-| `android-emulator-smoke.sh` | ADB startup/UI checks, logs and screenshots |
+| `android-emulator-smoke.sh` | ADB startup/UI checks, simulated GPS fixes, logs and screenshots |
 | `check_mobile_layout.py` | Phone, tablet and desktop layout checks |
 | `capture_release_ui.py` | UI captures for release review |
 | `release_test.py` | Map generation, baseline comparisons, release tests |
