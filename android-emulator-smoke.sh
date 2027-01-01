@@ -6,11 +6,9 @@ apk="$(find apk -name '*.apk' -print -quit)"
 test -n "$apk"
 adb install "$apk"
 if [[ "${AT5_TEST_GPS:-0}" == 1 ]]; then
-    # 検証専用エミュレーターにだけ既知の地図範囲と位置情報権限を設定する。
+    # 検証専用エミュレーターにだけ既知の地図範囲を設定する。権限は実際のダイアログで許可する。
     package=org.at5mapbuilder.mobile.test
     adb shell cmd location set-location-enabled true
-    adb shell pm grant "$package" android.permission.ACCESS_COARSE_LOCATION
-    adb shell pm grant "$package" android.permission.ACCESS_FINE_LOCATION
     adb shell run-as "$package" mkdir -p files/settings
     printf '%s' '{"baseMap":"standard","bbox":[35.14,139.13,35.33,139.59],"language":"ja"}' |
         adb shell "run-as $package sh -c 'cat > files/settings/range-ui-state.json'"
@@ -34,7 +32,7 @@ if [[ "${AT5_TEST_GPS:-0}" == 1 ]]; then
         xy=$(python - "$file" "$label" <<'PY'
 import re, sys, xml.etree.ElementTree as ET
 for n in ET.parse(sys.argv[1]).iter("node"):
-    if sys.argv[2] in (n.get("text"), n.get("content-desc")):
+    if sys.argv[2] in (n.get("text"), n.get("content-desc"), n.get("resource-id", "").split("/")[-1]):
         x1,y1,x2,y2=map(int,re.findall(r"\d+",n.get("bounds")))
         print((x1+x2)//2,(y1+y2)//2)
         break
@@ -48,6 +46,30 @@ PY
     adb shell uiautomator dump /sdcard/at5-gps.xml
     adb pull /sdcard/at5-gps.xml android-smoke/gps-dialog.xml
     tap_text android-smoke/gps-dialog.xml '現在地を取得して設定'
+    # 初回の権限画面を省略せず、まず拒否して測位ボタンが再び操作可能になることを確認。
+    adb shell uiautomator dump /sdcard/at5-permission.xml
+    adb pull /sdcard/at5-permission.xml android-smoke/permission-first.xml
+    tap_text android-smoke/permission-first.xml permission_deny_button
+    for attempt in $(seq 1 8); do
+        adb shell uiautomator dump /sdcard/at5-denied.xml
+        adb pull /sdcard/at5-denied.xml android-smoke/gps-denied.xml
+        if grep -q '正確な位置情報の許可が必要です' android-smoke/gps-denied.xml; then
+            echo "Permission denial returns control to GPS dialog"
+            break
+        fi
+        if [ "$attempt" = 8 ]; then echo "Permission denial did not return to GPS dialog"; exit 1; fi
+    done
+    tap_text android-smoke/gps-denied.xml '現在地を取得して設定'
+    adb shell uiautomator dump /sdcard/at5-permission.xml
+    adb pull /sdcard/at5-permission.xml android-smoke/permission-retry.xml
+    # 数値の権限付与コマンドで迂回せず、端末UIから正確な位置情報を許可する。
+    if grep -q 'permission_location_accuracy_radio_fine' android-smoke/permission-retry.xml; then
+        tap_text android-smoke/permission-retry.xml permission_location_accuracy_radio_fine
+        adb shell uiautomator dump /sdcard/at5-permission.xml
+        adb pull /sdcard/at5-permission.xml android-smoke/permission-retry.xml
+    fi
+    tap_text android-smoke/permission-retry.xml permission_allow_foreground_only_button
+    echo "Precise location permission granted through Android dialog"
     # デフォルトの2,000m四方が、テスト用の北緯35.2度、東経139.4度を中心に保存されることを確認。
     for attempt in $(seq 1 24); do
         adb emu geo fix 139.4 35.2

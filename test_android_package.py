@@ -82,8 +82,12 @@ const messages={ja:{},en:{}};
 const calls=[];
 let running=false,local=false,intersects=true,region=true,restricted=false;
 const location={href:''};
+let timerSeq=0;
+const timers=new Map();
 const ctx=vm.createContext({
  document:{getElementById:el},location,messages,
+ setTimeout:(fn,ms)=>{assert.equal(ms,50000);timers.set(++timerSeq,fn);return timerSeq;},
+ clearTimeout:id=>timers.delete(id),
  t:(k,...args)=>typeof messages.ja[k]==='function'?messages.ja[k](...args):messages.ja[k],
  running:false,buildSubmitting:false,phoneLogData:{running:false},
  valid:a=>a[0]<a[2]&&a[1]<a[3],selectedSource:()=>restricted?{restricted_bounds:[0,0,1,1]}:{},
@@ -122,6 +126,15 @@ assert.equal(el('androidGpsApply').disabled,true);assert.equal(widthPreset.disab
 reply(id+1,'',[35,139,5]);assert.equal(calls.length,0);
 reply(id,'gpsPermission',null);assert.equal(el('androidGpsApply').disabled,false);
 assert.match(el('androidGpsStatus').textContent,/許可/);assert.equal(calls.length,0);
+assert.equal(timers.size,0);
+// ネイティブの応答が消失した場合も、入力を復帰し遅れて届いた測位結果を無視する。
+apply();id=request();assert.equal(timers.size,1);
+timers.values().next().value();
+assert.equal(el('androidGpsApply').disabled,false);
+assert.equal(widthPreset.disabled,false);assert.equal(timers.size,0);
+assert.match(el('androidGpsStatus').textContent,/取得できません/);
+assert.match(location.href,/^at5app:\/\/cancel-gps/);
+reply(id,'',[35,139,5]);assert.equal(calls.length,0);
 apply();id=request();el('androidGpsCancel').onclick();
 assert.match(location.href,/^at5app:\/\/cancel-gps/);
 reply(id,'',[35,139,5]);assert.equal(calls.length,0);

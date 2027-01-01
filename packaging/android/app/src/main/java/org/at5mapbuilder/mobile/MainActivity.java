@@ -54,7 +54,8 @@ public class MainActivity extends Activity {
     private Runnable gpsTimeout;
     private int gpsRequest = 0;
     private boolean gpsPermissionPending = false;
-    private boolean gpsForeground = false;
+    private boolean gpsResumed = false;
+    private Runnable gpsDeferredResult;
 
     private String tr(String ja, String en) { return japanese ? ja : en; }
 
@@ -85,6 +86,7 @@ public class MainActivity extends Activity {
             @Override public void onPageStarted(WebView view,String url,android.graphics.Bitmap favicon) {
                 // 画面を開き直した場合、古いページからの測位要求を引き継がない。
                 if(gpsRequest!=0)stopGps();
+                gpsDeferredResult=null;
                 super.onPageStarted(view,url,favicon);
             }
             @Override public void onPageFinished(WebView view, String url) {
@@ -145,32 +147,53 @@ public class MainActivity extends Activity {
         catch (NumberFormatException e) { return 0; }
     }
 
+    private boolean hasPreciseLocationPermission() {
+        return checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)==PackageManager.PERMISSION_GRANTED;
+    }
+
     private void requestGps(int id) {
-        if(gpsRequest!=0 || gpsPermissionPending || busy) {
+        if(gpsRequest!=0 || busy) {
             sendGpsResult(id,"gpsBusy",null);
             return;
         }
+        gpsDeferredResult=null;
         gpsRequest=id;
-        if(!hasGps()) { finishGps("gpsUnavailable",null); return; }
-        if(!gpsManager.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
-            finishGps("gpsDisabled",null); return;
-        }
-        if(checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)!=PackageManager.PERMISSION_GRANTED) {
-            gpsPermissionPending=true;
-            requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION,
-                Manifest.permission.ACCESS_COARSE_LOCATION},GPS_PERMISSION);
-        } else startGps();
+        // 権限ダイアログからの応答が返らなくても、必ず45秒以内に要求を終了する。
+        gpsTimeout=()->{if(gpsRequest==id)finishGps("gpsTimeout",null);};
+        gpsHandler.postDelayed(gpsTimeout,45_000);
+        try {
+            if(!hasGps()) { finishGps("gpsUnavailable",null); return; }
+            if(!gpsManager.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
+                finishGps("gpsDisabled",null); return;
+            }
+            if(!hasPreciseLocationPermission()) {
+                gpsPermissionPending=true;
+                requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION,
+                    Manifest.permission.ACCESS_COARSE_LOCATION},GPS_PERMISSION);
+            } else resumeGpsIfReady();
+        } catch(SecurityException e) { finishGps("gpsPermission",null); }
+        catch(RuntimeException e) { finishGps("gpsFailed",null); }
     }
 
     @Override public void onRequestPermissionsResult(int requestCode,String[] permissions,int[] grantResults) {
         super.onRequestPermissionsResult(requestCode,permissions,grantResults);
-        if(requestCode!=GPS_PERMISSION)return;
+        if(requestCode!=GPS_PERMISSION || !gpsPermissionPending)return;
         gpsPermissionPending=false;
-        if(gpsRequest==0)return; // ダイアログがすでにキャンセルされた場合
-        if(checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)!=PackageManager.PERMISSION_GRANTED)
-            finishGps("gpsPermission",null);
-        else if(!gpsForeground)finishGps("gpsInterrupted",null);
-        else startGps();
+        if(gpsRequest==0)return;
+        if(!hasPreciseLocationPermission())finishGps("gpsPermission",null);
+        else resumeGpsIfReady();
+    }
+
+    // 権限の応答とActivityの再開は端末によって前後する。両方を満たした時だけ測位を開始する。
+    private void resumeGpsIfReady() {
+        if(gpsRequest==0 || !gpsResumed || gpsListener!=null)return;
+        if(gpsPermissionPending) {
+            // 許可済みなら、権限コールバックが遅くても再開時に測位を開始できる。
+            if(!hasPreciseLocationPermission())return;
+            gpsPermissionPending=false;
+        }
+        if(!hasPreciseLocationPermission()) { finishGps("gpsPermission",null); return; }
+        startGps();
     }
 
     private void startGps() {
@@ -197,8 +220,6 @@ public class MainActivity extends Activity {
                 @Override public void onProviderEnabled(String provider) {}
                 @Override public void onStatusChanged(String provider,int status,Bundle extras) {}
             };
-            gpsTimeout=()->{if(gpsRequest==id)finishGps("gpsTimeout",null);};
-            gpsHandler.postDelayed(gpsTimeout,45_000);
             gpsManager.requestLocationUpdates(LocationManager.GPS_PROVIDER,0L,0f,gpsListener,Looper.getMainLooper());
         } catch(SecurityException e) { finishGps("gpsPermission",null); }
         catch(RuntimeException e) { finishGps("gpsFailed",null); }
@@ -206,6 +227,7 @@ public class MainActivity extends Activity {
 
     private void stopGps() {
         gpsRequest=0;
+        gpsPermissionPending=false;
         if(gpsTimeout!=null)gpsHandler.removeCallbacks(gpsTimeout);
         gpsTimeout=null;
         if(gpsListener!=null) {
@@ -221,20 +243,33 @@ public class MainActivity extends Activity {
     }
 
     private void sendGpsResult(int id,String error,Location fix) {
-        if(web==null || !home.equals(web.getUrl()))return;
         String result=fix==null?"null":"["+fix.getLatitude()+","+fix.getLongitude()+","+fix.getAccuracy()+"]";
-        web.evaluateJavascript("if(typeof androidGpsResult==='function')androidGpsResult("+id+","+JSONObject.quote(error)+","+result+")",null);
+        Runnable deliver=()->{
+            if(web!=null && home.equals(web.getUrl()))
+                web.evaluateJavascript("if(typeof androidGpsResult==='function')androidGpsResult("+id+","+JSONObject.quote(error)+","+result+")",null);
+        };
+        // 権限ダイアログやバックグラウンド移行でWebViewが一時停止中なら再開後に通知する。
+        if(gpsResumed)deliver.run();
+        else gpsDeferredResult=deliver;
     }
 
-    @Override protected void onStart() {
-        super.onStart();
-        gpsForeground=true;
+    @Override protected void onResume() {
+        super.onResume();
+        gpsResumed=true;
+        Runnable result=gpsDeferredResult;
+        gpsDeferredResult=null;
+        if(result!=null)result.run();
+        resumeGpsIfReady();
+    }
+
+    @Override protected void onPause() {
+        gpsResumed=false;
+        super.onPause();
     }
 
     @Override protected void onStop() {
-        gpsForeground=false;
-        // 権限ダイアログの応答を待つ場合を除き、アプリを離れれば測位を停止する。
-        if(gpsRequest!=0 && !gpsPermissionPending)finishGps("gpsInterrupted",null);
+        // 権限ダイアログによる一時停止は許容するが、実際の測位はアプリを離れたら止める。
+        if(gpsRequest!=0 && gpsListener!=null)finishGps("gpsInterrupted",null);
         super.onStop();
     }
 
@@ -480,6 +515,7 @@ public class MainActivity extends Activity {
 
     @Override protected void onDestroy() {
         stopGps();
+        gpsDeferredResult=null;
         super.onDestroy();
         executor.shutdown();
         if(web!=null) web.destroy();

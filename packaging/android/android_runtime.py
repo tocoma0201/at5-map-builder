@@ -308,7 +308,7 @@ ANDROID_GPS_SCRIPT = """
 Object.assign(messages.ja,{
  gpsTitle:'現在地から範囲指定',gpsHelp:'GPSの位置を中心に、地図の横幅と縦幅を指定します。',
  gpsWidth:'横幅（東西）',gpsHeight:'縦幅（南北）',gpsCustom:'カスタム',gpsSizeNote:'カスタムは各10〜50,000m。広い範囲はズームレベルを下げてください。',
- gpsApply:'現在地を取得して設定',gpsWaiting:'GPSで現在地を取得中…（最大45秒、屋外を推奨）',
+ gpsApply:'現在地を取得して設定',gpsWaiting:'位置情報の許可を確認し、GPSで現在地を取得中…（最大45秒）',
  gpsDimensions:'横幅と縦幅を10〜50,000mの整数で入力してください。',
  gpsUnavailable:'この端末ではGPSを利用できません。',gpsDisabled:'端末の位置情報をONにして、もう一度お試しください。',
  gpsPermission:'正確な位置情報の許可が必要です。必要に応じて端末のアプリ設定で変更してください。',
@@ -322,7 +322,7 @@ Object.assign(messages.ja,{
 Object.assign(messages.en,{
  gpsTitle:'Area around current location',gpsHelp:'Set the width and height of a map centered on your GPS position.',
  gpsWidth:'Width (east–west)',gpsHeight:'Height (north–south)',gpsCustom:'Custom',gpsSizeNote:'Custom values: 10–50,000 m each. Use a lower zoom level for larger areas.',
- gpsApply:'Get location and set area',gpsWaiting:'Getting GPS location… (up to 45 seconds; outdoors recommended)',
+ gpsApply:'Get location and set area',gpsWaiting:'Checking location permission and getting GPS location… (up to 45 seconds)',
  gpsDimensions:'Enter whole-meter dimensions from 10 to 50,000.',
  gpsUnavailable:'GPS is unavailable on this device.',gpsDisabled:'Turn on device location and try again.',
  gpsPermission:'Precise location permission is required. Change it in the app settings if necessary.',
@@ -335,7 +335,7 @@ Object.assign(messages.en,{
 });
 const gpsEl=id=>document.getElementById(id);
 const gpsDialog=gpsEl('androidGpsDialog');
-let gpsRequestId=0,gpsDimensions=null;
+let gpsRequestId=0,gpsDimensions=null,gpsWatchdog=null;
 // WGS84の局所曲率半径を使用。中心緯度で東西方向の経度幅を求める。
 // 表示と出力座標を共通の小数6桁に揃え、日付変更線・Web Mercatorの限界を超えない。
 function gpsValidDimensions(w,h){
@@ -356,6 +356,14 @@ function gpsMessage(key){
 }
 function gpsLoading(active){
  for(const id of ['androidGpsWidthPreset','androidGpsHeightPreset','androidGpsWidth','androidGpsHeight','androidGpsApply'])gpsEl(id).disabled=active;
+}
+// Androidから結果が届かない場合も、画面側の制限時間で入力を必ず復帰させる。
+function gpsResetRequest(){
+ const id=gpsRequestId;
+ gpsRequestId=0;gpsDimensions=null;
+ if(gpsWatchdog!==null)clearTimeout(gpsWatchdog);
+ gpsWatchdog=null;gpsLoading(false);
+ return id;
 }
 function gpsDimension(axis){
  const preset=gpsEl('androidGps'+axis+'Preset'),custom=gpsEl('androidGps'+axis);
@@ -379,7 +387,7 @@ gpsEl('androidGpsOpen').onclick=()=>{
 };
 gpsEl('androidGpsCancel').onclick=()=>gpsDialog.close();
 gpsDialog.addEventListener('close',()=>{
- const id=gpsRequestId;gpsRequestId=0;gpsDimensions=null;gpsLoading(false);
+ const id=gpsResetRequest();
  if(id)location.href='at5app://cancel-gps?id='+id;
 });
 gpsEl('androidGpsApply').onclick=()=>{
@@ -389,11 +397,17 @@ gpsEl('androidGpsApply').onclick=()=>{
  if(!gpsValidDimensions(w,h)){gpsMessage('gpsDimensions');return;}
  gpsDimensions=[w,h];gpsRequestId=1+Math.floor(Math.random()*2000000000);
  gpsLoading(true);gpsMessage('gpsWaiting');
- location.href='at5app://gps?id='+gpsRequestId;
+ const id=gpsRequestId;
+ gpsWatchdog=setTimeout(()=>{
+  if(gpsRequestId!==id)return;
+  gpsResetRequest();gpsMessage('gpsTimeout');
+  location.href='at5app://cancel-gps?id='+id;
+ },50000);
+ location.href='at5app://gps?id='+id;
 };
 function androidGpsResult(id,error,fix){
  if(id!==gpsRequestId||!gpsDialog.open||!gpsDimensions)return;
- const [w,h]=gpsDimensions;gpsRequestId=0;gpsDimensions=null;gpsLoading(false);
+ const [w,h]=gpsDimensions;gpsResetRequest();
  if(error){gpsMessage(error);return;}
  if(gpsBuildRunning()){gpsMessage('gpsBusy');return;}
  if(!Array.isArray(fix)||fix.length!==3||!fix.every(Number.isFinite)||fix[2]<=0){gpsMessage('gpsFailed');return;}
