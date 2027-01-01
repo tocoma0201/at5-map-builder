@@ -49,7 +49,17 @@ jobs:
       - name: 旧版を起動し更新通知・実ダウンロード・インストール・データ保持を検証
         shell: pwsh
         run: |
+          python -m pip install playwright
+          if ($LASTEXITCODE -ne 0) { throw "Playwright installation failed" }
+          python -m playwright install chromium
+          if ($LASTEXITCODE -ne 0) { throw "Chromium installation failed" }
           python test_package_update.py windows "packaging/windows/dist/AT5MapBuilder-$env:CURRENT_VERSION-Windows-x64-Setup.exe" "packaging/windows/dist/AT5MapBuilder-$env:NEXT_VERSION-Windows-x64-Setup.exe" $env:CURRENT_VERSION $env:NEXT_VERSION
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Windows-update-screenshots
+          path: ${{ runner.temp }}/at5-update-screenshots/
+          if-no-files-found: warn
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
@@ -117,3 +127,10 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
           script: python test_package_update.py android "$RUNNER_TEMP/old.apk" "$RUNNER_TEMP/AT5MapBuilder-Android-v$NEXT_VERSION.apk" "$CURRENT_VERSION" "$NEXT_VERSION"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Android-update-screenshots
+          path: ${{ runner.temp }}/at5-update-screenshots/
+          if-no-files-found: warn

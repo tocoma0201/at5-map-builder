@@ -461,7 +461,7 @@ def render_mobile(geo_enabled=False):
     html = html.replace(" el.hidden=!newerVersion;", " el.hidden=!newerVersion;document.getElementById('versionUpdate').hidden=!newerVersion;requestAnimationFrame(()=>map.invalidateSize());", 1)
     html = html.replace("el.textContent=newerVersion?(language==='ja'?'新版 v':'New version v')+newerVersion:'';",
                         "el.textContent=newerVersion?(language==='ja'?'新版 v'+newerVersion+' が利用可能です　更新':'New version v'+newerVersion+' available · Update'):'';", 1)
-    html = html.replace("document.getElementById('versionUpdate').onclick=requestPackageUpdate;",
+    html = html.replace("document.getElementById('versionUpdate').onclick=openPackageUpdate;",
                         "document.getElementById('versionUpdate').onclick=()=>{if(newerVersion&&!running&&!buildSubmitting&&!phoneLogData.running)location.href='at5app://update?version='+encodeURIComponent(newerVersion)+'&lang='+language;else if(newerVersion)alert(language==='ja'?'地図作成が終わってから更新してください。':'Wait until map creation finishes.');};",1)
 
     # ライブラリを初期化できない端末でもオンライン地図は使用できる。

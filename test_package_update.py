@@ -21,6 +21,14 @@ ROOT = Path(__file__).resolve().parent
 PORT = 8765
 HOST = f"http://127.0.0.1:{PORT}"
 PACKAGE = "org.at5mapbuilder.mobile.updatecheck"
+SCREENSHOTS = Path(os.environ.get("RUNNER_TEMP", str(ROOT))) / "at5-update-screenshots"
+
+
+def screenshot_android(name):
+    SCREENSHOTS.mkdir(parents=True,exist_ok=True)
+    with (SCREENSHOTS/name).open("wb") as f:
+        subprocess.run(["adb","exec-out","screencap","-p"],stdout=f,check=True)
+
 
 
 def patch_checkout(platform):
@@ -41,7 +49,10 @@ def patch_checkout(platform):
         text = p.read_text(encoding="utf-8")
         old = 'subprocess.Popen([str(package)], cwd=package.parent,'
         assert text.count(old)==1
-        p.write_text(text.replace(old,'subprocess.Popen([str(package), "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART"], cwd=package.parent,'),encoding="utf-8")
+        text=text.replace(old,'subprocess.Popen([str(package), "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART"], cwd=package.parent,')
+        # テストブラウザーはPlaywrightが開く。通常のインストーラーの動作は変更しない。
+        text=text.replace("    webbrowser.open(url)\n","    # Playwright opens the test browser.\n")
+        p.write_text(text,encoding="utf-8")
     else:
         p=ROOT/"packaging/android/app/build.gradle"
         text=p.read_text(encoding="utf-8")
@@ -99,15 +110,17 @@ def run_windows(old,new,current,version):
     settings=Path(os.environ["LOCALAPPDATA"])/"AT5MapBuilder"
     settings.mkdir(exist_ok=True)
     settings_file=settings/"range-ui-state.json"
-    settings_file.write_text(json.dumps({"language":"en","languageExplicit":True,"at5Prefix":"UpdateProbe"}),encoding="utf-8")
+    settings_file.write_text(json.dumps({"language":"ja","languageExplicit":True,"at5Prefix":"UpdateProbe"}),encoding="utf-8")
     chart=root/"UpdateProbe_SOURCE_NOTICES.txt";chart.write_bytes(b"keep chart")
     output=Path(os.environ["RUNNER_TEMP"])/"at5-update-ui.log"
     server=fixture_server(new,version)
     process=None
     try:
         with output.open("wb") as f:
-            process=subprocess.Popen([str(root/"python/python.exe"),"-s","at5_map_builder_ui.py"],cwd=app,stdout=f,stderr=subprocess.STDOUT)
+            process=subprocess.Popen([str(root/"python/python.exe"),"-X","utf8","-s","at5_map_builder_ui.py"],cwd=app,stdout=f,stderr=subprocess.STDOUT)
         def find_url():
+            if process.poll() is not None:
+                raise RuntimeError(output.read_text(encoding="utf-8",errors="replace"))
             match=re.search(r"http://127\.0\.0\.1:\d+/",output.read_text(encoding="utf-8",errors="replace"))
             return match[0] if match else None
         url=wait_until(find_url,60,"Windows app startup")
@@ -117,8 +130,31 @@ def run_windows(old,new,current,version):
             with urllib.request.urlopen(req,timeout=600) as r:
                 return json.load(r)
         assert request("version-check")["newer"]==version
-        # JSではCancel時にPOSTしないことを別の回帰テストで確認済み。
-        assert request("package-update",{"version":version})["started"]
+        # 実際のブラウザー画面を使用。確認ダイアログの両言語のレイアウトも保存。
+        from playwright.sync_api import sync_playwright
+        SCREENSHOTS.mkdir(parents=True,exist_ok=True)
+        with sync_playwright() as playwright:
+            browser=playwright.chromium.launch()
+            page=browser.new_page(viewport={"width":1365,"height":768})
+            page.goto(url,wait_until="domcontentloaded",timeout=60000)
+            page.locator("#versionNotice").wait_for(state="visible",timeout=60000)
+            for lang in ("ja","en"):
+                page.locator("#language").select_option(lang)
+                page.locator("#versionUpdate").click()
+                dialog=page.locator("#updateConfirmDialog")
+                dialog.wait_for(state="visible")
+                box=dialog.bounding_box()
+                assert box and box["x"]>=0 and box["y"]>=0 and box["x"]+box["width"]<=1365 and box["y"]+box["height"]<=768
+                page.screenshot(path=str(SCREENSHOTS/f"windows-confirm-{lang}.png"))
+                page.locator("#updateConfirmCancel").click()
+                dialog.wait_for(state="hidden")
+                assert (app/"VERSION").read_text().strip()==current
+            page.locator("#language").select_option("ja")
+            page.locator("#versionUpdate").click()
+            with page.expect_response(lambda r:r.url==url+"package-update",timeout=600000) as update:
+                page.locator("#updateConfirmOK").click()
+            assert update.value.json()["started"]
+            browser.close()
         assert process.wait(timeout=30)==0
         wait_until(lambda:(app/"VERSION").is_file() and (app/"VERSION").read_text().strip()==version,
                    180,"new installer updates installed VERSION")
@@ -180,24 +216,39 @@ def run_android(old,new,current,version):
         # テスト専用APKだけdebuggable。正式APKの署名やデータへは触れない。
         adb("shell",f"run-as {PACKAGE} mkdir -p files/settings files/charts")
         adb("shell",f"run-as {PACKAGE} sh -c 'cat > files/settings/range-ui-state.json'",
-            input=json.dumps({"language":"en","languageExplicit":True,"at5Prefix":"UpdateProbe"}).encode())
+            input=json.dumps({"language":"ja","languageExplicit":True,"at5Prefix":"UpdateProbe"}).encode())
         adb("shell",f"run-as {PACKAGE} sh -c 'cat > files/charts/UpdateProbe_SOURCE_NOTICES.txt'",input=b"keep chart")
         adb("shell","appops","set",PACKAGE,"REQUEST_INSTALL_PACKAGES","allow")
         adb("shell","am","start","-n",PACKAGE+"/org.at5mapbuilder.mobile.MainActivity")
-        notice=lambda value,node:"New version v"+version in value
+        notice=lambda value,node:("新版 v"+version in value or "New version v"+version in value)
+        # 更新通知が現れてからキャプチャー。GPSボタンや言語欄と干渉していないことを確認。
+        def notice_visible():
+            tree=dump_ui()
+            return tree is not None and any(notice((n.get("text","")+" "+n.get("content-desc","")).strip(),n) for n in tree.iter("node"))
+        wait_until(notice_visible,90,"update notification visible")
+        screenshot_android("android-update-notice.png")
         tap(notice,"update notification")
-        tap(lambda v,n:v.lower()=="cancel","cancel confirmation")
+        screenshot_android("android-confirm-ja.png")
+        tap(lambda v,n:v.lower() in ("cancel","キャンセル"),"cancel confirmation")
         assert installed_version()==current
         tap(notice,"update notification after cancellation")
         tap(lambda v,n:v.lower()=="ok","confirm update")
         # Android標準インストーラーにも明示的にOKを出す。adb install -rで代用しない。
-        tap(lambda v,n:v.lower() in ("update","install") and n.get("package")!=PACKAGE,
-            "Android system installer confirmation",timeout=240)
+        def installer_button(v,n):
+            return v.lower() in ("update","install","更新","インストール") and n.get("package")!=PACKAGE
+        def installer_visible():
+            tree=dump_ui()
+            return tree is not None and any(installer_button((n.get("text","")+" "+n.get("content-desc","")).strip(),n) for n in tree.iter("node"))
+        wait_until(installer_visible,240,"Android system installer")
+        screenshot_android("android-system-confirm.png")
+        tap(installer_button,"Android system installer confirmation",timeout=30)
         wait_until(lambda:installed_version()==version,180,"installed APK version")
         assert adb("shell",f"run-as {PACKAGE} cat files/charts/UpdateProbe_SOURCE_NOTICES.txt")=="keep chart"
         saved=json.loads(adb("shell",f"run-as {PACKAGE} cat files/settings/range-ui-state.json"))
         assert saved.get("at5Prefix")=="UpdateProbe"
         adb("shell","am","start","-n",PACKAGE+"/org.at5mapbuilder.mobile.MainActivity")
+        time.sleep(3)
+        screenshot_android("android-updated.png")
         print("Android: cancel, real APK download, signature check, OS confirmation, updated version and preserved data OK")
     finally:
         server.shutdown();server.server_close()

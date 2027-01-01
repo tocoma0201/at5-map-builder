@@ -176,6 +176,7 @@ dialog{border:1px solid #aab6bf;border-radius:8px;width:min(480px,calc(100vw - 3
 </head>
 <body>
 <header><h1 data-i18n="title">Lowrance魚群探知機用 AT5地図作成ツール</h1><div class="header-tools"><label for="language" data-i18n="languageLabel">Language</label><select id="language" aria-label="Language"><option value="en">English</option><option value="ja">日本語</option></select><button id="versionUpdate" class="version-link" type="button" disabled><span class="version">v__TOOL_VERSION__</span><span id="versionNotice" class="version-notice" hidden></span></button></div></header>
+<dialog id="updateConfirmDialog" aria-labelledby="updateConfirmTitle"><h2 id="updateConfirmTitle"></h2><p id="updateConfirmText"></p><div class="actions"><button type="button" id="updateConfirmCancel" autofocus></button><button type="button" class="primary" id="updateConfirmOK">OK</button></div></dialog>
 <main>
 <aside id="settingsPanel">
 __TEST_MODE_BANNER__
@@ -350,11 +351,20 @@ async function checkVersion(){
  }catch(e){}
 }
 // Windowsでは従来の右上の版番号をクリック。Androidは専用の通知行へ差し替える。
-async function requestPackageUpdate(){
+function openPackageUpdate(){
  if(!newerVersion||updateInProgress)return;
  if(running||buildSubmitting||phoneLogData?.running){alert(language==='ja'?'地図作成が終わってから更新してください。':'Wait until map creation finishes.');return;}
- const message=language==='ja'?'v'+newerVersion+' に更新しますか？\nインストーラーをダウンロードし、起動します。':'Update to v'+newerVersion+'?\nDownload and open the installer.';
- if(!confirm(message))return;
+ document.getElementById('updateConfirmTitle').textContent=language==='ja'?'アプリの更新':'App update';
+ document.getElementById('updateConfirmText').textContent=language==='ja'?'v'+newerVersion+' に更新しますか？ インストーラーをダウンロードし、起動します。':'Update to v'+newerVersion+'? Download and open the installer.';
+ document.getElementById('updateConfirmCancel').textContent=language==='ja'?'キャンセル':'Cancel';
+ document.getElementById('updateConfirmDialog').showModal();
+}
+async function requestPackageUpdate(){
+ const dialog=document.getElementById('updateConfirmDialog');
+ if(!dialog.open)return;
+ dialog.close();
+ if(!newerVersion||updateInProgress)return;
+ if(running||buildSubmitting||phoneLogData?.running){alert(language==='ja'?'地図作成が終わってから更新してください。':'Wait until map creation finishes.');return;}
  updateInProgress=true;
  const button=document.getElementById('versionUpdate');
  button.disabled=true;
@@ -370,7 +380,9 @@ async function requestPackageUpdate(){
   alert((language==='ja'?'更新できませんでした。再度お試しください。\n':'Update failed. Please try again.\n')+e.message);
  }
 }
-document.getElementById('versionUpdate').onclick=requestPackageUpdate;
+document.getElementById('versionUpdate').onclick=openPackageUpdate;
+document.getElementById('updateConfirmCancel').onclick=()=>document.getElementById('updateConfirmDialog').close();
+document.getElementById('updateConfirmOK').onclick=requestPackageUpdate;
 messages.ja.mapCountryLabel='国・地域';
 messages.en.mapCountryLabel='Country / region';
 const languageBox=document.getElementById('language');

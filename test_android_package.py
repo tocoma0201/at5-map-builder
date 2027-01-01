@@ -98,19 +98,21 @@ class AndroidPackageTests(unittest.TestCase):
             scripts=re.search(r"function renderVersionNotice\(\)\{.*?\n\}",html,re.S).group(0)
             handler=re.search(r"document.getElementById\('versionUpdate'\).onclick=.*?;\n",html).group(0)
             request=re.search(r"async function requestPackageUpdate\(\)\{.*?\n\}",html,re.S).group(0)
+            open_dialog=re.search(r"function openPackageUpdate\(\)\{.*?\n\}",html,re.S).group(0)
+            cancel_ok=re.search(r"document.getElementById\('updateConfirmCancel'\).onclick=.*?;\n.*?;\n",html).group(0)
             code=r"""
 const assert=require('node:assert/strict');
 let language='ja',newerVersion=null,updateInProgress=false,running=false,buildSubmitting=false,phoneLogData={running:false};
 let confirmResult=false,requests=[],confirms=0;
 let location={href:''},map={invalidateSize(){}};
 const requestAnimationFrame=f=>f();
-const elements={versionUpdate:{hidden:true,disabled:true},versionNotice:{}};
-const document={getElementById:id=>elements[id]};
+const elements={versionUpdate:{hidden:true,disabled:true},versionNotice:{},updateConfirmDialog:{open:false,showModal(){this.open=true;},close(){this.open=false;}}};
+const document={getElementById:id=>elements[id]||=( {})};
 const confirm=()=>{confirms++;return confirmResult;};
 const alert=()=>{};
 const fetch=async(...a)=>{requests.push(a);return {ok:true,json:async()=>({started:true})};};
 """
-            code+=scripts+"\n"+request+"\n"+handler
+            code+=scripts+"\n"+open_dialog+"\n"+request+"\n"+handler+"\n"+cancel_ok
             code+=r"""
 (async()=>{
  renderVersionNotice();assert.equal(elements.versionUpdate.disabled,true);
@@ -129,9 +131,10 @@ const fetch=async(...a)=>{requests.push(a);return {ok:true,json:async()=>({start
 """
             else:
                 code+=r"""
- await elements.versionUpdate.onclick();assert.equal(confirms,1);assert.equal(requests.length,0);
- confirmResult=true;running=true;await elements.versionUpdate.onclick();assert.equal(requests.length,0);
- running=false;await elements.versionUpdate.onclick();assert.equal(requests[0][0],'/package-update');
+ elements.versionUpdate.onclick();assert.equal(elements.updateConfirmDialog.open,true);
+ elements.updateConfirmCancel.onclick();assert.equal(elements.updateConfirmDialog.open,false);assert.equal(requests.length,0);
+ running=true;elements.versionUpdate.onclick();assert.equal(elements.updateConfirmDialog.open,false);
+ running=false;elements.versionUpdate.onclick();await elements.updateConfirmOK.onclick();assert.equal(requests[0][0],'/package-update');
  assert.deepEqual(JSON.parse(requests[0][1].body),{version:'0.7.1'});
 """
             code+="})().catch(e=>{console.error(e);process.exit(1)});"
