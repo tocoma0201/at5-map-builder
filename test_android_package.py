@@ -80,6 +80,31 @@ class AndroidPackageTests(unittest.TestCase):
         self.assertEqual(self.state.read_saved()["language"],"en")
         self.assertEqual(self.state.read_saved()["baseMap"],rt.ui.REGIONS["CA"]["default_source"])
 
+    def test_android_output_notice_visible_and_localized(self):
+        for geo_enabled in (False, True):
+            html = self.rt.render_mobile(geo_enabled)
+            # 出力先欄の直下に、ツールチップやタップを必要としない説明を置く。
+            self.assertEqual(html.count('id="androidOutputNotice"'), 1)
+            field = html.index('id="copyTo"')
+            notice = html.index('id="androidOutputNotice"')
+            backend = html.index('<label for="backend"')
+            self.assertLess(field, notice)
+            self.assertLess(notice, backend)
+            self.assertIn('aria-describedby="androidOutputNotice"', html)
+            self.assertNotIn('data-phone-help="copyTo"', html)
+            visible = re.search(r'<p id="androidOutputNotice" class="note warning" data-i18n="outputTip">(.*?)</p>', html)
+            self.assertIsNotNone(visible)
+            self.assertIn("SDカード直下の ShadedRelief", visible.group(1))
+            for language, fragment in (("ja", "SDカード直下の ShadedRelief"), ("en", "ShadedRelief folder at the root of its SD card")):
+                translation = re.search(r"Object.assign\(messages\."+language+r",\{phoneBuildNote:.*?outputTip:'([^']+)'",html)
+                self.assertIsNotNone(translation)
+                self.assertIn(fragment, translation.group(1))
+                if language == "ja":
+                    self.assertEqual(visible.group(1), translation.group(1))
+        windows = self.rt.ui.render_html()
+        self.assertNotIn('androidOutputNotice', windows)
+        self.assertIn('data-phone-help="copyTo"', windows)
+
     @unittest.skipUnless(shutil.which("node"), "Node.js is required for update UI tests")
     def test_android_update_notice_separate_from_language(self):
         # 実際の共有HTML・Android HTMLから通知関数とクリック処理を抜き出して確認。

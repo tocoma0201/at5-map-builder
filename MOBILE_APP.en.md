@@ -50,7 +50,7 @@ The Android package uses Flet's prebuilt Rasterio, GDAL, PROJ and NumPy wheels w
 
 - AT5 files and source notices are stored in the app's private directory. No Windows folder path is needed.
 - Tap Export AT5 ZIP, select a completed chart, and choose a destination in Android's file-save dialog. The ZIP contains the AT5 set and notices under `ShadedRelief/`.
-- Extract the ZIP before copying to the fish-finder SD card; see the [device display guide](TI2_DISPLAY_GUIDE.en.md).
+- You can save the ZIP anywhere. To use the map on the fish finder, extract the ZIP and copy the AT5 set and source notices to the `ShadedRelief` folder at the root of its SD card. Maps in other folders may not be displayed. This notice is also shown below the output field; see the [device display guide](TI2_DISPLAY_GUIDE.en.md).
 - To view existing AT5 files, tap Open AT5 from device and select all AT5 resolution files for a single chart (extract any ZIP first).
 - Do not export/import while building.
 - Uninstalling the app deletes its private charts, work files and settings. Export anything important first.

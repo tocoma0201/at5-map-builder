@@ -472,7 +472,11 @@ def render_mobile(geo_enabled=False):
     html = html.replace('https://unpkg.com/leaflet@1.9.4/dist/leaflet.css','/assets/leaflet.css')
     html = html.replace('https://unpkg.com/leaflet@1.9.4/dist/leaflet.js','/assets/leaflet.js')
     html = html.replace('<style>','<style>\n#browseOutput,#imcPanel,#seabathyPanel{display:none!important} #copyTo{font-size:12px} #backend option:not([value="native"]){display:none}',1)
-    html = html.replace('<input id="copyTo"','<input readonly id="copyTo"',1)
+    # スマホではツールチップだけに頼らず、出力先欄の直下にSDカードへの配置方法を常時表示。
+    html = html.replace('<input id="copyTo"','<input readonly aria-describedby="androidOutputNotice" id="copyTo"',1)
+    html = html.replace('<button class="phone-only phone-help" type="button" data-phone-help="copyTo" data-help-label="outputLabel" aria-haspopup="dialog">?</button>', '', 1)
+    html = html.replace('<label for="backend"', '<p id="androidOutputNotice" class="note warning" data-i18n="outputTip">ZIPの保存先は任意です。魚探で使用する場合はZIPを展開し、SDカード直下の ShadedRelief フォルダーにAT5一式を配置してください。別のフォルダーでは地図が表示されない場合があります。</p>\n<label for="backend"',1)
+    html = html.replace('</style>', '#androidOutputNotice{padding:8px 10px;margin:4px 0 8px;border-radius:4px;color:#754500;overflow-wrap:anywhere}</style>',1)
     html = html.replace('<div class="actions"><button id="openAt5Viewer"', '<div class="actions"><button type="button" id="androidExport">Export ZIP</button></div>\n<div class="actions"><button id="openAt5Viewer"',1)
     # GPSの有無はネイティブ側で確認してからボタンを表示する。
     html = html.replace('<p id="phoneRangeHint"', '<button id="androidGpsOpen" type="button" data-i18n="gpsTitle" hidden>現在地から範囲指定</button><p id="phoneRangeHint"', 1)
@@ -482,8 +486,8 @@ def render_mobile(geo_enabled=False):
     # 同一HTMLの全機能は残し、アプリの実行条件だけを限定する。
     script = ("" if geo_enabled else "delete providerMaps.local_imagery; delete providers.regions.LOCAL;\n") + """
 
-Object.assign(messages.ja,{phoneBuildNote:'端末内で変換し、ログ画面へ結果を表示します。変換中はアプリを開いていてください。',outputLabel:'アプリ内の保存先（固定）',outputTip:'作成後にZIPを書き出せます。',openAt5Viewer:'既存AT5を開く（端末のファイル）',seaHelp:'地図名は英字を含む24文字以内。同名地図の置換には確認が必要です。',seaBuildNotes:'作成後にAT5をZIPで書き出せます。'});
-Object.assign(messages.en,{phoneBuildNote:'Builds on this device. Keep the app open during conversion.',outputLabel:'App chart storage (fixed)',outputTip:'Export a ZIP after building.',openAt5Viewer:'Open AT5 from device'});
+Object.assign(messages.ja,{phoneBuildNote:'端末内で変換し、ログ画面へ結果を表示します。変換中はアプリを開いていてください。',outputLabel:'アプリ内の保存先（固定）',outputTip:'ZIPの保存先は任意です。魚探で使用する場合はZIPを展開し、SDカード直下の ShadedRelief フォルダーにAT5一式を配置してください。別のフォルダーでは地図が表示されない場合があります。',openAt5Viewer:'既存AT5を開く（端末のファイル）',seaHelp:'地図名は英字を含む24文字以内。同名地図の置換には確認が必要です。',seaBuildNotes:'作成後にAT5をZIPで書き出せます。'});
+Object.assign(messages.en,{phoneBuildNote:'Builds on this device. Keep the app open during conversion.',outputLabel:'App chart storage (fixed)',outputTip:'You can save the ZIP anywhere. To use the map on your fish finder, extract the ZIP and place all AT5 files in the ShadedRelief folder at the root of its SD card. Maps in other folders may not be displayed.',openAt5Viewer:'Open AT5 from device'});
 document.getElementById('backend').querySelectorAll('option:not([value="native"])').forEach(x=>x.remove());
 document.getElementById('openAt5Viewer').onclick=()=>{location.href='at5app://import'};
 document.getElementById('androidExport').onclick=()=>{location.href='at5app://export'};
