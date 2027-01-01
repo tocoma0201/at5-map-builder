@@ -26,7 +26,7 @@ When an official APK is attached to a [GitHub release](https://github.com/tocoma
 ## Set an area around your current location (GPS-equipped devices only)
 
 1. Choose your country/region and base map in Menu. On the Map tab, tap **Area around current location**.
-2. Enter the width (east–west) and height (north–south) independently in meters (default 2,000 × 2,000 m; 10–50,000 m each). For example, 5,000 m wide and 2,000 m high selects a rectangle about 5 km by 2 km centered on your position.
+2. Choose the width (east–west) and height (north–south) from independent distance menus (default 2 × 2 km). Presets range from 100 m to 50 km; select Custom to enter 10–50,000 m for either axis. For example, 5,000 m wide and 2,000 m high selects a rectangle about 5 km by 2 km centered on your position.
 3. Tap **Get location and set area**. When Android asks for permission, choose Precise and allow location only while using the app.
 4. The red selection rectangle updates and the map moves to the GPS position. Location accuracy is displayed. Inspect the area and adjust it manually if necessary before building the map normally.
 

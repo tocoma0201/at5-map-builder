@@ -60,6 +60,11 @@ class AndroidPackageTests(unittest.TestCase):
             self.assertIn('id="androidGpsOpen" type="button" data-i18n="gpsTitle" hidden', html)
             self.assertIn('id="androidGpsWidth"', html)
             self.assertIn('id="androidGpsHeight"', html)
+            for axis in ("Width", "Height"):
+                options = re.search(rf'<select id="androidGps{axis}Preset">(.*?)</select>', html, re.S).group(1)
+                self.assertIn('<option value="2000" selected>2 km</option>', options)
+                self.assertIn('<option value="500">500 m</option>', options)
+                self.assertIn('<option value="custom"', options)
             script = re.search(r"<script>(.*?)</script>", html, re.S).group(1)
             subprocess.run(["node", "--check"], input=script, text=True, check=True)
         self.assertNotIn("androidGpsOpen", self.rt.ui.render_html())
@@ -106,17 +111,23 @@ assert.ok(Math.abs((b[0]+b[2])/2-60)<1e-6);
 assert.ok(Math.abs((b[1]+b[3])/2+92)<1e-6);
 for(const exp of ['gpsArea(0,179.999,5000,2000)','gpsArea(84.999,0,2000,5000)','gpsArea(0,0,0,1000)','gpsArea(0,0,10,50001)'])
  assert.equal(run(exp),null);
-el('androidGpsWidth').value='5000';el('androidGpsHeight').value='2000';
+const widthPreset=el('androidGpsWidthPreset'),heightPreset=el('androidGpsHeightPreset');
+widthPreset.value='5000';widthPreset.onchange();
+heightPreset.value='2000';heightPreset.onchange();
+assert.equal(el('androidGpsWidth').hidden,true);assert.equal(el('androidGpsHeight').hidden,true);
+assert.equal(run("gpsDimension('Width')"),5000);assert.equal(run("gpsDimension('Height')"),2000);
 open();apply();
 let id=request();assert.match(location.href,/^at5app:\/\/gps/);
-assert.equal(el('androidGpsApply').disabled,true);
+assert.equal(el('androidGpsApply').disabled,true);assert.equal(widthPreset.disabled,true);assert.equal(heightPreset.disabled,true);
 reply(id+1,'',[35,139,5]);assert.equal(calls.length,0);
 reply(id,'gpsPermission',null);assert.equal(el('androidGpsApply').disabled,false);
 assert.match(el('androidGpsStatus').textContent,/許可/);assert.equal(calls.length,0);
 apply();id=request();el('androidGpsCancel').onclick();
 assert.match(location.href,/^at5app:\/\/cancel-gps/);
 reply(id,'',[35,139,5]);assert.equal(calls.length,0);
-open();el('androidGpsHeight').value='';apply();
+open();heightPreset.value='custom';heightPreset.onchange();
+assert.equal(el('androidGpsHeight').hidden,false);
+el('androidGpsHeight').value='';apply();
 assert.match(el('androidGpsStatus').textContent,/整数/);
 el('androidGpsHeight').value='2000';apply();id=request();region=false;
 reply(id,'',[35,139,5]);assert.match(el('androidGpsStatus').textContent,/対象外/);
@@ -125,11 +136,11 @@ assert.match(el('androidGpsStatus').textContent,/対象外/);
 restricted=false;local=true;intersects=false;apply();reply(request(),'',[35,139,5]);
 assert.match(el('androidGpsStatus').textContent,/航空写真/);
 assert.equal(calls.length,0);
-local=false;apply();reply(request(),'',[35,139,7.5]);
+local=false;el('androidGpsHeight').value='2300';apply();reply(request(),'',[35,139,7.5]);
 assert.equal(el('androidGpsDialog').open,false);assert.equal(calls[0][0],'view');
-assert.equal(calls[1][0],'area');assert.deepEqual(calls[1][1],Array.from(run('gpsArea(35,139,5000,2000)')));
+assert.equal(calls[1][0],'area');assert.deepEqual(calls[1][1],Array.from(run('gpsArea(35,139,5000,2300)')));
 assert.deepEqual(calls[1].slice(2),[true,true]);
-assert.match(el('androidGpsNotice').textContent,/横5000m × 縦2000m.*8m/);
+assert.match(el('androidGpsNotice').textContent,/横5000m × 縦2300m.*8m/);
 console.log('GPS dimensions and UI behavior OK');
 """
         subprocess.run(["node", "-e", checks], input=self.rt.ANDROID_GPS_SCRIPT, text=True, check=True)

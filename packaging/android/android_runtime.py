@@ -281,10 +281,14 @@ ANDROID_GPS_DIALOG = """
 <h2 id="androidGpsTitle" data-i18n="gpsTitle">現在地から範囲指定</h2>
 <p class="note" data-i18n="gpsHelp">GPSの位置を中心に、地図の横幅と縦幅を指定します。</p>
 <div class="gps-dimensions">
-<div><label for="androidGpsWidth" data-i18n="gpsWidth">横幅（東西・m）</label><input id="androidGpsWidth" type="number" inputmode="numeric" min="10" max="50000" step="1" value="2000"></div>
-<div><label for="androidGpsHeight" data-i18n="gpsHeight">縦幅（南北・m）</label><input id="androidGpsHeight" type="number" inputmode="numeric" min="10" max="50000" step="1" value="2000"></div>
+<div><label id="androidGpsWidthLabel" for="androidGpsWidthPreset" data-i18n="gpsWidth">横幅（東西）</label>
+<select id="androidGpsWidthPreset">__GPS_DISTANCE_OPTIONS__</select>
+<input id="androidGpsWidth" aria-labelledby="androidGpsWidthLabel androidGpsCustomUnit" type="number" inputmode="numeric" min="10" max="50000" step="1" value="2000" hidden></div>
+<div><label id="androidGpsHeightLabel" for="androidGpsHeightPreset" data-i18n="gpsHeight">縦幅（南北）</label>
+<select id="androidGpsHeightPreset">__GPS_DISTANCE_OPTIONS__</select>
+<input id="androidGpsHeight" aria-labelledby="androidGpsHeightLabel androidGpsCustomUnit" type="number" inputmode="numeric" min="10" max="50000" step="1" value="2000" hidden></div>
 </div>
-<p class="note" data-i18n="gpsSizeNote">各10〜50,000m。広い範囲はズームレベルを下げてください。</p>
+<p id="androidGpsCustomUnit" class="note" data-i18n="gpsSizeNote">カスタムは各10〜50,000m。広い範囲はズームレベルを下げてください。</p>
 <p id="androidGpsStatus" class="note" role="status"></p>
 <div class="actions">
 <button type="button" id="androidGpsCancel" data-i18n="cancel">キャンセル</button>
@@ -292,10 +296,18 @@ ANDROID_GPS_DIALOG = """
 </div></dialog>
 """
 
+# 両軸で同じ距離メニューを使い、カスタムで任意のメートル数を入力可能にする。
+GPS_DISTANCE_OPTIONS = "".join(
+    f'<option value="{meters}"{" selected" if meters == 2000 else ""}>{label}</option>'
+    for meters, label in [(100,"100 m"),(250,"250 m"),(500,"500 m"),(1000,"1 km"),
+                          (2000,"2 km"),(5000,"5 km"),(10000,"10 km"),(20000,"20 km"),(50000,"50 km")]
+) + '<option value="custom" data-i18n="gpsCustom">カスタム</option>'
+ANDROID_GPS_DIALOG = ANDROID_GPS_DIALOG.replace("__GPS_DISTANCE_OPTIONS__", GPS_DISTANCE_OPTIONS)
+
 ANDROID_GPS_SCRIPT = """
 Object.assign(messages.ja,{
  gpsTitle:'現在地から範囲指定',gpsHelp:'GPSの位置を中心に、地図の横幅と縦幅を指定します。',
- gpsWidth:'横幅（東西・m）',gpsHeight:'縦幅（南北・m）',gpsSizeNote:'各10〜50,000m。広い範囲はズームレベルを下げてください。',
+ gpsWidth:'横幅（東西）',gpsHeight:'縦幅（南北）',gpsCustom:'カスタム',gpsSizeNote:'カスタムは各10〜50,000m。広い範囲はズームレベルを下げてください。',
  gpsApply:'現在地を取得して設定',gpsWaiting:'GPSで現在地を取得中…（最大45秒、屋外を推奨）',
  gpsDimensions:'横幅と縦幅を10〜50,000mの整数で入力してください。',
  gpsUnavailable:'この端末ではGPSを利用できません。',gpsDisabled:'端末の位置情報をONにして、もう一度お試しください。',
@@ -309,7 +321,7 @@ Object.assign(messages.ja,{
 });
 Object.assign(messages.en,{
  gpsTitle:'Area around current location',gpsHelp:'Set the width and height of a map centered on your GPS position.',
- gpsWidth:'Width (east–west, m)',gpsHeight:'Height (north–south, m)',gpsSizeNote:'10–50,000 m each. Use a lower zoom level for larger areas.',
+ gpsWidth:'Width (east–west)',gpsHeight:'Height (north–south)',gpsCustom:'Custom',gpsSizeNote:'Custom values: 10–50,000 m each. Use a lower zoom level for larger areas.',
  gpsApply:'Get location and set area',gpsWaiting:'Getting GPS location… (up to 45 seconds; outdoors recommended)',
  gpsDimensions:'Enter whole-meter dimensions from 10 to 50,000.',
  gpsUnavailable:'GPS is unavailable on this device.',gpsDisabled:'Turn on device location and try again.',
@@ -343,7 +355,18 @@ function gpsMessage(key){
  gpsEl('androidGpsStatus').textContent=key?t(key):'';
 }
 function gpsLoading(active){
- for(const id of ['androidGpsWidth','androidGpsHeight','androidGpsApply'])gpsEl(id).disabled=active;
+ for(const id of ['androidGpsWidthPreset','androidGpsHeightPreset','androidGpsWidth','androidGpsHeight','androidGpsApply'])gpsEl(id).disabled=active;
+}
+function gpsDimension(axis){
+ const preset=gpsEl('androidGps'+axis+'Preset'),custom=gpsEl('androidGps'+axis);
+ return Number(preset.value==='custom'?custom.value:preset.value);
+}
+for(const axis of ['Width','Height']){
+ const preset=gpsEl('androidGps'+axis+'Preset'),custom=gpsEl('androidGps'+axis);
+ preset.onchange=()=>{
+  custom.hidden=preset.value!=='custom';
+  if(custom.hidden)custom.value=preset.value;
+ };
 }
 function gpsBuildRunning(){return running||buildSubmitting||phoneLogData.running}
 function androidGpsAvailable(available){
@@ -362,7 +385,7 @@ gpsDialog.addEventListener('close',()=>{
 gpsEl('androidGpsApply').onclick=()=>{
  if(gpsRequestId)return;
  if(gpsBuildRunning()){gpsMessage('gpsBusy');return;}
- const w=Number(gpsEl('androidGpsWidth').value),h=Number(gpsEl('androidGpsHeight').value);
+ const w=gpsDimension('Width'),h=gpsDimension('Height');
  if(!gpsValidDimensions(w,h)){gpsMessage('gpsDimensions');return;}
  gpsDimensions=[w,h];gpsRequestId=1+Math.floor(Math.random()*2000000000);
  gpsLoading(true);gpsMessage('gpsWaiting');
@@ -413,7 +436,7 @@ def render_mobile(geo_enabled=False):
     html = html.replace('<p id="phoneRangeHint"', '<button id="androidGpsOpen" type="button" data-i18n="gpsTitle" hidden>現在地から範囲指定</button><p id="phoneRangeHint"', 1)
     html = html.replace('<div id="map"></div>', ANDROID_GPS_DIALOG + '\n<div id="map"></div>', 1)
     html = html.replace('<p id="phoneRangeHint" class="note" aria-live="polite"></p>', '<p id="phoneRangeHint" class="note" aria-live="polite"></p><p id="androidGpsNotice" class="note" role="status" hidden></p>', 1)
-    html = html.replace('</style>', '.gps-dimensions{display:grid;grid-template-columns:1fr 1fr;gap:10px} .gps-dimensions>div{min-width:0} #androidGpsNotice{flex-basis:100%;margin:0;font-size:12px} </style>',1)
+    html = html.replace('</style>', '.gps-dimensions{display:grid;grid-template-columns:1fr 1fr;gap:10px} .gps-dimensions>div{min-width:0} .gps-dimensions select{min-height:44px;font-size:16px} .gps-dimensions input{margin-top:6px} #androidGpsNotice{flex-basis:100%;margin:0;font-size:12px} </style>',1)
     # 同一HTMLの全機能は残し、アプリの実行条件だけを限定する。
     script = ("" if geo_enabled else "delete providerMaps.local_imagery; delete providers.regions.LOCAL;\n") + """
 
