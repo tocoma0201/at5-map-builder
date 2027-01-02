@@ -1,5 +1,5 @@
 name: Windows installer and Android APK
-# 検証用パッケージの再生成: 2027-01-02（Android本体の言語・地域取得修正）
+# 検証用パッケージの再生成: 2027-01-02（Android実機の言語・表示領域の診断）
 
 on:
   # 開発時はActions画面からブランチまたはタグを選んで手動実行する。
@@ -153,11 +153,17 @@ jobs:
           AT5_BUILD_PYTHON: python
         working-directory: packaging/android
         run: gradle --no-daemon :app:assembleDebug
+      # ダウンロード済みAPKと区別できるよう、検証版も実行IDをファイル名に含める。
+      - name: Name test APK with run ID
+        if: env.RELEASE_TAG == ''
+        run: |
+          mkdir -p packaging/android/dist/test
+          cp packaging/android/app/build/outputs/apk/debug/app-debug.apk "packaging/android/dist/test/AT5MapBuilder-Android-test-${{ github.run_id }}.apk"
       - uses: actions/upload-artifact@v4
         if: env.RELEASE_TAG == ''
         with:
           name: Android-Test-APK-${{ github.run_id }}
-          path: packaging/android/app/build/outputs/apk/debug/*.apk
+          path: packaging/android/dist/test/*.apk
           if-no-files-found: error
 
       # タグの正式APKのみ同じ鍵で署名し、版番号の付いたファイル名で保管。

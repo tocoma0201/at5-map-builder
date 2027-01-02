@@ -78,6 +78,9 @@ public class MainActivity extends Activity {
         android.util.Log.i("AT5Locale", "System locale: " + deviceLocale.toLanguageTag()
                 + "; app resources: " + getResources().getConfiguration().getLocales().toLanguageTags());
         japanese = deviceLocale.getLanguage().equals("ja");
+        // 検証APKだけに、端末から取得した言語情報を記録する。位置情報などは含めない。
+        final boolean testPackage = getPackageName().endsWith(".test");
+        final String localeDiagnostic = testPackage ? localeDiagnostic(systemLocales, deviceLocale) : "";
         gpsManager = (LocationManager)getSystemService(LOCATION_SERVICE);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         // WebView自身のpaddingではなく、親のレイアウトで実際の表示領域を確保する。
@@ -133,6 +136,16 @@ public class MainActivity extends Activity {
                 super.onPageFinished(view,url);
                 if (home.equals(url) && home.equals(view.getUrl())) {
                     view.evaluateJavascript("if(typeof androidGpsAvailable==='function')androidGpsAvailable("+hasGps()+")",null);
+                    if (testPackage) {
+                        FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams)view.getLayoutParams();
+                        android.graphics.Rect frame = new android.graphics.Rect();
+                        getWindow().getDecorView().getWindowVisibleDisplayFrame(frame);
+                        String layout = "WebView margins L/T/R/B: " + lp.leftMargin + "/" + lp.topMargin
+                                + "/" + lp.rightMargin + "/" + lp.bottomMargin
+                                + "\nVisible frame: " + frame.toShortString();
+                        view.evaluateJavascript("if(typeof androidLocaleLayout==='function')androidLocaleLayout("
+                                + JSONObject.quote(layout) + ")", null);
+                    }
                 }
             }
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
@@ -170,13 +183,29 @@ public class MainActivity extends Activity {
                 if (!Python.isStarted()) Python.start(new AndroidPlatform(this));
                 runtime = Python.getInstance().getModule("at5_bundle.android_runtime");
                 String url = runtime.callAttr("start",getFilesDir().getAbsolutePath(),
-                        deviceLocale.getLanguage(),deviceLocale.getCountry(),!getPackageName().endsWith(".test")).toString();
+                        deviceLocale.getLanguage(),deviceLocale.getCountry(),!testPackage,localeDiagnostic).toString();
                 Uri u = Uri.parse(url);
                 origin = u.getScheme()+"://"+u.getHost()+":"+u.getPort();
                 home = origin+"/";
                 runOnUiThread(() -> web.loadUrl(url));
             } catch (Exception e) { runOnUiThread(() -> showError(e)); }
         });
+    }
+
+    private String localeDiagnostic(LocaleListCompat systemLocales, Locale selected) {
+        String setting;
+        try { setting = Settings.System.getString(getContentResolver(), "system_locales"); }
+        catch (RuntimeException e) { setting = "(unavailable)"; }
+        return "Locale diagnostic D1 (2027-01-02)"
+                + "\nAndroid API: " + android.os.Build.VERSION.SDK_INT
+                + "\nSystem: " + systemLocales.toLanguageTags()
+                + "\nSystem resources: " + android.content.res.Resources.getSystem().getConfiguration().getLocales().toLanguageTags()
+                + "\nApp resources: " + getResources().getConfiguration().getLocales().toLanguageTags()
+                + "\nApp language override: " + LocaleManagerCompat.getApplicationLocales(this).toLanguageTags()
+                + "\nLocale default: " + Locale.getDefault().toLanguageTag()
+                + "\nLocaleList default: " + android.os.LocaleList.getDefault().toLanguageTags()
+                + "\nSystem setting: " + (setting == null ? "(none)" : setting)
+                + "\nPassed to Python: " + selected.toLanguageTag();
     }
 
     // GPS搭載端末だけで明示的な操作時に測位。Android標準の統合測位も併用し、古い位置は使わない。

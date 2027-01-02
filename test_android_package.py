@@ -80,6 +80,22 @@ class AndroidPackageTests(unittest.TestCase):
         self.assertEqual(self.state.read_saved()["language"],"en")
         self.assertEqual(self.state.read_saved()["baseMap"],rt.ui.REGIONS["CA"]["default_source"])
 
+    def test_android_locale_diagnostic_only_when_requested(self):
+        rt = self.rt
+        self.state.set_device_locale("ja", "JP")
+        rt.set_locale_diagnostic(self.state, "Locale diagnostic D1 <test>")
+        report = self.state.locale_diagnostic
+        self.assertIn("Python device: ja-JP", report)
+        self.assertIn("Settings file: False", report)
+        self.assertIn("Initial state: ja / standard (explicit=False)", report)
+        html = rt.render_mobile(True, report)
+        self.assertIn("Locale diagnostic D1 &lt;test&gt;", html)
+        self.assertIn('id="androidLocaleLive"', html)
+        self.assertNotIn('id="androidLocaleDiagnostic"', rt.render_mobile(True))
+        self.assertNotIn('id="androidLocaleDiagnostic"', rt.ui.render_html())
+        rt.set_locale_diagnostic(self.state, "")
+        self.assertEqual(self.state.locale_diagnostic, "")
+
     def test_android_output_notice_visible_and_localized(self):
         for geo_enabled in (False, True):
             html = self.rt.render_mobile(geo_enabled)

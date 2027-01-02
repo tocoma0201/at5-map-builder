@@ -14,6 +14,7 @@ import shutil
 import sys
 import threading
 import traceback
+from html import escape
 from http.server import ThreadingHTTPServer
 from types import SimpleNamespace
 from urllib.parse import urlsplit, parse_qs
@@ -447,7 +448,7 @@ function androidGpsResult(id,error,fix){
 
 """
 
-def render_mobile(geo_enabled=False):
+def render_mobile(geo_enabled=False, locale_diagnostic=""):
     # 認証付きローカルページにだけアプリ専用操作を追加する。
     html = ui.render_html().replace(
         '@media (max-width:600px), (max-width:1100px) and (max-height:600px) and (orientation:landscape){',
@@ -511,6 +512,23 @@ async function androidImageryChanged(path){
   if(path){await loadLocal();}else{persist();}
 }
 """
+    if locale_diagnostic:
+        # 検証APKのみ。ログタブで取得値を確認でき、外部通信も設定変更も行わない。
+        html = html.replace('<p id="phoneLogStatus"', '<pre id="androidLocaleDiagnostic">'
+                            + escape(locale_diagnostic) + '</pre><pre id="androidLocaleLive"></pre><p id="phoneLogStatus"', 1)
+        html = html.replace('</style>', '#androidLocaleDiagnostic,#androidLocaleLive{white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.35 monospace;margin:0;flex-shrink:0;padding:6px;background:#eff4f6;color:#173c58;border-radius:4px;user-select:text}</style>', 1)
+        script += r"""
+let androidDiagnosticLayout='';
+function androidLocaleLayout(value){androidDiagnosticLayout=value;refreshAndroidLocaleDiagnostic()}
+function refreshAndroidLocaleDiagnostic(){
+  const el=document.getElementById('androidLocaleLive');
+  el.textContent='Browser: '+navigator.language+' / '+(navigator.languages||[]).join(',')
+    +'\nUI language / region: '+language+' / '+mapCountryBox.value
+    +'\nUI source: '+baseMapBox.value
+    +'\n'+androidDiagnosticLayout;
+}
+document.getElementById('phoneLogTab').addEventListener('click',refreshAndroidLocaleDiagnostic);
+"""
     # applyLanguage()は非同期設定読込後に実行されるため、この時点で翻訳を差し替える。
     return html.replace("</script>\n</body>",script+ANDROID_GPS_SCRIPT+"\n</script>\n</body>")
 
@@ -541,7 +559,7 @@ class Handler(ui.Handler):
         if not self.authorized():
             self.send_error(403); return
         if u.path == "/":
-            self.send_body(render_mobile(app.geo_enabled).encode(),"text/html; charset=utf-8")
+            self.send_body(render_mobile(app.geo_enabled, app.locale_diagnostic).encode(),"text/html; charset=utf-8")
         elif u.path == "/app-viewer":
             with app.lock:
                 target = app.viewer_url if app.viewer_pending and not app.running and app.result=="buildDone" else ""
@@ -605,10 +623,24 @@ def publish_android_stage(work, destination):
         raise
 
 
-def start(folder, device_language="", device_country="", updates_enabled=False):
+def set_locale_diagnostic(state, native):
+    """初回HTMLの取得前の状態を記録し、WebViewが表示した値との比較に使う。"""
+    state.locale_diagnostic = ""
+    if native:
+        saved = state.read_saved()
+        state.locale_diagnostic = (
+            native + f"\nPython device: {state.device_language}-{state.device_country}"
+            + f"\nSettings file: {ui.STATE_FILE.is_file()}"
+            + f"\nInitial state: {saved['language']} / {saved['baseMap']}"
+            + f" (explicit={saved['languageExplicit']})"
+        )
+
+
+def start(folder, device_language="", device_country="", updates_enabled=False, locale_diagnostic=""):
     global server, app, base
     if server:
         app.set_device_locale(device_language, device_country)
+        set_locale_diagnostic(app, locale_diagnostic)
         return base+"/start?key="+token
     directory = Path(folder).resolve()
     ui.STATE_DIR = directory / "settings"
@@ -624,6 +656,7 @@ def start(folder, device_language="", device_country="", updates_enabled=False):
     if len(encode_bc1(Image.new("RGB",(256,256))))!=32768:
         raise RuntimeError("Android BC1 encoder check failed")
     app = MobileState(directory, device_language, device_country)
+    set_locale_diagnostic(app, locale_diagnostic)
     ui.state = app
     server = ThreadingHTTPServer(("127.0.0.1",0),Handler)
     base = "http://127.0.0.1:"+str(server.server_port)
