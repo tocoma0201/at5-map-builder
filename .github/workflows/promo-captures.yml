@@ -23,6 +23,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq fonts-noto-cjk
+          fc-cache -f
           python -m pip install Pillow playwright zipfile64 numpy
           mkdir -p leaflet chart
           npm pack leaflet@1.9.4 --pack-destination leaflet
@@ -62,10 +65,10 @@ jobs:
            b=pw.chromium.launch(executable_path=shutil.which('google-chrome'),headless=True,args=['--no-sandbox','--disable-dev-shm-usage'])
            p=b.new_page(viewport={'width':390,'height':844},is_mobile=True,has_touch=True,device_scale_factor=2)
            p.goto((P/'viewer/index.html').as_uri());p.locator('#view img').wait_for();p.wait_for_function('document.querySelector("#view img").complete');p.locator('#fit').click();p.wait_for_timeout(300);p.screenshot(path=O/'EN-04-AT5-Viewer.png');shutil.copyfile(O/'EN-04-AT5-Viewer.png',O/'JA-04-AT5-Viewer.png');p.close()
-           for lang in ['ja','en']:
+           for lang in ['ja']:
             state['language']=lang
             c=b.new_context(viewport={'width':390,'height':844},is_mobile=True,has_touch=True,device_scale_factor=2);c.route('**/*',route);p=c.new_page();p.on('pageerror',lambda e:print('JS:',e));p.goto('http://at5.test/',wait_until='domcontentloaded');p.wait_for_function("typeof androidGpsAvailable==='function' && typeof map!=='undefined'",timeout=20000)
-            p.wait_for_timeout(3500);p.evaluate('''(bounds)=>{androidGpsAvailable(true); if(![...document.querySelectorAll('.leaflet-tile')].some(i=>i.complete&&i.naturalWidth)){L.imageOverlay('/demo.png',bounds,{opacity:1,interactive:false}).addTo(map);map.fitBounds(bounds,{padding:[0,0],animate:false});}}''',bounds)
+            p.wait_for_timeout(1000);p.evaluate('''(bounds)=>{androidGpsAvailable(true); if(![...document.querySelectorAll('.leaflet-tile')].some(i=>i.complete&&i.naturalWidth)){L.imageOverlay('/demo.png',bounds,{opacity:1,interactive:false}).addTo(map);map.fitBounds(bounds,{padding:[0,0],animate:false});}}''',bounds)
             p.locator('#androidGpsOpen').click();p.locator('#androidGpsDialog').wait_for(state='visible');p.wait_for_timeout(400);p.screenshot(path=O/f'{lang.upper()}-03-GPS-Area.png');assert p.locator('#androidGpsTitle').inner_text()==('現在地から範囲指定' if lang=='ja' else 'Area around current location');c.close()
            b.close()
           PY
