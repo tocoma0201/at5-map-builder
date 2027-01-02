@@ -1,0 +1,137 @@
+name: パッケージの更新テスト
+
+# developでも手動で実行できる。正式タグ・Release・リポジトリのVERSIONは変更しない。
+# Androidは新版再起動後の画面まで確認し、キャプチャーを保存する。
+on:
+  workflow_dispatch:
+  push:
+    branches: [test/imc-sb-device-maps]
+    paths: ['.github/workflows/package-update-test.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          architecture: 'x64'
+      - name: 旧版と新版を一時的に作成
+        shell: pwsh
+        run: |
+          $current = (Get-Content VERSION -Raw).Trim()
+          $parts = $current.Split('.')
+          $next = "$($parts[0]).$($parts[1]).$([int]$parts[2]+1)"
+          "CURRENT_VERSION=$current" >> $env:GITHUB_ENV
+          "NEXT_VERSION=$next" >> $env:GITHUB_ENV
+          python test_package_update.py patch windows
+          if ($LASTEXITCODE -ne 0) { throw "Fixture preparation failed" }
+          python packaging/windows/stage.py
+          if ($LASTEXITCODE -ne 0) { throw "Windows staging failed" }
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (!(Test-Path $iscc)) {
+            choco install innosetup --yes --no-progress
+            if ($LASTEXITCODE -ne 0) { throw "Inno Setup installation failed" }
+          }
+          Push-Location packaging/windows
+          try {
+            & $iscc "/DAppVersion=$current" installer.iss
+            if ($LASTEXITCODE -ne 0) { throw "Old installer failed" }
+            # 対象バージョンだけ一時変更。成果物を公開せず、実際のInno Setupで更新する。
+            Set-Content stage/app/VERSION $next -Encoding ascii
+            & $iscc "/DAppVersion=$next" installer.iss
+            if ($LASTEXITCODE -ne 0) { throw "New installer failed" }
+          } finally { Pop-Location }
+      - name: 旧版を起動し更新通知・実ダウンロード・インストール・データ保持を検証
+        shell: pwsh
+        run: |
+          python -m pip install playwright
+          if ($LASTEXITCODE -ne 0) { throw "Playwright installation failed" }
+          python -m playwright install chromium
+          if ($LASTEXITCODE -ne 0) { throw "Chromium installation failed" }
+          python test_package_update.py windows "packaging/windows/dist/AT5MapBuilder-$env:CURRENT_VERSION-Windows-x64-Setup.exe" "packaging/windows/dist/AT5MapBuilder-$env:NEXT_VERSION-Windows-x64-Setup.exe" $env:CURRENT_VERSION $env:NEXT_VERSION
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Windows-update-screenshots
+          path: ${{ runner.temp }}/at5-update-screenshots/
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: Windows-update-log
+          path: ${{ runner.temp }}/at5-update-ui.log
+          if-no-files-found: ignore
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: 旧版・新版のAPKを使い捨ての同一鍵で署名
+        shell: bash
+        run: |
+          set -euo pipefail
+          current="$(tr -d '\r\n' < VERSION)"
+          IFS=. read -r major minor patch <<< "$current"
+          next="$major.$minor.$((patch+1))"
+          echo "CURRENT_VERSION=$current" >> "$GITHUB_ENV"
+          echo "NEXT_VERSION=$next" >> "$GITHUB_ENV"
+          python test_package_update.py patch android
+          mkdir -p "$RUNNER_TEMP/leaflet"
+          npm pack leaflet@1.9.4 --pack-destination "$RUNNER_TEMP"
+          tar -xzf "$RUNNER_TEMP/leaflet-1.9.4.tgz" -C "$RUNNER_TEMP/leaflet"
+          cp "$RUNNER_TEMP/leaflet/package/LICENSE" "$RUNNER_TEMP/leaflet/package/dist/LICENSE"
+          python packaging/android/prepare.py "$RUNNER_TEMP/leaflet/package/dist"
+          python -m pip install zstandard==0.25.0
+          python packaging/android/stage_geo_native.py
+          # 正式鍵・正式パッケージIDを使わない。テストAPKは配布しない。
+          export AT5_SIGNING_KEYSTORE="$RUNNER_TEMP/update-test.jks"
+          export AT5_SIGNING_STORE_PASSWORD=temporary-test-password
+          export AT5_SIGNING_KEY_PASSWORD="$AT5_SIGNING_STORE_PASSWORD"
+          export AT5_SIGNING_KEY_ALIAS=update-test
+          export AT5_BUILD_PYTHON=python
+          keytool -genkeypair -keystore "$AT5_SIGNING_KEYSTORE" -storepass "$AT5_SIGNING_STORE_PASSWORD" -keypass "$AT5_SIGNING_KEY_PASSWORD" -alias "$AT5_SIGNING_KEY_ALIAS" -keyalg RSA -keysize 2048 -validity 30 -dname "CN=AT5 Update CI Test"
+          pushd packaging/android
+          gradle --no-daemon :app:assembleRelease
+          cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/old.apk"
+          printf '%s\n' "$next" > ../../VERSION
+          printf '%s\n' "$next" > app/src/main/python/at5_bundle/VERSION
+          gradle --no-daemon :app:assembleRelease
+          cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/AT5MapBuilder-Android-v$next.apk"
+          popd
+      - name: KVMを有効化
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Android実機相当の更新操作をエミュレーターで検証
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          script: python test_package_update.py android "$RUNNER_TEMP/old.apk" "$RUNNER_TEMP/AT5MapBuilder-Android-v$NEXT_VERSION.apk" "$CURRENT_VERSION" "$NEXT_VERSION"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Android-update-screenshots
+          path: ${{ runner.temp }}/at5-update-screenshots/
+          if-no-files-found: warn

@@ -2,6 +2,7 @@
 
 REGION = {
     "code": "UY",
+    "ui_label": {"ja": "ウルグアイ", "en": "Uruguay"},
     "bounds": [-36, -59, -30, -53],
     "default_bbox": [-34.94, -56.20, -34.90, -56.16],
     "default_source": "uy_standard",

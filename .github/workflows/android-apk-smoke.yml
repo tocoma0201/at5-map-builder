@@ -1,0 +1,72 @@
+name: Android APK emulator smoke test
+on:
+  # APK生成後に同じコミット・同じ成果物で初回起動を検証する。
+  workflow_call:
+    inputs:
+      package_run:
+        required: true
+        type: string
+      gps_check:
+        required: false
+        type: boolean
+        default: false
+      locale_layout_check:
+        required: false
+        type: boolean
+        default: false
+  workflow_dispatch:
+    inputs:
+      package_run:
+        description: "Successful app-packages workflow run ID"
+        required: true
+        type: string
+      gps_check:
+        description: "Test GPS on an APK which includes the current-location feature"
+        required: false
+        type: boolean
+        default: false
+      locale_layout_check:
+        description: "Test Android locale defaults and system bar layout"
+        required: false
+        type: boolean
+        default: false
+permissions:
+  contents: read
+  actions: read
+jobs:
+  emulator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      # 手動実行・APK生成後の呼び出しともに指定された成果物を検証する。
+      PACKAGE_RUN: ${{ inputs.package_run }}
+      AT5_TEST_GPS: ${{ inputs.gps_check && '1' || '0' }}
+      AT5_TEST_LOCALE_LAYOUT: ${{ inputs.locale_layout_check && '1' || '0' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: Android-Test-APK-${{ env.PACKAGE_RUN }}
+          run-id: ${{ env.PACKAGE_RUN }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: apk
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Start APK and verify native layout and interactive controls
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          script: bash android-emulator-smoke.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Android-emulator-smoke-${{ github.run_id }}
+          path: android-smoke/
+          if-no-files-found: warn

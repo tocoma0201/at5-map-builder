@@ -1,0 +1,214 @@
+name: Windows installer and Android APK
+# 検証用パッケージの再生成: 2027-01-02（Android実機の言語・表示領域の診断）
+
+on:
+  # 開発時はActions画面からブランチまたはタグを選んで手動実行する。
+  workflow_dispatch:
+  # 手動で作成・pushされた正式バージョンタグを対象にする。
+  # テストブランチでは、この設定ファイルの変更時だけパッケージを生成する。
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+    branches: ['test/imc-sb-device-maps']
+    paths: ['.github/workflows/app-packages.yml']
+  # GITHUB_TOKENで自動作成したタグのpushは別のActionsを起動しないため、
+  # version-tag.ymlから同一コミットのこのワークフローを直接呼び出す。
+  workflow_call:
+    inputs:
+      release_tag:
+        description: Created release tag
+        type: string
+        required: true
+    # 正式版の署名鍵はリポジトリSecretsに保管する。デバッグ版には不要。
+    secrets:
+      ANDROID_KEYSTORE_BASE64:
+        required: false
+      ANDROID_KEYSTORE_PASSWORD:
+        required: false
+      ANDROID_KEY_ALIAS:
+        required: false
+      ANDROID_KEY_PASSWORD:
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  validate-version:
+    # タグ削除では生成しない。手動実行と自動リリースでは同じ検査を通す。
+    if: github.event_name != 'push' || !github.event.deleted
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify package version and release tag
+        shell: bash
+        env:
+          RELEASE_TAG: ${{ inputs.release_tag || (github.ref_type == 'tag' && github.ref_name) || '' }}
+        run: |
+          set -euo pipefail
+          version="$(tr -d '\r\n' < VERSION)"
+          # AndroidのversionCodeも数値3要素から生成する。
+          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Package VERSION must use major.minor.patch (for example 0.7.0)."
+            exit 1
+          fi
+          if [[ -n "$RELEASE_TAG" ]]; then
+            if [[ "$RELEASE_TAG" != "v$version" ]]; then
+              echo "::error::VERSION and release tag differ."
+              exit 1
+            fi
+            # タグと実際のチェックアウト先が異なるパッケージを作らない。
+            # 注釈付きタグもコミットへ展開して比較する。
+            git fetch --no-tags origin "refs/tags/$RELEASE_TAG"
+            if [[ "$(git rev-parse 'FETCH_HEAD^{commit}')" != "$(git rev-parse HEAD)" ]]; then
+              echo "::error::Release tag does not point to the checked-out commit."
+              exit 1
+            fi
+          fi
+  windows:
+    needs: validate-version
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          architecture: 'x64'
+      - name: Stage standalone Windows runtime
+        run: python packaging/windows/stage.py
+      - name: Build installer
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (!(Test-Path $iscc)) {
+            choco install innosetup --yes --no-progress
+            if ($LASTEXITCODE -ne 0) { throw "Inno Setup installation failed" }
+          }
+          $version = (Get-Content VERSION -Raw).Trim()
+          Push-Location packaging/windows
+          try {
+            & $iscc "/DAppVersion=$version" installer.iss
+            if ($LASTEXITCODE -ne 0) { throw "Installer compilation failed" }
+          } finally { Pop-Location }
+      - name: Test installation and removal in an isolated path
+        shell: pwsh
+        run: |
+          $setup = Get-ChildItem packaging/windows/dist/*Setup.exe | Select-Object -First 1
+          $target = Join-Path $env:RUNNER_TEMP 'AT5 installed test'
+          $p = Start-Process $setup.FullName -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /DIR=`"$target`"" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "Install failed: $($p.ExitCode)" }
+          & "$target\python\python.exe" -I -c "import PIL, rasterio, tkinter; print(PIL.__version__)"
+          if ($LASTEXITCODE -ne 0) { throw "Installed Python failed" }
+          Push-Location "$target\app"
+          try {
+            & "$target\python\python.exe" -E -s -c "import at5_map_builder_ui; print(at5_map_builder_ui.TOOL_VERSION)"
+            if ($LASTEXITCODE -ne 0) { throw "Installed app failed" }
+          } finally { Pop-Location }
+          $p = Start-Process "$target\unins000.exe" -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "Uninstall failed" }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Windows-x64-Installer-${{ github.run_id }}
+          path: packaging/windows/dist/*Setup.exe
+          if-no-files-found: error
+  android:
+    needs: validate-version
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      RELEASE_TAG: ${{ inputs.release_tag || (github.ref_type == 'tag' && github.ref_name) || '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Download Leaflet distribution
+        run: |
+          mkdir -p "$RUNNER_TEMP/leaflet"
+          npm pack leaflet@1.9.4 --pack-destination "$RUNNER_TEMP"
+          tar -xzf "$RUNNER_TEMP/leaflet-1.9.4.tgz" -C "$RUNNER_TEMP/leaflet"
+          cp "$RUNNER_TEMP/leaflet/package/LICENSE" "$RUNNER_TEMP/leaflet/package/dist/LICENSE"
+          python packaging/android/prepare.py "$RUNNER_TEMP/leaflet/package/dist"
+      # GPS範囲指定のJavaScript回帰テストも同じジョブで実行する。
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Test Android Python adapter, language defaults, location permissions and distance selection
+        run: |
+          python -m pip install Pillow==12.1.1 numpy==2.4.6 rasterio==1.5.2 certifi zstandard==0.25.0
+          python -m unittest -v test_android_package test_local_imagery test_version_check
+      # prepare.pyが生成領域を初期化するため、GeoTIFFネイティブ資材は後から配置する。
+      - name: Stage Android GeoTIFF shared libraries and data
+        run: python packaging/android/stage_geo_native.py
+      - name: Build test APK
+        if: env.RELEASE_TAG == ''
+        env:
+          AT5_BUILD_PYTHON: python
+        working-directory: packaging/android
+        run: gradle --no-daemon :app:assembleDebug
+      # ダウンロード済みAPKと区別できるよう、検証版も実行IDをファイル名に含める。
+      - name: Name test APK with run ID
+        if: env.RELEASE_TAG == ''
+        run: |
+          mkdir -p packaging/android/dist/test
+          cp packaging/android/app/build/outputs/apk/debug/app-debug.apk "packaging/android/dist/test/AT5MapBuilder-Android-test-${{ github.run_id }}.apk"
+      - uses: actions/upload-artifact@v4
+        if: env.RELEASE_TAG == ''
+        with:
+          name: Android-Test-APK-${{ github.run_id }}
+          path: packaging/android/dist/test/*.apk
+          if-no-files-found: error
+
+      # タグの正式APKのみ同じ鍵で署名し、版番号の付いたファイル名で保管。
+      - name: Build signed release APK
+        if: env.RELEASE_TAG != ''
+        env:
+          AT5_BUILD_PYTHON: python
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          AT5_SIGNING_STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          AT5_SIGNING_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          AT5_SIGNING_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        working-directory: packaging/android
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "$KEYSTORE_BASE64" || -z "$AT5_SIGNING_STORE_PASSWORD" || -z "$AT5_SIGNING_KEY_ALIAS" || -z "$AT5_SIGNING_KEY_PASSWORD" ]]; then
+            echo "::error::正式APKの署名に必要な4つのリポジトリSecretsを設定してください。"
+            exit 1
+          fi
+          umask 077
+          export AT5_SIGNING_KEYSTORE="$RUNNER_TEMP/at5-signing.jks"
+          trap 'rm -f "$AT5_SIGNING_KEYSTORE"' EXIT
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$AT5_SIGNING_KEYSTORE"
+          gradle --no-daemon :app:assembleRelease
+          apk=app/build/outputs/apk/release/app-release.apk
+          # 未署名APKや破損APKを公開用成果物として渡さない。
+          apksigner="$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)"
+          "$apksigner" verify --verbose "$apk"
+          mkdir -p dist
+          cp "$apk" "dist/AT5MapBuilder-Android-${RELEASE_TAG}.apk"
+      - uses: actions/upload-artifact@v4
+        if: env.RELEASE_TAG != ''
+        with:
+          name: Android-Release-APK-${{ github.run_id }}
+          path: packaging/android/dist/*.apk
+          if-no-files-found: error
+
+  # 開発ブランチでAPKを作成した時に、実際のAndroid本体の言語を使って初回起動を確認。
+  android-locale-smoke:
+    if: github.ref == 'refs/heads/test/imc-sb-device-maps'
+    needs: android
+    uses: ./.github/workflows/android-apk-smoke.yml
+    permissions:
+      contents: read
+      actions: read
+    with:
+      package_run: ${{ format('{0}', github.run_id) }}
+      locale_layout_check: true

@@ -95,6 +95,30 @@ class DeviceTestModeTests(unittest.TestCase):
                 self.assertEqual(ui.AppState(True).read_saved()["at5Prefix"], initial["at5Prefix"])
                 self.assertNotEqual(ui.output_dir_for_bbox(edit["bbox"]), ui.output_dir_for_bbox(edit["bbox"],test_mode=True))
 
+    def test_viewer_preference_survives_restart_and_test_mode_isolation(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            state_file = root / "settings.json"
+            with patch.object(ui, "STATE_DIR", root), patch.object(ui, "STATE_FILE", state_file):
+                app = ui.AppState()
+                initial = app.read_saved()
+                self.assertFalse(initial["viewAt5"])
+                app.save({**initial, "viewAt5": True})
+                # 新しいAppStateでも復元し、旧クライアントがフィールドを省略しても維持。
+                restored = ui.AppState()
+                self.assertTrue(restored.read_saved()["viewAt5"])
+                restored.save({k: v for k, v in restored.read_saved().items() if k != "viewAt5"})
+                self.assertTrue(ui.AppState().read_saved()["viewAt5"])
+                test_app = ui.AppState(test_mode=True)
+                self.assertTrue(test_app.read_saved()["viewAt5"])
+                test_app.save({**test_app.read_saved(), "viewAt5": False})
+                self.assertFalse(test_app.read_saved()["viewAt5"])
+                self.assertTrue(ui.AppState().read_saved()["viewAt5"])
+                restored.save({**restored.read_saved(), "viewAt5": False})
+                self.assertFalse(ui.AppState().read_saved()["viewAt5"])
+                restored.save({**restored.read_saved(), "viewAt5": "false"})
+                self.assertFalse(ui.AppState().read_saved()["viewAt5"])
+
     def test_first_launch_does_not_create_normal_settings(self):
         with tempfile.TemporaryDirectory() as directory:
             state_file = Path(directory) / "missing.json"
@@ -102,3 +126,35 @@ class DeviceTestModeTests(unittest.TestCase):
                 app = ui.AppState(True)
                 app.save(app.read_saved())
                 self.assertFalse(state_file.exists())
+
+    def test_native_default_and_legacy_migration(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            state_file = root / "state.json"
+            sea = root / "sat2at5.exe"
+            sea.touch()
+            with patch.object(ui, "STATE_DIR", root), patch.object(ui, "STATE_FILE", state_file):
+                app = ui.AppState()
+                self.assertEqual(app.read_saved()["backend"], "native")
+                state_file.write_text(json.dumps({"backend": "imc", "seabathyExe": str(sea), "at5Prefix": "Keep"}))
+                old = app.read_saved()
+                self.assertEqual(old["backend"], "native")
+                self.assertEqual(old["at5Prefix"], "Keep")
+                self.assertTrue(old["seabathyValid"])
+                app.save({**old, "backend": "imc"})
+                self.assertEqual(ui.AppState().read_saved()["backend"], "imc")
+                exe, sap = root / "InsightMapCreator.exe", root / "sample.sap"
+                exe.touch()
+                sap.touch()
+                saved = {**old, "imcExe": str(exe), "templateSap": str(sap), "seabathyExe": "missing.exe"}
+                _, args = app.resolve_converter({"backend": "imc"}, saved, "Test")
+                self.assertIn("--imc-exe", args)
+                self.assertNotIn("--decoder-exe", args)
+                self.assertNotIn("--seabathy-exe", args)
+                self.assertEqual(app.resolve_converter({"backend": "native"}, saved, "Test")[1], ["--backend", "native"])
+                with self.assertRaises(ValueError):
+                    app.set_seabathy({"seabathyExe": str(exe)})
+                app.set_seabathy({"seabathyExe": str(sea)})
+                self.assertTrue(app.read_saved()["seabathyValid"])
+                self.assertEqual(app.read_saved()["backend"], "imc")
+                self.assertIn("--seabathy-exe", app.resolve_converter({"backend": "seabathy"}, app.read_saved(), "Test")[1])

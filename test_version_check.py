@@ -1,5 +1,7 @@
 """バージョン確認の比較・障害隔離・起動時非同期処理の回帰テスト。"""
 import io
+import hashlib
+import shutil
 import json
 import tempfile
 import threading
@@ -95,6 +97,67 @@ class VersionCheckTests(unittest.TestCase):
                 server.shutdown()
                 server.server_close()
                 bg.join()
+
+class ReleaseUpdateTests(unittest.TestCase):
+    CONTENT = b"test package"
+
+    def release(self, platform="windows", version="0.7.1"):
+        name = vc.package_name(platform, version)
+        return {"draft": False, "prerelease": False, "tag_name": "v"+version,
+                "assets": [{"name": name, "state": "uploaded", "size": len(self.CONTENT),
+                            "digest": "sha256:"+hashlib.sha256(self.CONTENT).hexdigest(),
+                            "browser_download_url": f"{vc.RELEASE_ROOT}/download/v{version}/{name}"}]}
+
+    def test_release_asset_requires_correct_platform_and_metadata(self):
+        for platform in ("windows", "android"):
+            release = self.release(platform)
+            asset = vc.release_asset(release, platform)
+            self.assertEqual(asset["version"], "0.7.1")
+            self.assertIsNone(vc.release_asset(release, "android" if platform == "windows" else "windows"))
+            for key, value in (("draft", True), ("prerelease", True), ("tag_name", "v0.7.1-test")):
+                self.assertIsNone(vc.release_asset({**release, key: value}, platform))
+            for key, value in (("digest", None), ("size", 0), ("state", "new"),
+                               ("browser_download_url", "https://example.org/bad.exe")):
+                self.assertIsNone(vc.release_asset({**release,"assets":[{**release["assets"][0],key:value}]},platform))
+            self.assertIsNone(vc.release_asset({**release, "assets":release["assets"]*2},platform))
+
+    def test_only_newer_published_version_and_reconfirm(self):
+        asset = vc.release_asset(self.release(), "windows")
+        with patch("version_check.fetch_release",return_value=asset):
+            for current, expected in (("0.7.0","0.7.1"),("0.7.1",None),("0.8.0",None)):
+                check=vc.ReleaseCheck(current,"windows")
+                check.start()
+                self.assertEqual(check.wait(2),expected)
+                if expected:
+                    self.assertEqual(check.confirm(expected),asset)
+                    with self.assertRaises(ValueError):
+                        check.confirm("0.7.2")
+        with patch("version_check.fetch_release",return_value=None):
+            check=vc.ReleaseCheck("0.7.0","windows")
+            check.asset=asset
+            with self.assertRaises(ValueError):
+                check.confirm("0.7.1")
+        with patch("version_check.fetch_release",side_effect=URLError("offline")):
+            check=vc.ReleaseCheck("0.7.0","windows")
+            check.start()
+            self.assertIsNone(check.wait(2))
+
+    def test_download_verifies_digest_size_and_cancellation(self):
+        asset=vc.release_asset(self.release(),"windows")
+        with tempfile.TemporaryDirectory() as tmp, patch("version_check.urllib.request.build_opener") as opener:
+            open_package=opener.return_value.open
+            open_package.side_effect=lambda *a,**k: io.BytesIO(self.CONTENT)
+            saved=vc.download_package(asset,tmp)
+            self.assertEqual(saved.read_bytes(),self.CONTENT)
+            shutil.rmtree(saved.parent)
+            for bad in ({**asset,"digest":"0"*64}, {**asset,"size":len(self.CONTENT)-1},
+                        {**asset,"size":len(self.CONTENT)+1}):
+                with self.assertRaises(ValueError):
+                    vc.download_package(bad,tmp)
+                self.assertEqual(list(Path(tmp).iterdir()),[])
+            with self.assertRaises(InterruptedError):
+                vc.download_package(asset,tmp,lambda:True)
+            self.assertEqual(list(Path(tmp).iterdir()),[])
 
 if __name__ == "__main__":
     unittest.main()

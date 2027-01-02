@@ -1,6 +1,8 @@
 # AT5 Map Builder for Lowrance Fish Finders
 
-This Windows tool downloads map tiles and uses Insight Map Creator (IMC) to build AT5 raster maps for compatible Lowrance devices. Select an area in the browser-based map interface, configure the output, and run the generated PowerShell command. Even if you do not normally use Python or command-line tools, you can follow the setup instructions below.
+**[Changelog](./CHANGELOG.en.md)** | [日本語の変更履歴](./CHANGELOG.md)
+
+AT5 Map Builder creates AT5 raster maps for compatible Lowrance devices from online maps and local aerial imagery. It is available for Windows and Android. Choose an area in the map interface.
 
 [日本語のREADMEはこちら](./README.md)
 
@@ -8,27 +10,108 @@ This Windows tool downloads map tiles and uses Insight Map Creator (IMC) to buil
 
 > If you have verified another model, please share the model name, software version and display results in the [Facebook user community](https://www.facebook.com/groups/4632475730403699/) or [GitHub Discussions](https://github.com/tocoma0201/at5-map-builder/discussions).
 
-> **Operating system:** Windows 10/11 only. IMC is a Windows application, so this workflow does not run on macOS or Linux.
+## Installation
 
-## Getting started
+Supports 64-bit Windows 10/11. The installer bundles Python and the required libraries, including the GeoTIFF dependencies. No separate Python installation or administrator privileges are required.
 
-The following steps are the same for Japan, the United States, Canada, Australia, Argentina and Uruguay. Start with setup.
+### 1. Download
 
-1. [Requirements and setup](#requirements)
-2. [Launch and build a map](#launch-and-build-a-map)
-3. [Copy to and display on the fish finder](#copy-to-and-display-on-the-fish-finder)
+Open [GitHub Releases](https://github.com/tocoma0201/at5-map-builder/releases) and download `AT5MapBuilder-<version>-Windows-x64-Setup.exe` from the latest release's Assets.
+
+### 2. Install
+
+Double-click `AT5MapBuilder-<version>-Windows-x64-Setup.exe` and follow the installer instructions.
+
+- Default installation folder: `%LOCALAPPDATA%\Programs\AT5MapBuilder`.
+- AT5 Map Builder is added to the Start menu. An optional desktop shortcut is available.
+- IMC and SeaBathy are not bundled. Configure them only if needed using the [optional conversion engines](#optional-conversion-engines) instructions.
+
+After installation, continue to [Launch and build a map](#launch-and-build-a-map). Online maps require internet access; a microSD card is needed if transferring charts to the fish finder.
+
+### Update and uninstall
+
+When a new official Windows installer is published, the new version appears at the top right. Click the version, confirm with OK, then follow the downloaded installer. Updates cannot start while building a map.
+
+Work data is generated inside the installation folder. Before updating or uninstalling, save necessary charts and work data outside that folder. Uninstall through Windows Settings. The installer does not modify the existing source working tree or system Python. User settings (`%LOCALAPPDATA%\AT5MapBuilder`) are shared with the source installation.
+
+## Alternative installation methods
+
+- [Android installation and user guide](MOBILE_APP.en.md) — Android 7.0+ / 64-bit ARM devices. iOS is not implemented.
+- [Existing Windows source installation](WINDOWS_SOURCE.en.md) — for users who want to download the source ZIP or use Git and run with their own Python installation.
+
+## Launch and build a map
+
+1. Start AT5 Map Builder from the Start menu. The area selection interface opens in your browser.
+2. Drag the map to pan. Turn on **Select area** and drag to select the area to build.
+3. Alternatively, enter four decimal-degree values in **Area (south, west, north, east)** and press Enter. Either method updates the selected map rectangle and PowerShell command. Choose DDM or DMS in the center-coordinate display to match your fish finder; expand the corner coordinates if needed.
+4. Select the background map and output zoom. Review the estimated size (actual output may differ). Enter a unique alphanumeric name in **Chart name / AT5 filename prefix (required)**, for example `TestUSGS16`. It is used as the AT5 filename prefix and Atlas Description.
+5. Leave **Conversion engine** set to **Native Python**, the default. No IMC or SeaBathy configuration is needed.
+6. Enter the output folder. The generated PowerShell command at the bottom may be edited if needed. Select **Run in PowerShell** to build the map in a separate window, where progress and details are displayed.
+
+Native Python requires a chart name (1–24 ASCII letters, digits or hyphens, including at least one letter). After conversion, all engines use the native validator by default. Choose **Open existing AT5 (AT5 Map Viewer)** to view generated charts. See [AT5_VALIDATION.md](./AT5_VALIDATION.md). USGS charts from all three Windows engines have been checked for rendering and zoom on Elite Ti2 (Android device verification remains pending). When using a different device for the first time, start with a small chart and inspect it on that device.
+
+The area, output folder, selected conversion engine and other settings are saved on this PC and restored on the next launch.
+
+The output zoom is ZL15–17, except USGS aerial imagery which is limited to ZL16. Coverage depends on the source. GSI lake contours cover only surveyed lakes; tiles outside that coverage are transparent. Give each map set a different name so the fish finder can distinguish them.
+
+## Create maps from local aerial imagery
+
+You can create AT5 maps from your own aerial photography instead of using online maps. The images appear at their recorded geographic locations, in any country or region. No additional setup is required when using the Windows installer.
+
+### 1. Prepare your aerial imagery
+
+Use **GeoTIFF (.tif / .tiff) files with an embedded coordinate reference system and geographic positioning information**. Supported images are 8-bit RGB (color), RGBA (color with transparency), or grayscale.
+
+Store the images in a folder of your choice. Multiple images and subfolders are supported.
+
+Example:
+
+```text
+C:\Maps\Aerial2015\
+├── 01.tif
+├── 02.tif
+└── AreaB\
+    ├── 03.tif
+    └── 04.tiff
+```
+
+Select `C:\Maps\Aerial2015` in this example. Keep overlapping images from different acquisition years in separate folders.
+
+- Ordinary TIFF or JPEG images without embedded georeferencing are not supported. An external world file (.tfw, for example) alone is insufficient.
+- MrSID (.sid) is not supported. Do not mix MrSID files and GeoTIFFs in the selected folder or its subfolders. Convert MrSID imagery to georeferenced GeoTIFF using separate compatible software before importing.
+
+### 2. Create an AT5 map
+
+1. Choose **Local imagery (any region)** under **Country / region**.
+2. Choose **Local aerial imagery / GeoTIFF** as the background map.
+3. Browse to the folder containing the aerial imagery.
+4. Select **Load and preview**. Use the button to fit all imagery if you need an overview of the full extent.
+5. Select the area to convert on the map. Optionally enter the imagery provider and acquisition year in the attribution field.
+6. Set the output zoom, chart name and destination, then build the map as usual.
+
+Make sure you have permission to use, convert and distribute the imagery.
+
+For importing an imagery folder on Android, see the [Android user guide](./MOBILE_APP.en.md#local-aerial-imagery-geotiff). For detailed input limitations and additional setup when using the source installation, see the [local imagery guide](./LOCAL_IMAGERY.en.md).
+
+## Copy to and display on the fish finder
+
+The following output instructions apply to Windows. On Android, use [AT5 ZIP export](MOBILE_APP.en.md#save-and-view-files).
+
+The selected output folder receives the generated AT5 files and a `<map-name>_SOURCE_NOTICES.txt` file listing source attribution and usage notices. When no map name is specified, the notice filename includes the source, zoom and area.
+
+To save directly to an SD card, choose the `ShadedRelief` folder at the root of the card used by the fish finder as the output folder. All three engines ask for confirmation before building if the same chart name exists. Only after successful conversion and validation is the chart set and its source notice replaced, including removal of obsolete resolution/split files. Existing data is preserved on conversion, validation, notice or copy failures (if recovery is impossible, e.g. media disconnection, the backup location is reported). Other charts are untouched. The CLI requires interactive confirmation or explicit `--overwrite`. Edited PowerShell commands confirm the actual destination in PowerShell. The destination needs sufficient free space for the new chart while the existing files are retained. The automatic Viewer opens only when the entire build succeeds. Use different map names for different regions on the same card and keep the source-notice file with the AT5 files.
+
+On the fish finder, select the map name specified during the build from **Chart source**. Menu names and operations vary by model. See the [English Elite Ti2 display guide](./TI2_DISPLAY_GUIDE.en.md) for display settings and troubleshooting.
 
 For source-specific details and examples, see [Japan](#japanese-map-support), [United States](#usgs-map-support), [Canada](#canadian-map-support-version-040), [Australia](#australian-map-support), or [Argentina and Uruguay](#argentina-and-uruguay-map-support). Please also review the [data rights and safe-use notes](#data-rights-and-safe-use).
-
-## Community & Support
-
-Join the [AT5 Map Builder for Lowrance Fish Finders Facebook group](https://www.facebook.com/groups/4632475730403699/) to ask questions, request features, report bugs, and share device compatibility reports and examples. Both English and Japanese posts are welcome. [GitHub Discussions](https://github.com/tocoma0201/at5-map-builder/discussions) remains available as an alternative.
 
 ## Features
 
 - Pan the map by dragging and select a rectangular build area.
 - Enter the south, west, north and east coordinates directly.
+- Select a country or region by its full name to switch to its first map source. The map source menu retains all options in the original order and can still be used directly. Startup continues to restore the saved map or the usual default.
 - Choose GSI standard maps or aerial imagery, USGS topographic maps or aerial imagery, Canadian CBMT standard maps or EOX satellite imagery, Australian GA topographic maps or EOX satellite imagery, Argentine IGN standard maps or EOX satellite imagery, or Uruguayan IDE standard maps or aerial imagery.
+- Import locally stored georeferenced GeoTIFFs, preview, select an area and build AT5 with the included GeoTIFF support. See [Create maps from local aerial imagery](#create-maps-from-local-aerial-imagery).
 - Overlay GSI lake contours in Japan or surveyed Manitoba lake contours in Canada.
 - Select an output zoom level from ZL15–17 (USGS aerial imagery: ZL15–16).
 - See the area, tile count and estimated AT5 size.
@@ -43,72 +126,32 @@ On first launch, the Windows country or region setting determines the default ma
 
 On startup, the tool checks the published version (GitHub's `main/VERSION`) in the background. It shows a small version label in the header only when a newer version is available. Successful checks are cached for 24 hours and failed checks for 6 hours. If the check fails, it remains silent and does not delay startup or map creation. No automatic updates are performed.
 
-## Requirements
+## Community & Support
 
-1. Windows 10 or 11.
-2. Python 3.9 or later for Windows, available via `py`, `python` or `python3`.
-3. Insight Map Creator (IMC) for Windows x64.
-4. Internet connection for retrieving map tiles.
-5. A microSD card if transferring maps to the fish finder.
+Join the [AT5 Map Builder for Lowrance Fish Finders Facebook group](https://www.facebook.com/groups/4632475730403699/) to ask questions, request features, report bugs, and share device compatibility reports and examples. Both English and Japanese posts are welcome. [GitHub Discussions](https://github.com/tocoma0201/at5-map-builder/discussions) remains available as an alternative. Before sharing screenshots or logs, check that they do not reveal usernames or personal folder names.
 
-## Setup
+## Optional conversion engines
 
-### 1. Extract the tool
+Normally, use the native Python engine. IMC and SeaBathy are Windows-only and are not bundled with the installer. Expand the relevant instructions only if you want to convert using IMC or SeaBathy, for example to compare outputs or check compatibility. There is no need to install both. All engines use the built-in validator by default. The built-in AT5 Map Viewer is also available; neither tool requires another external engine.
 
-Download the ZIP from the repository using **Code → Download ZIP** and extract it to any folder on your PC. You can move the extracted folder later.
+<details>
+<summary>Using Insight Map Creator (IMC)</summary>
 
-### 2. Install Python
+1. Obtain the Windows x64 version from its distributor and extract the application ZIP as described in the [English IMC installation guide](./IMC_INSTALL.en.md). IMC is not bundled with this repository.
+2. **Keep the Sample ZIP unextracted near the application (recommended).** If already extracted, keep the IMC_Sample folder near the application.
+3. Select IMC under **Conversion engine**, open **IMC settings**, and use **Browse...** to select `InsightMapCreator.exe`, or paste its path from File Explorer and save.
+4. The Raster Mode configuration is read automatically from the nearby Sample. No need to select a separate configuration file. If the application is moved, register its new path.
 
-If Python is not installed, double-click `Install_Python.bat`. On PCs with WinGet, it installs Python 3.14; otherwise it opens the official Python downloads page. Follow the on-screen instructions.
+</details>
 
-If Python is already installed, you do not need to reinstall it. Python from python.org, the Microsoft Store or WinGet is supported. The launcher detects available commands in the order `py -3`, `python`, `python3`. **The py command is not required.**
+<details>
+<summary>Using SeaBathy</summary>
 
-In PowerShell, run whichever of the following commands is available to verify Python 3.9 or later:
+1. Download and extract [AT5 Chart Maker v1.5.0](https://github.com/SeaBathy/AT5-Chart-Maker/releases/tag/v1.5.0), keeping the entire directory. SeaBathy is not bundled with this repository. IMC is not required.
+2. Select **SeaBathy** under **Conversion engine**, open **SeaBathy settings**, select `program\sat2at5.exe` in the extracted directory and save.
+3. Enter a chart name of 1–24 ASCII letters, digits or hyphens, including at least one letter. Rendering and zoom were verified on Elite Ti2. When using a different device, start with a small area and inspect the output.
 
-    python --version
-    python3 --version
-    py -3 --version
-
-After installing Python, close and reopen any existing PowerShell or File Explorer windows.
-
-### 3. Set up dependencies
-
-Open PowerShell in the extracted tool folder and run:
-
-    powershell -ExecutionPolicy Bypass -File .\setup.ps1
-
-The script detects Python on Windows and installs Pillow, which is needed for map image processing. It uses whichever supported Python command is available.
-
-### 4. Prepare Insight Map Creator
-
-IMC is not included in this repository. Obtain it from the distribution source, extract the application ZIP, and **keep the Sample ZIP unextracted near the IMC application (recommended).** The tool reads the Raster Mode configuration automatically. If the Sample ZIP has already been extracted, keep the IMC_Sample folder in a detectable location.
-
-See the [English IMC installation guide](./IMC_INSTALL.en.md) for download links, extraction and configuration instructions.
-
-## Troubleshooting setup
-
-If installation is difficult, you can share the repository URL (https://github.com/tocoma0201/at5-map-builder) with an AI assistant for help. Before sharing screenshots or logs, check that they do not reveal usernames or personal folder names.
-
-## Launch and build a map
-
-1. Double-click `Start_AT5_Map_Builder.bat`. The area selection interface opens in your browser.
-2. Drag the map to pan. Turn on **Select area** and drag to select the area to build.
-3. Alternatively, enter four decimal-degree values in **Area (south, west, north, east)** and press Enter. Either method updates the selected map rectangle and PowerShell command. Choose DDM or DMS in the center-coordinate display to match your fish finder; expand the corner coordinates if needed.
-4. Select the background map and output zoom. Review the estimated size (actual output may differ). Enter a unique alphanumeric name in **Map name shown on the fish finder / AT5 filename prefix (optional)**, for example `TestUSGS16`. It is used as the AT5 filename prefix and Atlas Description.
-5. On first launch, **Set IMC location** opens. In File Explorer, right-click `InsightMapCreator.exe`, choose **Copy as path**, paste it into the field and save, or use **Browse...**. You do not need to select a Raster Mode configuration file. If the Sample settings cannot be found, see the [IMC installation guide](./IMC_INSTALL.en.md) and check that the Sample ZIP or extracted IMC_Sample folder is near the IMC application.
-6. Enter the output folder. The generated PowerShell command at the bottom may be edited if needed. Select **Run in PowerShell** to build the map in a separate window, where progress and details are displayed.
-
-The IMC location, area, output folder and other settings are saved on this PC and restored on the next launch. If the IMC path is incorrect or the application has moved, open **IMC settings** to register the correct executable. Raster Mode settings are read from the nearby Sample ZIP or extracted Sample folder; the tool does not search the entire PC.
-
-The output zoom is ZL15–17, except USGS aerial imagery which is limited to ZL16. Coverage depends on the source. GSI lake contours cover only surveyed lakes; tiles outside that coverage are transparent. Give each map set a different name so the fish finder can distinguish them.
-
-## Copy to and display on the fish finder
-
-The selected output folder receives the generated AT5 files and a `<map-name>_SOURCE_NOTICES.txt` file listing source attribution and usage notices. When no map name is specified, the notice filename includes the source, zoom and area.
-
-To save directly to an SD card, choose the `ShadedRelief` folder at the root of the card used by the fish finder as the output folder. Existing AT5 files with the same names will be replaced. Use different map names for different regions on the same card and keep the source-notice file with the AT5 files.
-
-On the fish finder, select the map name specified during the build from **Chart source**. Menu names and operations vary by model. See the [English Elite Ti2 display guide](./TI2_DISPLAY_GUIDE.en.md) for display settings and troubleshooting.
+</details>
 
 ## Screenshots
 

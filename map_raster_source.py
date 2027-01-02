@@ -39,7 +39,7 @@ def make_plan(bbox, zoom, source="standard"):
     if not (-85 < south < north < 85 and -180 < west < east < 180):
         raise ValueError("bboxには SOUTH WEST NORTH EAST の順で正しい座標を指定してください")
     if not 10 <= zoom <= 18:
-        raise ValueError("この試験版はズーム10～18に限定しています")
+        raise ValueError("対応ズームは10～18です")
     if source not in TILE_SOURCES:
         raise ValueError(f"未対応の地図タイルです: {source}")
     left, bottom = world_pixel(west, south, zoom)

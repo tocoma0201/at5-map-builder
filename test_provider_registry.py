@@ -23,8 +23,43 @@ class ProviderRegistryTests(unittest.TestCase):
                     if source.get("rights_confirmation"):
                         for field in ("rights_error", "ui_confirm", "ui_restricted", "restricted_bounds"):
                             self.assertIn(field, source)
-        for region in REGIONS.values():
+        for code, region in REGIONS.items():
             self.assertIn(region["default_source"], BASE_MAPS)
+            self.assertEqual(set(region["ui_label"]), {"ja", "en"})
+            for name in region["ui_label"].values():
+                self.assertTrue(name.strip())
+                self.assertNotEqual(name, code)
+            self.assertTrue(any(info["region"] == code for info in config["maps"].values()))
+
+    def test_country_selection_does_not_change_startup_default(self):
+        from unittest.mock import patch
+        import at5_map_builder_ui as ui
+        # 国メニューでの選択はUI順の先頭だが、従来の初回起動時の地図は維持する。
+        expected = {"JP": "standard", "CA": "cbmt", "US": "usgs_imagery",
+                    "AU": "au_topo", "AR": "ar_standard", "UY": "uy_standard"}
+        for country, source in expected.items():
+            with self.subTest(country=country), patch.object(ui, "windows_country_code", return_value=country):
+                self.assertEqual(ui.initial_region_defaults(), (REGIONS[country]["default_bbox"], source))
+        with patch.object(ui, "windows_country_code", return_value="XX"):
+            self.assertEqual(ui.initial_region_defaults(), (REGIONS["US"]["default_bbox"], "usgs_imagery"))
+
+    def test_desktop_language_and_region_defaults_preserved(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from unittest.mock import patch
+        import at5_map_builder_ui as ui
+        with TemporaryDirectory() as directory, patch.object(ui, "STATE_DIR", Path(directory)), patch.object(ui, "STATE_FILE", Path(directory)/"settings.json"), patch.object(ui, "windows_country_code", return_value="JP"), patch.object(ui, "DEFAULT_LANGUAGE", "ja"):
+            state=ui.AppState()
+            default=state.read_saved()
+            self.assertEqual(default["language"],"ja")
+            self.assertEqual(default["baseMap"],"standard")
+            # 従来のWindows版では保存されている設定を手動選択フラグの有無にかかわらず保持。
+            ui.STATE_FILE.write_text(json.dumps({"language":"en","baseMap":"usgs_topo","bbox":[29,-93,30,-92]}),encoding="utf-8")
+            restored=state.read_saved()
+            self.assertEqual(restored["language"],"en")
+            self.assertEqual(restored["baseMap"],"usgs_topo")
+            self.assertEqual(restored["bbox"],[29,-93,30,-92])
+            self.assertFalse(restored["languageExplicit"])
 
     def test_regional_restrictions(self):
         alaska = [61.18, -149.95, 61.23, -149.85]

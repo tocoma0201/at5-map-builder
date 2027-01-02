@@ -1,6 +1,7 @@
 """カナダ共通の地域設定。"""
 
 REGION = {'code': 'CA',
+ 'ui_label': {'ja': 'カナダ', 'en': 'Canada'},
  'bounds': [41, -141.5, 84, -52],
  'default_bbox': [50.214233, -96.158783, 50.423633, -95.727683],
  'default_source': 'cbmt',

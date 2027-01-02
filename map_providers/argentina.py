@@ -4,6 +4,7 @@ from .australia import SOURCES as AU_SOURCES
 
 REGION = {
     "code": "AR",
+    "ui_label": {"ja": "アルゼンチン", "en": "Argentina"},
     "bounds": [-56, -74, -21, -52],
     "default_bbox": [-34.62, -58.39, -34.58, -58.35],
     "default_source": "ar_standard",
