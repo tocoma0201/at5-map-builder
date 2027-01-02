@@ -63,9 +63,11 @@ import re, sys, xml.etree.ElementTree as ET
 for n in ET.parse(sys.argv[1]).iter("node"):
     if sys.argv[2] in (n.get("text"), n.get("content-desc"), n.get("resource-id", "").split("/")[-1]):
         x1,y1,x2,y2=map(int,re.findall(r"\d+",n.get("bounds")))
+        if x2<=x1 or y2<=y1:
+            continue
         print((x1+x2)//2,(y1+y2)//2)
         break
-else: raise SystemExit("Button not found: "+sys.argv[2])
+else: raise SystemExit("Visible clickable button not found: "+sys.argv[2])
 PY
 )
         adb shell input tap $xy
@@ -124,9 +126,17 @@ PYTEST
     sleep 2
     adb shell uiautomator dump /sdcard/at5-ui.xml
     adb pull /sdcard/at5-ui.xml android-smoke/initial-menu.xml
-    tap_text android-smoke/initial-menu.xml '地図に反映'
-    sleep 2
-    adb shell run-as "$package" cat files/settings/range-ui-state.json > android-smoke/initial-state.json
+    # 小さい画面では「地図に反映」が下方に隠れる。可視領域にスクロールしてから押す。
+    adb shell input swipe 160 480 160 225 400
+    sleep 1
+    adb shell uiautomator dump /sdcard/at5-ui.xml
+    adb pull /sdcard/at5-ui.xml android-smoke/initial-menu-scrolled.xml
+    tap_text android-smoke/initial-menu-scrolled.xml '地図に反映'
+    for attempt in $(seq 1 10); do
+        if adb shell run-as "$package" cat files/settings/range-ui-state.json > android-smoke/initial-state.json; then break; fi
+        if [[ "$attempt" == 10 ]]; then echo "Initial settings were not saved"; exit 1; fi
+        sleep 1
+    done
     python - <<'PYTEST'
 import json
 from map_providers import REGIONS

@@ -30,6 +30,10 @@ on:
         required: false
         type: boolean
         default: false
+  # テストスクリプトだけ修正した場合は、生成済みAPKで再検証する。
+  push:
+    branches: [test/imc-sb-device-maps]
+    paths: ['.github/workflows/android-apk-smoke.yml']
 permissions:
   contents: read
   actions: read
@@ -39,9 +43,9 @@ jobs:
     timeout-minutes: 20
     env:
       # 手動実行・APK生成後の呼び出しともに指定された成果物を検証する。
-      PACKAGE_RUN: ${{ inputs.package_run }}
+      PACKAGE_RUN: ${{ inputs.package_run || '53226488425' }}
       AT5_TEST_GPS: ${{ inputs.gps_check && '1' || '0' }}
-      AT5_TEST_LOCALE_LAYOUT: ${{ inputs.locale_layout_check && '1' || '0' }}
+      AT5_TEST_LOCALE_LAYOUT: ${{ (inputs.locale_layout_check || github.event_name == 'push') && '1' || '0' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
