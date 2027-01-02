@@ -1,3 +1,5 @@
+param([switch]$LocalImagery)
+
 $ErrorActionPreference = "Stop"
 # スクリプトのある場所を基準に依存ライブラリーを設定する。
 Set-Location -LiteralPath $PSScriptRoot
@@ -54,6 +56,15 @@ if ($LASTEXITCODE -ne 0) {
     throw "Python dependency setup failed (exit=$LASTEXITCODE)"
 }
 
+if ($LocalImagery) {
+    & $pythonExe -m pip install --user -r (Join-Path $PSScriptRoot "requirements-local-imagery.txt")
+    if ($LASTEXITCODE -ne 0) {
+        throw "Local imagery dependency setup failed (exit=$LASTEXITCODE)"
+    }
+}
 Write-Host ""
 Write-Host "Setup complete. Start the tool with Start_AT5_Map_Builder.bat."
-Write-Host "Insight Map Creator must be installed separately; see IMC_INSTALL.md."
+Write-Host "The default native Python engine does not require IMC or SeaBathy."
+Write-Host "For optional engine setup, see the Optional conversion engines section in README.en.md."
+
+Write-Host "For local GeoTIFF imagery, run setup.ps1 -LocalImagery."

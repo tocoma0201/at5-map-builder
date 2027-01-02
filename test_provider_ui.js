@@ -7,6 +7,7 @@ const html = execFileSync(process.env.PYTHON || 'python', ['-c',
     'from at5_map_builder_ui import render_html; print(render_html('+ (testMode?'True':'False') +'))'], {encoding:'utf8'});
 const regions=JSON.parse(execFileSync(process.env.PYTHON || 'python',['-c',
     'import json; from map_providers import REGIONS; print(json.dumps(REGIONS))'],{encoding:'utf8'}));
+if(!testMode)regions.LOCAL={ui_label:{ja:'ローカル画像（全地域）',en:'Local imagery (any region)'}};
 const presets=testMode?JSON.parse(execFileSync(process.env.PYTHON || 'python',['-c',
     'import json; from map_providers import BASE_MAPS,test_preset; print(json.dumps({s:test_preset(s) for s in BASE_MAPS}))'],{encoding:'utf8'})):null;
 const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
@@ -20,7 +21,7 @@ function element(id) {
         setAttribute(){}, showModal(){}, close(){}
     };
 }
-for (const id of ['baseMap','mapZoom']) {
+for (const id of ['baseMap','mapCountry','mapZoom']) {
     const options = html.match(new RegExp('<select[^>]*id="'+id+'"[^>]*>([\\s\\S]*?)</select>'))[1];
     element(id).options = Array.from(options.matchAll(/<option value="([^"]+)"/g), m=>({value:m[1]}));
 }
@@ -32,31 +33,40 @@ const map = {
     setZoom(z, options){currentZoom=z;zoomChanges.push({z,options})}, removeLayer(layer){const i=layers.indexOf(layer);if(i>=0)layers.splice(i,1);}
 };
 function layer(url, options, kind) {
-    return {url,options,kind,addTo(){layers.push(this);return this;}};
+    return {url,options,kind,on(){return this;},addTo(){layers.push(this);return this;}};
 }
 const tileLayer=(u,o)=>layer(u,o,'xyz');
 tileLayer.wms=(u,o)=>layer(u,o,'wms');
+let localResponse=null;
 let confirms=0, builds=[], approve=true;
-let imcResponse=null, pickerResponse=null;
+let conflictFiles=[], conflictChecks=0;
+const chartSignature="a".repeat(64);
+const stateSaves=[];
+let imcResponse=null, pickerResponse=null, seaResponse=null, viewerCalls=0;
 const documentListeners={};
 const context = vm.createContext({
     document:{getElementById:element,querySelectorAll(){return [];},documentElement:{},addEventListener(name,fn){documentListeners[name]=fn}},
     URLSearchParams,
-    L:{map:()=>map,tileLayer,rectangle:()=>({addTo(){return this;},setBounds(){}})},
+    L:{map:()=>map,tileLayer,imageOverlay:(u,b)=>layer(u,b,"image"),rectangle:()=>({addTo(){return this;},setBounds(){}})},
     confirm(){confirms++;return approve;}, setTimeout(){},
     fetch:async (url, opts={})=>{
+        if(url==='/local-imagery-preview')return {ok:!!localResponse,json:async()=>localResponse||{error:'no folder'}};
         if(url==='/version-check')throw Error('offline');
         if(url==='/imc-settings'&&imcResponse){
             if(imcResponse=== 'offline')throw Error('offline');
             return {ok:!imcResponse.error,json:async()=>imcResponse};
         }
         if(url==='/select-imc-exe'&&pickerResponse)return {ok:false,json:async()=>pickerResponse};
-        if(url==='/powershell')builds.push(JSON.parse(opts.body));
+        if(url==='/seabathy-settings')return {ok:!seaResponse.error,json:async()=>seaResponse};
+        if(url==='/open-at5-viewer'){viewerCalls++;return {ok:true,json:async()=>({opened:true})}}
+        if(url==='/chart-conflicts'){conflictChecks++;return {ok:true,json:async()=>({files:conflictFiles,signature:chartSignature})}}
+        if(url==='/powershell'||url==='/build')builds.push(JSON.parse(opts.body));
+        if(url==='/state'&&opts.method==='POST')stateSaves.push(JSON.parse(opts.body));
         return {ok:true,json:async()=>url==='/state'&&!opts.method?{
             baseMap:'standard',bbox:[35.14,139.13,35.33,139.59],
-            zoom:17, language:'en',imcValid:true, imcExe:'C:/imc.exe',
-            templateSap:'C:/sample.sap', copyTo:'F:/ShadedRelief',
-            ...(testMode?presets.standard:{})
+            zoom:17, viewAt5:true, language:'en',imcValid:true, imcExe:'C:/imc.exe',
+            templateSap:'C:/sample.sap', backend:'native', at5Prefix:'Production', seabathyExe:'', seabathyValid:false, copyTo:'F:/ShadedRelief',
+            ...(testMode?presets.standard:{baseMap:'uy_imagery',bbox:[-34.925,-56.19,-34.91,-56.17]})
         }:url==='/log'?{running:false}:{}};
     }
 });
@@ -64,6 +74,13 @@ const flush=()=>new Promise(resolve=>setImmediate(resolve));
 function select(source){
     element('baseMap').value=source;
     element('baseMap').onchange();
+    const country=vm.runInContext('selectedSource().region', context);
+    assert.equal(element('mapCountry').value,country);
+}
+function selectCountry(country){
+    element('mapCountry').value=country;
+    element('mapCountry').onchange();
+    assert.equal(element('mapCountry').value,country);
 }
 function bbox(value){
     element('bbox').value=value;
@@ -92,11 +109,30 @@ function checkRioDeLaPlataSwitch(){
 (async()=>{
     vm.runInContext(scripts[0][1],context);
     await flush();
-    assert.equal(element('baseMap').options.length,12);
+    assert.equal(element('baseMap').options.length,testMode?12:13);
+    assert.equal(element('backend').value,'native');
+    assert.equal(element('viewAt5').checked,true);
+    assert.match(element('command').value, /'--view-at5'/);
+    assert.equal(element('imcPanel').hidden,true);
+    assert.equal(element('seabathyPanel').hidden,true);
+    assert.equal(element('mapNameLabel').dataset.i18n,'mapNameRequired');
+    const originalOptions=element('baseMap').options.map(o=>o.value);
+    const countries=['JP','CA','US','AU','AR','UY',...(!testMode?['LOCAL']:[])];
+    assert.deepEqual(element('mapCountry').options.map(o=>o.value),countries);
+    assert.deepEqual(element('mapCountry').options.map(o=>o.textContent),countries.map(c=>regions[c].ui_label.en));
+    // 保存された地図（国の先頭以外も含む）は国メニュー導入後もそのまま復元する。
+    if(!testMode){
+        assert.equal(element('baseMap').value,'uy_imagery');
+        assert.equal(element('mapCountry').value,'UY');
+        assert.equal(element('bbox').value,'-34.925000, -56.190000, -34.910000, -56.170000');
+        assert.match(layers[0].url,/ORTOFOTOS_2019/);
+        select('standard');
+    }else assert.equal(element('mapCountry').value,'JP');
     assert.match(layers[0].url,/gsi\.go\.jp/);
     assert.match(element('command').value, /'standard'/);
     assert.equal(element('versionNotice').hidden,true);
     // IMC設定の失敗は、Pythonの日本語ログではなくUIの選択言語で表示する。
+    element('backend').value='imc';element('backend').onchange();
     element('imcSettings').onclick();
     element('imcPath').value='';
     await element('saveImc').onclick();
@@ -110,6 +146,8 @@ function checkRioDeLaPlataSwitch(){
     assert.doesNotMatch(element('imcPathError').textContent,/見つかりません/);
     element('language').value='ja';await element('language').onchange();
     assert.match(element('imcPathError').textContent,/確認した場所:/);
+    assert.deepEqual(element('mapCountry').options.map(o=>o.textContent),countries.map(c=>regions[c].ui_label.ja));
+    assert.equal(element('mapCountry').value,'JP');
     element('language').value='en';await element('language').onchange();
     assert.match(element('imcPathError').textContent,/Searched locations:/);
     for(const [key,pattern] of [['imcExecutableMissing',/InsightMapCreator.exe was not found/],['imcSampleInvalid',/no usable Raster Mode/],['unknown',/Could not configure IMC/]]){
@@ -128,11 +166,51 @@ function checkRioDeLaPlataSwitch(){
     assert.equal(element('imcPathError').textContent,'');
     assert.equal(element('imcStatus').textContent,'IMC configured');
     imcResponse=null;pickerResponse=null;
+    // 内製版には外部変換器のパスが不要。元に戻すと従来のIMC設定を利用する。
+    const oldName=element('mapName').value;
+    element('mapName').value='NativeTest';
+    element('backend').value='native';element('backend').onchange();
+    assert.match(element('command').value, /'--backend' 'native'/);
+    assert.doesNotMatch(element('command').value, /'--(?:seabathy|decoder|imc)-exe'/);
+    assert.equal(element('imcPanel').hidden,true);
+    assert.equal(element('seabathyPanel').hidden,true);
+    element('viewAt5').checked=true;element('viewAt5').onchange();
+    assert.match(element('command').value, /'--view-at5'/);
+    await flush();
+    assert.equal(stateSaves.at(-1).viewAt5,true);
+    element('viewAt5').checked=false;element('viewAt5').onchange();
+    assert.doesNotMatch(element('command').value, /'--view-at5'/);
+    await flush();
+    assert.equal(stateSaves.at(-1).viewAt5,false);
+    element('backend').value='seabathy';
+    element('backend').onchange();
+    assert.equal(element('imcPanel').hidden,true);
+    assert.equal(element('seabathyPanel').hidden,false);
+    assert.equal(element('command').value,'');
+    element('seabathyExe').value='C:/sat2at5.exe';
+    element('cancelSeabathy').onclick();
+    assert.equal(element('command').value,'');
+    element('seabathySettings').onclick();
+    assert.equal(element('seabathyExe').value,'');
+    element('seabathyExe').value='C:/sat2at5.exe';
+    seaResponse={error:'missing'};await element('saveSeabathy').onclick();
+    assert.equal(element('command').value,'');
+    seaResponse={seabathyExe:'C:/sat2at5.exe'};await element('saveSeabathy').onclick();
+    assert.match(element('command').value, /'--backend' 'seabathy'/);
+    element('mapName').value=oldName;
+    element('backend').value='imc';element('backend').onchange();
+    assert.match(element('command').value, /'--imc-exe'/);
+    assert.doesNotMatch(element('command').value, /'--(?:seabathy|decoder)-exe'/);
+    assert.equal(element('imcPanel').hidden,false);
+    assert.equal(element('seabathyPanel').hidden,true);
+    await element('openAt5Viewer').onclick();
+    assert.equal(viewerCalls,1);
+
     if(testMode){
         assert.match(html, /id="testModeBanner"/);
         assert.doesNotMatch(html, /id="testModeBanner"[^>]*hidden/);
         const banner=element('testModeBanner');
-        banner.hidden=false; // HTML has no hidden attribute at startup
+        banner.hidden=false; // 起動時のHTMLにhidden属性はない
         let prevented=0;
         const press=(key,extra={})=>documentListeners.keydown({key,preventDefault(){prevented++},...extra});
         const originalCommand=element('command').value;
@@ -231,6 +309,11 @@ function checkRioDeLaPlataSwitch(){
         approve=true;await element('runPowerShell').onclick();await flush();
         assert.equal(builds.length,2);assert.match(builds[1].command,/--confirm-imagery-rights/);
         select('standard');checkPreset('standard');
+        // 国メニューからも同じテストプリセットを適用する。
+        for(const [country,source] of [['CA','cbmt'],['US','usgs_topo'],['AU','au_topo'],['AR','ar_standard'],['UY','uy_standard'],['JP','standard']]){
+            selectCountry(country);checkPreset(source);
+        }
+        assert.deepEqual(element('baseMap').options.map(o=>o.value),originalOptions);
         assert.equal(element('copyTo').value,'G:/ShadedRelief');
         console.log('Device test mode UI passed (all 12 presets, edits, build, rights, reset, F8 screenshot mode).');
         return;
@@ -310,5 +393,85 @@ function checkRioDeLaPlataSwitch(){
     assert.equal(element('mapZoom').options.find(o=>o.value==='17').disabled,false);
     element('language').value='ja'; await element('language').onchange();
     assert.match(element('baseMap').options[0].textContent,/国土地理院/);
-    console.log('Provider UI regression passed (12 maps, both overlays, rights and locale).');
+    // 全ての国を選択し、元地図メニューの既存順の先頭に切り替える。
+    for(const [country,source] of [['CA','cbmt'],['US','usgs_topo'],['AU','au_topo'],['AR','ar_standard'],['UY','uy_standard'],['JP','standard']]){
+        selectCountry(country);
+        assert.equal(element('baseMap').value,source);
+        assert.equal(element('bbox').value,regions[country].default_bbox.map(n=>n.toFixed(6)).join(', '));
+        assert.match(element('command').value,new RegExp("'"+source+"'"));
+        await flush();
+        assert.equal(stateSaves.at(-1).baseMap,source);
+        assert(!('mapCountry' in stateSaves.at(-1)));
+    }
+    assert.deepEqual(element('baseMap').options.map(o=>o.value),originalOptions);
+    select('usgs_imagery');
+    assert.equal(element('mapCountry').value,'US');
+    element('language').value='en';await element('language').onchange();
+    assert.equal(element('baseMap').value,'usgs_imagery');
+    assert.equal(element('mapCountry').value,'US');
+    select('local_imagery');
+    assert.equal(element('localImageryPanel').hidden,false);
+    assert.equal(element('lakeContours').disabled,true);
+    assert.equal(element('command').value,'');
+    localResponse={bounds:[29.7,-93,30.1,-92.8],initial_bbox:[29.99,-92.95,30.01,-92.93],
+        files:36,crs:['EPSG:26915'],resolutions:[[1,1]],signature:'0123456789abcdef',url:'/local-preview/test.png',tile_url:'/local-preview/test/{z}/{x}/{y}.png'};
+    element('localFolder').value="C:/Test's Imagery/2015";
+    await element('scanLocal').onclick();
+    await flush();
+    assert.equal(layers[0].kind,'xyz');
+    assert.equal(layers[0].url,localResponse.tile_url);
+    assert.equal(layers[0].options.noWrap,true);
+    assert.deepEqual(JSON.parse(JSON.stringify(lastFit.bounds)),[[29.7,-93],[30.1,-92.8]]);
+    assert.equal(element('fitLocal').hidden,false);
+    const oldBbox=element('bbox').value;
+    element('fitLocal').onclick();
+    assert.equal(element('bbox').value,oldBbox);
+    assert.deepEqual(JSON.parse(JSON.stringify(lastFit.bounds)),[[29.7,-93],[30.1,-92.8]]);
+    assert.match(element('localInfo').textContent,/36.*EPSG:26915/);
+    assert.match(element('command').value, /--local-imagery.*Test''s Imagery/);
+    assert.doesNotMatch(element('command').value,/--base-map/);
+    assert.match(element('command').value,/map-ui-local-0123456789ab/);
+    element('localFolder').value='C:/New';
+    element('localFolder').oninput();
+    assert.equal(element('command').value,'');
+    select('standard');
+    assert.equal(element('localImageryPanel').hidden,true);
+    assert.match(layers[0].url,/gsi\.go\.jp/);
+    // All three engines: confirmation is per-build, cancel does not launch anything.
+    const startCount=builds.length;
+    select('standard');
+    element('mapName').value='ReplaceMap';element('mapName').oninput();
+    for(const backend of ['native','seabathy','imc']){
+        element('backend').value=backend;element('backend').onchange();
+        conflictFiles=['ReplaceMap_3DTexture_1.at5','ReplaceMap_SOURCE_NOTICES.txt'];
+        approve=false;await element('runPowerShell').onclick();await flush();
+        const before=builds.length;
+        approve=true;await element('runPowerShell').onclick();await flush();
+        assert.equal(builds.length,before+1);
+        assert.equal(builds.at(-1).backend,backend);
+        assert.equal(builds.at(-1).overwrite,true);
+        assert.match(builds.at(-1).command,/'--overwrite'/);
+        assert.match(builds.at(-1).command,/'--expected-chart'/);
+        assert.doesNotMatch(element('command').value,/'--overwrite'/);
+        approve=false;await element('runPowerShell').onclick();await flush();
+        assert.equal(builds.length,before+1);
+    }
+    assert.equal(builds.length,startCount+3);
+    // Smartphone uses validated arguments, not the editable desktop command.
+    element('backend').value='native';element('backend').onchange();
+    approve=false;await vm.runInContext('runBuild(true)',context);await flush();
+    assert.equal(builds.length,startCount+3);
+    approve=true;await vm.runInContext('runBuild(true)',context);await flush();
+    assert.equal(builds.length,startCount+4);
+    assert.equal(builds.at(-1).backend,'native');assert.equal(builds.at(-1).overwrite,true);
+    assert.equal(builds.at(-1).expectedChart,chartSignature);assert.equal(builds.at(-1).command,undefined);
+    conflictFiles=[];await element('runPowerShell').onclick();await flush();
+    assert.equal(builds.length,startCount+5);assert.equal(builds.at(-1).overwrite,undefined);
+    assert.doesNotMatch(builds.at(-1).command,/'--overwrite'/);
+    assert.ok(conflictChecks>=9);
+    assert.equal(vm.runInContext('messages.ja.nativeOption',context),'内製Python');
+    assert.equal(vm.runInContext('messages.ja.seabathyOption',context),'SeaBathy');
+    assert.equal(vm.runInContext('messages.en.nativeOption',context),'Native Python');
+    assert.equal(vm.runInContext('messages.en.seabathyOption',context),'SeaBathy');
+    console.log('Provider UI regression passed (12 online maps, 6 countries, local imagery, saved source, overlays, rights and locale).');
 })().catch(error=>{console.error(error);process.exitCode=1;});

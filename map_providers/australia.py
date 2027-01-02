@@ -4,6 +4,7 @@ from .eox import SOURCES as EOX_SOURCES
 
 REGION = {
     "code": "AU",
+    "ui_label": {"ja": "オーストラリア", "en": "Australia"},
     "bounds": [-45, 112, -9, 154.5],
     "default_bbox": [-34.05, 151.0, -33.75, 151.35],
     "default_source": "au_topo",

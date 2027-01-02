@@ -1,5 +1,11 @@
 # 開発・リリース手順
 
+## 開発者向け資料
+
+- [スクリプト・Actions一覧](DEVELOPMENT_SCRIPTS.md) — 共通コード、パッケージ作成、テスト、診断の入口
+- [リリース前総合テスト](RELEASE_CHECK.md)
+- [開発・リリース手順（英語）](RELEASE_PROCESS.en.md)
+
 ## バージョンとタグ
 
 バージョン番号はリポジトリ直下の `VERSION` ファイルで管理します。ファイルには `0.1.0` のように、先頭に `v` を付けずに記載します。
@@ -16,7 +22,19 @@
 
 同じタグが既に同じコミットにある場合、再実行は成功扱いになります。同名タグが別のコミットに存在する場合は、既存タグを上書きせずエラーにします。その場合は `VERSION` を未使用の新しい番号に変更してください。
 
-このActionsが作成するのはGitタグです。GitHubの「Releases」に説明文や配布ファイルを掲載するリリース公開は自動では行いません。
+新しい正式版タグ（例: `v0.7.0`）の作成後は、同一コミットからWindowsインストーラーとAndroid APKを自動生成します。個別に作成してpushした正式版タグも対象です。通常のコミットや公開済みタグの再確認、プレリリースタグでは自動生成しません。タグ作成後に公開が失敗した場合は、同じmainコミットでリリース用ワークフローを再実行できます。
+
+開発時や再生成時には [Windows installer and Android APK](https://github.com/tocoma0201/at5-map-builder/actions/workflows/app-packages.yml) を手動実行できます。成果物はActionsのArtifactsから取得します。正式タグでは署名済みAPKを作成し、通常の開発ブランチではデバッグAPKを作成します。開発時の手動実行でReleasesへの公開は行いません。
+
+`main` の正式版VERSION更新では、同一コミットのWindowsインストーラーと署名済みAndroid APKの生成・検査が両方成功した場合のみ、対応する [GitHub Releases](https://github.com/tocoma0201/at5-map-builder/releases) に両ファイルを添付して自動公開します。正式版のAPKには共通署名鍵が必要です。develop向けのVERSION変更PRと正式版タグ作成前に、署名設定の有無を確認します。個別にタグを作成した場合や開発用のパッケージ作成を手動実行した場合は、成果物のみ生成します。公開後、Assetsの `AT5MapBuilder-<version>-Windows-x64-Setup.exe` と `AT5MapBuilder-Android-v<version>.apk` を確認してください。
+
+### Android正式版の署名（初回のみ）
+
+正式版の更新には全バージョン共通の署名鍵が必要です。開発者のPC上でJDKのkeytoolを使って専用の署名鍵を作成し、安全な場所にバックアップしてください。GitHubリポジトリの Settings → Secrets and variables → Actions に、鍵ファイルをBase64にした値を `ANDROID_KEYSTORE_BASE64`、鍵ストアのパスワードを `ANDROID_KEYSTORE_PASSWORD`、鍵の別名を `ANDROID_KEY_ALIAS`、鍵のパスワードを `ANDROID_KEY_PASSWORD` として登録します。鍵とパスワードはリポジトリへコミットしないでください。鍵の紛失・変更は既存利用者の上書き更新を不可能にします。
+
+### 公開前の更新テスト
+
+Actionsの「パッケージの更新テスト」をdevelop等から手動実行できます。使い捨ての作業領域で現在の版とパッチ番号を1つ増やした版を組み立て、ローカルの仮Releaseから実際にダウンロード・インストールします。Androidは同一の一時署名鍵で作成し、エミュレーターで確認画面のキャンセル、Android標準インストーラーの更新操作、地図と設定の保持を確認します。WindowsはInno Setupで更新し、版番号とデータ保持を確認します。正式VERSION・タグ・Release・正式署名鍵は変更しません。テスト用APKやインストーラーは公開しません。
 
 ## ブランチ運用
 

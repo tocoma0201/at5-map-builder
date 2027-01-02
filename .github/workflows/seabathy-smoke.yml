@@ -1,0 +1,64 @@
+name: SeaBathy Windows smoke test
+on:
+  push:
+    branches: [feature/seabathy-backend, test/imc-sb-device-maps]
+    paths:
+      - '.github/workflows/seabathy-smoke.yml'
+      - 'at5_decoder.py'
+      - 'at5_integrity.py'
+      - 'at5_writer.py'
+      - 'at5_native.py'
+      - 'at5_raster.py'
+      - 'at5_output.py'
+      - 'build_at5_map.py'
+      - 'build_map_raster.py'
+      - 'local_imagery.py'
+      - 'requirements-local-imagery.txt'
+      - 'test_local_imagery.py'
+      - 'seabathy_backend.py'
+      - 'test_at5_validation.py'
+      - 'test_at5_native.py'
+      - 'at5_validator.py'
+      - 'at5_map_viewer.py'
+      - 'test_seabathy_backend.py'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    env:
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements.txt -r requirements-local-imagery.txt "Pillow==13.0.0"
+      - name: Download and verify official SeaBathy v1.5.0
+        shell: pwsh
+        run: |
+          $zip = Join-Path $env:RUNNER_TEMP 'seabathy.zip'
+          Invoke-WebRequest 'https://github.com/SeaBathy/AT5-Chart-Maker/releases/download/v1.5.0/AT5-Chart-Maker-1.5.0.zip' -OutFile $zip
+          if ((Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant() -ne 'a91e64ce78c0c2745f45c3c5384856bb3dbfa0cd7b41ca365de2944afe4d99b0') { throw 'ZIP SHA-256 mismatch' }
+          $dir = Join-Path $env:RUNNER_TEMP 'seabathy'
+          Expand-Archive $zip $dir
+          $exe = Get-ChildItem $dir -Recurse -Filter sat2at5.exe | Select-Object -First 1
+          if (!$exe) { throw 'sat2at5.exe not found' }
+          "SEABATHY_EXE=$($exe.FullName)" >> $env:GITHUB_ENV
+      - name: Convert synthetic tiles and verify generated AT5
+        env:
+          AT5_REFERENCE_DIR: ${{ runner.temp }}/at5-reference
+        run: python -m unittest test_seabathy_backend test_at5_native test_at5_validation test_local_imagery -v
+      - name: Preserve synthetic AT5 references
+        uses: actions/upload-artifact@v4
+        with:
+          name: synthetic-unrestricted-at5-reference
+          path: ${{ runner.temp }}/at5-reference/
+          if-no-files-found: error
+          retention-days: 14
