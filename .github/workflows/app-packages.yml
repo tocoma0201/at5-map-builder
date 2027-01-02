@@ -1,4 +1,5 @@
 name: Windows installer and Android APK
+# 検証用パッケージの再生成: 2027-01-02（出力先案内の修正反映）
 
 on:
   # 開発時はActions画面からブランチまたはタグを選んで手動実行する。
