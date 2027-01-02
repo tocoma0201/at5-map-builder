@@ -4,11 +4,34 @@ mkdir -p android-smoke
 trap 'adb logcat -d > android-smoke/logcat.txt || true; adb exec-out screencap -p > android-smoke/screen.png || true' EXIT
 apk="$(find apk -name '*.apk' -print -quit)"
 test -n "$apk"
-adb install "$apk"
 package=org.at5mapbuilder.mobile.test
 if [[ "${AT5_TEST_LOCALE_LAYOUT:-0}" == 1 ]]; then
-    # アプリのAndroid構成を日本語にし、保存済み設定を使わない初回起動を再現。
-    adb shell cmd locale set-app-locales "$package" --user 0 --locales ja-JP
+    # アプリ個別の言語ではなく、端末本体の言語・地域を設定する。
+    # 専用のGoogle APIsエミュレーターだけで実行する。設定値と実際の構成を両方検証。
+    adb root
+    adb wait-for-device
+    adb shell settings --user 0 put system system_locales ja-JP
+    adb shell setprop persist.sys.locale ja-JP
+    adb reboot
+    timeout 180 adb wait-for-device
+    for attempt in $(seq 1 90); do
+        if [[ "$(adb shell getprop sys.boot_completed | tr -d '\r')" == 1 ]]; then break; fi
+        if [[ "$attempt" == 90 ]]; then echo "Emulator did not reboot"; exit 1; fi
+        sleep 2
+    done
+    adb shell input keyevent 82
+    adb shell am get-config > android-smoke/system-config.txt
+    grep -Eq '(^|[- ,])ja-rJP([- ,]|$)|(^|[- ,])b\+ja\+JP([- ,]|$)' android-smoke/system-config.txt
+fi
+adb install "$apk"
+if [[ "${AT5_TEST_LOCALE_LAYOUT:-0}" == 1 ]]; then
+    adb shell cmd locale get-app-locales "$package" --user 0 > android-smoke/app-locales.txt
+    grep -Eq '\[\][[:space:]]*$' android-smoke/app-locales.txt
+    # 保存済み設定がない初回起動を確認する（本体ロケール以外を注入しない）。
+    adb shell pm clear "$package"
+    if adb shell run-as "$package" test -f files/settings/range-ui-state.json; then
+        echo "Unexpected saved settings"; exit 1
+    fi
 fi
 if [[ "${AT5_TEST_GPS:-0}" == 1 ]]; then
     # 検証専用エミュレーターにだけ既知の地図範囲を設定する。権限は実際のダイアログで許可する。
@@ -68,6 +91,8 @@ height=int(re.findall(r"\d+x(\d+)",open("android-smoke/display-size.txt").read()
 assert y1>0 and y2<height, (web.get("bounds"),height)
 print("WebView is inside both system bars:",web.get("bounds"))
 PYTEST
+    adb logcat -d -s AT5Locale:I > android-smoke/locale-log.txt
+    grep -Fq 'System locale: ja-JP' android-smoke/locale-log.txt
     adb exec-out screencap -p > android-smoke/japanese-insets.png
     # 説明書用に実際のタブ操作で各画面を撮影する。撮影後は地図へ戻す。
     capture_tabs() {
@@ -92,6 +117,27 @@ PYTEST
         adb pull /sdcard/at5-manual.xml "$xml"
     }
     capture_tabs ja '地図' 'メニュー' 'ログ' '国・地域' '実行ログ' android-smoke/map.xml
+    # 言語欄を操作する前に、初回の国・背景地図と範囲を確認する。
+    # WebViewの選択欄は選択値をアクセシビリティXMLに出さないため、
+    # 表示中の範囲をそのまま「地図に反映」して保存された背景地図を検査。
+    tap_text android-smoke/map.xml 'メニュー'
+    sleep 2
+    adb shell uiautomator dump /sdcard/at5-ui.xml
+    adb pull /sdcard/at5-ui.xml android-smoke/initial-menu.xml
+    tap_text android-smoke/initial-menu.xml '地図に反映'
+    sleep 2
+    adb shell run-as "$package" cat files/settings/range-ui-state.json > android-smoke/initial-state.json
+    python - <<'PYTEST'
+import json
+from map_providers import REGIONS
+state=json.load(open("android-smoke/initial-state.json"))
+assert state["language"]=="ja" and state["languageExplicit"] is False, state
+assert state["baseMap"]==REGIONS["JP"]["default_source"], state
+assert state["bbox"]==REGIONS["JP"]["default_bbox"], state
+print("Fresh install: Japanese language and Japan map verified before any language change")
+PYTEST
+    adb shell uiautomator dump /sdcard/at5-ui.xml
+    adb pull /sdcard/at5-ui.xml android-smoke/map.xml
     # 言語欄を実際に開く。WebViewのアクセシビリティ名はHTMLのidでなくLanguage。
     tap_text android-smoke/map.xml Language
     sleep 1

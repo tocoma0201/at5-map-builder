@@ -1,5 +1,5 @@
 name: Windows installer and Android APK
-# 検証用パッケージの再生成: 2027-01-02（出力先案内の修正反映）
+# 検証用パッケージの再生成: 2027-01-02（Android本体の言語・地域取得修正）
 
 on:
   # 開発時はActions画面からブランチまたはタグを選んで手動実行する。
@@ -194,3 +194,15 @@ jobs:
           name: Android-Release-APK-${{ github.run_id }}
           path: packaging/android/dist/*.apk
           if-no-files-found: error
+
+  # 開発ブランチでAPKを作成した時に、実際のAndroid本体の言語を使って初回起動を確認。
+  android-locale-smoke:
+    if: github.ref == 'refs/heads/test/imc-sb-device-maps'
+    needs: android
+    uses: ./.github/workflows/android-apk-smoke.yml
+    permissions:
+      contents: read
+      actions: read
+    with:
+      package_run: ${{ format('{0}', github.run_id) }}
+      locale_layout_check: true

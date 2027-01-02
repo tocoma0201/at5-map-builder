@@ -9,6 +9,8 @@ import android.content.pm.PackageInfo;
 import android.content.pm.Signature;
 import android.provider.Settings;
 import androidx.core.content.FileProvider;
+import androidx.core.app.LocaleManagerCompat;
+import androidx.core.os.LocaleListCompat;
 import android.location.Location;
 import android.location.LocationListener;
 import android.location.LocationManager;
@@ -69,7 +71,12 @@ public class MainActivity extends Activity {
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
-        final Locale deviceLocale = getResources().getConfiguration().getLocales().get(0);
+        // アプリのリソース構成は対応言語やアプリ個別の言語設定によって変わる。
+        // 初回の言語・国はAndroid本体の設定から取得し、アプリ内での明示選択はPython側で保持する。
+        LocaleListCompat systemLocales = LocaleManagerCompat.getSystemLocales(this);
+        final Locale deviceLocale = systemLocales.isEmpty() ? Locale.getDefault() : systemLocales.get(0);
+        android.util.Log.i("AT5Locale", "System locale: " + deviceLocale.toLanguageTag()
+                + "; app resources: " + getResources().getConfiguration().getLocales().toLanguageTags());
         japanese = deviceLocale.getLanguage().equals("ja");
         gpsManager = (LocationManager)getSystemService(LOCATION_SERVICE);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);

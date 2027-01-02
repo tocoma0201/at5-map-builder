@@ -29,7 +29,7 @@ These workflows call test and diagnostic scripts. See each YAML definition for c
 | `regression.yml` | Shared Python and JavaScript regression tests |
 | `app-packages.yml` | Build and check Windows installer and Android APK |
 | `package-update-test.yml` | Build two temporary packages and test installation updates and data retention |
-| `android-apk-smoke.yml` | Start existing APK and check menu; manual run takes successful package workflow run ID |
+| `android-apk-smoke.yml` | Check APK startup and menu, including initial device locale; run automatically after test-branch packaging or manually with a package run ID |
 | `android-geotiff-test.yml` | Isolated probe APK tests synthetic GeoTIFF reprojection, preview, AT5, Viewer, ZIP; probe excluded from distribution |
 | `device-map-pairs.yml` | Three-engine comparison on identical data, subject to data rights |
 | `imc-diagnostic.yml` | Windows IMC synthetic diagnostic |

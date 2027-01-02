@@ -29,7 +29,7 @@
 | `regression.yml` | 共通Python・JavaScriptの回帰テスト |
 | `app-packages.yml` | Windowsインストーラー、Android APKの作成・検査 |
 | `package-update-test.yml` | 旧版・新版のパッケージを一時生成し、実際の更新と地図・設定の保持を検証 |
-| `android-apk-smoke.yml` | 作成済みAPKの起動・メニュー確認。手動時は成功したパッケージ作成のrun IDを指定 |
+| `android-apk-smoke.yml` | APKの起動・メニュー・端末言語と国の初期設定を確認。検証ブランチのパッケージ作成後は自動、手動時はパッケージ作成のrun IDを指定 |
 | `android-geotiff-test.yml` | 検証専用APKでGeoTIFF再投影、プレビュー、AT5、Viewer、ZIPを確認（合成画像、配布APKへテストは含めない） |
 | `device-map-pairs.yml` | 3変換エンジンの同一地図比較。地図の利用・再配布条件を確認したうえで実行 |
 | `imc-diagnostic.yml` | WindowsでIMCの合成データ診断 |
