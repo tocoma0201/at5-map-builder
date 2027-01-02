@@ -23,7 +23,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          python -m pip install Pillow playwright zipfile64
+          python -m pip install Pillow playwright zipfile64 numpy
           mkdir -p leaflet chart
           npm pack leaflet@1.9.4 --pack-destination leaflet
           tar -xzf leaflet/leaflet-1.9.4.tgz -C leaflet
