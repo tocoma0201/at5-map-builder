@@ -69,6 +69,29 @@ assert y1>0 and y2<height, (web.get("bounds"),height)
 print("WebView is inside both system bars:",web.get("bounds"))
 PYTEST
     adb exec-out screencap -p > android-smoke/japanese-insets.png
+    # 説明書用に実際のタブ操作で各画面を撮影する。撮影後は地図へ戻す。
+    capture_tabs() {
+        local lang="$1" map="$2" menu="$3" log="$4" menu_title="$5" log_title="$6" xml="$7"
+        sleep 4
+        adb exec-out screencap -p > "android-smoke/manual-$lang-map.png"
+        tap_text "$xml" "$menu"
+        sleep 2
+        adb shell uiautomator dump /sdcard/at5-manual.xml
+        adb pull /sdcard/at5-manual.xml "android-smoke/manual-$lang-menu.xml"
+        grep -Fq "$menu_title" "android-smoke/manual-$lang-menu.xml"
+        adb exec-out screencap -p > "android-smoke/manual-$lang-menu.png"
+        tap_text "android-smoke/manual-$lang-menu.xml" "$log"
+        sleep 2
+        adb shell uiautomator dump /sdcard/at5-manual.xml
+        adb pull /sdcard/at5-manual.xml "android-smoke/manual-$lang-log.xml"
+        grep -Fq "$log_title" "android-smoke/manual-$lang-log.xml"
+        adb exec-out screencap -p > "android-smoke/manual-$lang-log.png"
+        tap_text "android-smoke/manual-$lang-log.xml" "$map"
+        sleep 2
+        adb shell uiautomator dump /sdcard/at5-manual.xml
+        adb pull /sdcard/at5-manual.xml "$xml"
+    }
+    capture_tabs ja '地図' 'メニュー' 'ログ' '国・地域' '実行ログ' android-smoke/map.xml
     # 言語欄を実際に開く。WebViewのアクセシビリティ名はHTMLのidでなくLanguage。
     tap_text android-smoke/map.xml Language
     sleep 1
@@ -88,6 +111,7 @@ assert state["baseMap"]=="standard", state["baseMap"]
 s,w,n,e=state["bbox"]
 assert 20<s<n<46 and 122<w<e<154, state["bbox"]
 PYTEST
+    capture_tabs en Map Menu Log 'Country / region' 'Build log' android-smoke/english.xml
     tap_text android-smoke/english.xml Language
     sleep 1
     adb shell uiautomator dump /sdcard/at5-language.xml
