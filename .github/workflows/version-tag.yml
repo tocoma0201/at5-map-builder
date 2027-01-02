@@ -6,12 +6,43 @@ on:
       - main
     paths:
       - VERSION
+  # 正式公開前にdevelop向けPRで署名設定の有無だけ確認する（値は出力しない）。
+  pull_request:
+    branches: [develop]
+    types: [opened, reopened, ready_for_review]
+    paths: [VERSION]
   workflow_dispatch:
 
 permissions: {}
 
 jobs:
+  signing-preflight:
+    name: Android正式署名の設定確認
+    if: github.ref == 'refs/heads/main' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.draft)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: 正式版に必要な署名設定の有無を確認
+        shell: bash
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          version="$(tr -d '\r\n' < VERSION)"
+          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then exit 0; fi
+          if [[ -z "$KEYSTORE_BASE64" || -z "$STORE_PASSWORD" || -z "$KEY_ALIAS" || -z "$KEY_PASSWORD" ]]; then
+            echo "::error::正式APKの署名に必要な4つのSecretsが未設定です。RELEASE_PROCESS.mdを参照してください。"
+            exit 1
+          fi
+          echo 'Android正式署名の設定を確認しました。'
+
   create-version-tag:
+    needs: signing-preflight
     name: バージョンを検証してタグを作成
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
@@ -43,6 +74,10 @@ jobs:
           if existing_sha="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" --jq '.object.sha' 2>/dev/null)"; then
             if [[ "$existing_sha" == "$GITHUB_SHA" ]]; then
               echo "タグ $tag はこのコミットに既に設定されています。"
+              # パッケージ生成・公開が途中で失敗していた場合のみ再試行する。
+              if [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] && ! gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+                echo "release_tag=$tag" >> "$GITHUB_OUTPUT"
+              fi
               exit 0
             fi
             echo "::error::タグ $tag は別のコミットに既に存在します。VERSIONを別の値にしてください。"
@@ -53,7 +88,7 @@ jobs:
             -f "ref=refs/tags/$tag" \
             -f "sha=$GITHUB_SHA"
           echo "タグ $tag を作成しました。"
-          # 正式版のみパッケージ化。既存タグ（上の分岐）やプレリリースは自動生成しない。
+          # 正式版のみパッケージ化する。プレリリースは対象外。
           if [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
             echo "release_tag=$tag" >> "$GITHUB_OUTPUT"
           fi
@@ -69,3 +104,56 @@ jobs:
     secrets: inherit
     with:
       release_tag: ${{ needs.create-version-tag.outputs.release_tag }}
+
+  # mainの正式VERSION更新を公開の契機とする。両パッケージの検査成功後のみ公開。
+  # 開発用のapp-packages.yml手動実行ではこのジョブは動作しない。
+  publish-release:
+    name: 正式リリースを公開
+    needs: [create-version-tag, build-packages]
+    if: needs.create-version-tag.outputs.release_tag != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    env:
+      RELEASE_TAG: ${{ needs.create-version-tag.outputs.release_tag }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: Windows-x64-Installer-${{ github.run_id }}
+          path: release-assets
+      - uses: actions/download-artifact@v4
+        with:
+          name: Android-Release-APK-${{ github.run_id }}
+          path: release-assets
+      - name: 版番号と成果物を確認して公開
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="$(tr -d '\r\n' < VERSION)"
+          [[ "$RELEASE_TAG" == "v$version" ]]
+          exe="release-assets/AT5MapBuilder-$version-Windows-x64-Setup.exe"
+          apk="release-assets/AT5MapBuilder-Android-$RELEASE_TAG.apk"
+          test -s "$exe"
+          test -s "$apk"
+          # 既存の公開済みリリースや下書きは書き換えない。
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            echo "::error::同名のReleaseが既に存在します。内容を確認してください。"
+            exit 1
+          fi
+          {
+            echo "AT5 Map Builder $RELEASE_TAG"
+            echo
+            echo "Windows 10/11 x64 installer / Android 7.0+ APK"
+            echo
+            echo "変更履歴 / Changelog: [日本語](https://github.com/$GITHUB_REPOSITORY/blob/$RELEASE_TAG/CHANGELOG.md) | [English](https://github.com/$GITHUB_REPOSITORY/blob/$RELEASE_TAG/CHANGELOG.en.md)"
+            echo
+            echo "使い方 / User guide: [Windows (日本語)](https://github.com/$GITHUB_REPOSITORY/blob/$RELEASE_TAG/README.md) | [Windows (English)](https://github.com/$GITHUB_REPOSITORY/blob/$RELEASE_TAG/README.en.md) | [Android (日本語)](https://github.com/$GITHUB_REPOSITORY/blob/$RELEASE_TAG/MOBILE_APP.md) | [Android (English)](https://github.com/$GITHUB_REPOSITORY/blob/$RELEASE_TAG/MOBILE_APP.en.md)"
+            echo
+            echo "航海用海図として使用しないでください。Not for navigation."
+          } > release-notes.md
+          # gh release createはファイル添付後に公開する。未署名・検査失敗時はここに到達しない。
+          gh release create "$RELEASE_TAG" "$exe" "$apk" --verify-tag --title "AT5 Map Builder $RELEASE_TAG" --notes-file release-notes.md
+          gh release view "$RELEASE_TAG" --json url,isDraft,assets

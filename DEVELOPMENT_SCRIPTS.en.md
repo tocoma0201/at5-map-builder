@@ -35,7 +35,7 @@ These workflows call test and diagnostic scripts. See each YAML definition for c
 | `imc-diagnostic.yml` | Windows IMC synthetic diagnostic |
 | `seabathy-smoke.yml` | Windows SeaBathy conversion test |
 | `release-check.yml` | Pre-release AT5 and UI checks with synthetic or approved online maps |
-| `version-tag.yml` | Git tag from VERSION on main; call the package workflow for stable releases |
+| `version-tag.yml` | Check signing configuration; create Git tag from VERSION on main; build and publish both verified stable packages |
 
 | Script | Purpose |
 |---|---|

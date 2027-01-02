@@ -35,7 +35,7 @@
 | `imc-diagnostic.yml` | WindowsでIMCの合成データ診断 |
 | `seabathy-smoke.yml` | WindowsでSeaBathy変換テスト |
 | `release-check.yml` | 公開前のAT5・UI総合確認（合成データまたは許可済みオンライン地図） |
-| `version-tag.yml` | mainのVERSIONからGitタグを作成し、正式版のパッケージ作成を呼び出す |
+| `version-tag.yml` | 正式署名設定を確認し、mainのVERSIONからGitタグを作成、両パッケージ生成・検査成功後にReleaseへ公開 |
 
 | スクリプト | 目的 |
 |---|---|

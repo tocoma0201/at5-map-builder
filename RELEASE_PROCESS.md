@@ -22,11 +22,11 @@
 
 同じタグが既に同じコミットにある場合、再実行は成功扱いになります。同名タグが別のコミットに存在する場合は、既存タグを上書きせずエラーにします。その場合は `VERSION` を未使用の新しい番号に変更してください。
 
-新しい正式版タグ（例: `v0.7.0`）の作成後は、同一コミットからWindowsインストーラーとAndroid APKを自動生成します。個別に作成してpushした正式版タグも対象です。通常のコミットや同一タグの再確認、プレリリースタグでは自動生成しません。
+新しい正式版タグ（例: `v0.7.0`）の作成後は、同一コミットからWindowsインストーラーとAndroid APKを自動生成します。個別に作成してpushした正式版タグも対象です。通常のコミットや公開済みタグの再確認、プレリリースタグでは自動生成しません。タグ作成後に公開が失敗した場合は、同じmainコミットでリリース用ワークフローを再実行できます。
 
 開発時や再生成時には [Windows installer and Android APK](https://github.com/tocoma0201/at5-map-builder/actions/workflows/app-packages.yml) を手動実行できます。成果物はActionsのArtifactsから取得します。正式タグでは署名済みAPKを作成し、通常の開発ブランチではデバッグAPKを作成します。開発時の手動実行でReleasesへの公開は行いません。
 
-正式リリースでは、正式タグと同じコミットから作成した `Windows-x64-Installer-<run_id>` の成果物を確認し、ZIPを展開した `AT5MapBuilder-<version>-Windows-x64-Setup.exe` をタグに対応する [GitHub Releases](https://github.com/tocoma0201/at5-map-builder/releases) のAssetsに添付して公開します（添付・公開は手動）。Androidは同じコミットの `Android-Release-APK-<run_id>` から `AT5MapBuilder-Android-v<version>.apk` を添付します。公開前にタグとファイルの版番号が一致していること、公開後に利用者がAssetsからダウンロードできることを確認します。利用者向けREADMEではReleasesからの導入を案内します。
+`main` の正式版VERSION更新では、同一コミットのWindowsインストーラーと署名済みAndroid APKの生成・検査が両方成功した場合のみ、対応する [GitHub Releases](https://github.com/tocoma0201/at5-map-builder/releases) に両ファイルを添付して自動公開します。正式版のAPKには共通署名鍵が必要です。develop向けのVERSION変更PRと正式版タグ作成前に、署名設定の有無を確認します。個別にタグを作成した場合や開発用のパッケージ作成を手動実行した場合は、成果物のみ生成します。公開後、Assetsの `AT5MapBuilder-<version>-Windows-x64-Setup.exe` と `AT5MapBuilder-Android-v<version>.apk` を確認してください。
 
 ### Android正式版の署名（初回のみ）
 

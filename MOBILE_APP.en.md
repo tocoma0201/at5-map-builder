@@ -11,7 +11,7 @@
 - Internet access for online maps and sufficient free storage.
 - No separate Python, PC, IMC, or SeaBathy installation.
 
-When an official APK is attached to a [GitHub release](https://github.com/tocoma0201/at5-map-builder/releases), download it from that release’s Assets. For pre-release testing, open a successful test-branch run of [GitHub Actions package builds](https://github.com/tocoma0201/at5-map-builder/actions/workflows/app-packages.yml), download `Android-Test-APK-<run_id>` before the artifact expires, and unzip it. Transfer the APK to the Android device and open it in the file manager. If Android requests permission to install this file, grant it only for the trusted repository's test APK, and restore the permission afterward. The test APK is debug-signed; an APK with a different signature cannot replace it. Export maps before uninstalling any previous test app.
+Open [GitHub Releases](https://github.com/tocoma0201/at5-map-builder/releases) and download `AT5MapBuilder-Android-v<version>.apk` from the latest release's Assets. Open the APK in the file manager and follow Android's installation instructions. If prompted, allow installation only for this trusted repository's APK, and restore the permission afterward. If you used a test APK, export any maps as ZIP files before uninstalling the test app, which is separate from the official app.
 
 ## Build a map
 

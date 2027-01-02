@@ -3,9 +3,11 @@
 [日本語の変更履歴](./CHANGELOG.md) | [README](./README.en.md)
 
 The main features and improvements in each version of AT5 Map Builder are listed newest first.
-The latest public version is [v0.6.0](#v060--2026-12-21).
+The latest public version is [v0.7.0](#v070--2027-01-02).
 
-## v0.7.0 (release preparation)
+## v0.7.0 - 2027-01-02
+
+[Git tag](https://github.com/tocoma0201/at5-map-builder/tree/v0.7.0)
 
 Main changes since v0.6.0.
 
@@ -38,11 +40,12 @@ Main changes since v0.6.0.
 - Added a layout for small smartphone screens. Switch between the Map, Menu and Log tabs, use touch gestures to pan, zoom and select a map area, and tap the ? buttons for help. Build progress and error messages appear in the Log tab. The Viewer also supports touch controls. The PC and iPad layouts remain unchanged.
 - Added an Android app. Create AT5 maps directly on your phone from online maps or local aerial imagery, inspect them in the Viewer and save the results as ZIP files, without using a PC. [Android user guide](./MOBILE_APP.en.md)
 
+- On the first launch, the app uses the Android device's language and region settings.
 - On GPS-equipped Android devices, select a map area centered on your current location by selecting its east–west width and north–south height independently from distance menus or entering custom values in meters.
 
 ### Notes
 
-- The Android app supports the Native Python engine only. Testing on physical Android devices is not complete. An iOS app is not available.
+- The Android app supports the Native Python engine only. Startup and basic operation were verified on an OPPO Reno 13A. Maps created on Android have not yet been checked on a fish finder. An iOS app is not available.
 - IMC and SeaBathy must be installed and configured separately if you choose to use them on Windows.
 - The Viewer and automatic checks do not guarantee compatibility with your fish finder or navigational safety.
 
