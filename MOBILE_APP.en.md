@@ -15,6 +15,15 @@ When an official APK is attached to a [GitHub release](https://github.com/tocoma
 
 ## Build a map
 
+Tap one of the three tabs at the bottom of the screen to switch views (Android screenshots; Japan is selected in this example).
+
+| Map (on launch) | Menu | Log |
+| :---: | :---: | :---: |
+| [![Map at startup](docs/images/android-en-map.png)](docs/images/android-en-map.png) | [![Menu view](docs/images/android-en-menu.png)](docs/images/android-en-menu.png) | [![Log view](docs/images/android-en-log.png)](docs/images/android-en-log.png) |
+| View the map and select an area | Choose the map source and output settings | Check build progress and errors |
+
+Scroll down in Menu to find the map creation and ZIP export controls. The log is empty before the first build.
+
 When a new official APK is published, an update notification appears below the header, separate from the language selector. Tap it, confirm with OK, then follow Android’s installation confirmation. Android may first ask you to allow installation from this app. Updates between officially signed releases retain maps and settings. Test APKs use a different application ID and signature and do not offer this update feature.
 
 1. Launch **AT5 Map Builder**. The initial language is Japanese on a Japanese-language device, and English otherwise. You can change it at the top of the screen; your choice is remembered. On first launch the map also follows the device region, falling back to the US for unsupported regions.
