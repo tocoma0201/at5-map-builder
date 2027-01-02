@@ -1,0 +1,78 @@
+name: v0.7.0告知用モバイル画面キャプチャ
+on:
+  push:
+    branches: ['test/v070-promo-captures']
+    paths: ['.github/workflows/promo-captures.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: v0.7.0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: 実画面と検証済みAT5の準備
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python -m pip install Pillow playwright zipfile64
+          mkdir -p leaflet chart
+          npm pack leaflet@1.9.4 --pack-destination leaflet
+          tar -xzf leaflet/leaflet-1.9.4.tgz -C leaflet
+          gh api repos/tocoma0201/at5-map-builder/actions/artifacts/18275733426/zip > chart.zip
+          unzip -q chart.zip -d chart
+          atlas="$(find chart -name '*.at5' -print -quit)"; test -n "$atlas"
+          python at5_map_viewer.py --input "$(dirname "$atlas")" --native --out viewer --no-open
+      - name: GPS日英・ビューアの実UI撮影
+        run: |
+          cat > capture-promo.py <<'PY'
+          import sys,re,json,math,pathlib,shutil
+          from playwright.sync_api import sync_playwright
+          from urllib.parse import urlsplit
+          P=pathlib.Path.cwd(); O=P/'promo-captures'; O.mkdir(exist_ok=True)
+          sys.path[:0]=[str(P),str(P/'packaging/android')]
+          from android_runtime import render_mobile
+          html=render_mobile(True); viewer=(P/'viewer/index.html').read_text(); levels=json.loads(re.search(r'const levels=(\[.*?\]);const R',viewer,re.S).group(1)); row=levels[0]; R=6356752.3142
+          x0,y0,x1,y1=row['bounds']; lat=lambda y:math.degrees(math.atan(math.sinh(y/R))); lon=lambda x:math.degrees(x/R); bounds=[[lat(y0),lon(x0)],[lat(y1),lon(x1)]]
+          state={'bbox':[24.92,-80.64,24.94,-80.62],'baseMap':'usgs_topo','zoom':16,'language':'ja','languageExplicit':True,'coordinateFormat':'DDM','backend':'native','at5Prefix':'TestUSGS16','copyTo':'/data/user/0/org.at5mapbuilder.mobile/files/charts','imcValid':False,'seabathyValid':False}
+          leaf=P/'leaflet/package/dist'
+          def route(r):
+           u=urlsplit(r.request.url); path=u.path
+           if u.netloc!='at5.test':
+            r.continue_();return
+           if path=='/':r.fulfill(body=html,content_type='text/html');return
+           if path.startswith('/assets/'):
+            f=leaf/path.split('/assets/',1)[1]
+            if f.is_file():r.fulfill(path=str(f));return
+           if path=='/state':r.fulfill(json=state if r.request.method=='GET' else {'saved':True});return
+           if path=='/log':r.fulfill(json={'running':False,'log':'','resultKey':'','logMode':''});return
+           if path=='/app-viewer':r.fulfill(json={'url':''});return
+           if path=='/version-check':r.fulfill(json={'newer':None});return
+           if path=='/demo.png':r.fulfill(path=str(P/'viewer'/row['src']),content_type='image/png');return
+           r.fulfill(json={})
+          with sync_playwright() as pw:
+           b=pw.chromium.launch(executable_path=shutil.which('google-chrome'),headless=True,args=['--no-sandbox','--disable-dev-shm-usage'])
+           p=b.new_page(viewport={'width':390,'height':844},is_mobile=True,has_touch=True,device_scale_factor=2)
+           p.goto((P/'viewer/index.html').as_uri());p.locator('#view img').wait_for();p.wait_for_function('document.querySelector("#view img").complete');p.locator('#fit').click();p.wait_for_timeout(300);p.screenshot(path=O/'EN-04-AT5-Viewer.png');shutil.copyfile(O/'EN-04-AT5-Viewer.png',O/'JA-04-AT5-Viewer.png');p.close()
+           for lang in ['ja','en']:
+            state['language']=lang
+            c=b.new_context(viewport={'width':390,'height':844},is_mobile=True,has_touch=True,device_scale_factor=2);c.route('**/*',route);p=c.new_page();p.on('pageerror',lambda e:print('JS:',e));p.goto('http://at5.test/',wait_until='domcontentloaded');p.wait_for_function("typeof androidGpsAvailable==='function' && typeof map!=='undefined'",timeout=20000)
+            p.wait_for_timeout(3500);p.evaluate('''(bounds)=>{androidGpsAvailable(true); if(![...document.querySelectorAll('.leaflet-tile')].some(i=>i.complete&&i.naturalWidth)){L.imageOverlay('/demo.png',bounds,{opacity:1,interactive:false}).addTo(map);map.fitBounds(bounds,{padding:[0,0],animate:false});}}''',bounds)
+            p.locator('#androidGpsOpen').click();p.locator('#androidGpsDialog').wait_for(state='visible');p.wait_for_timeout(400);p.screenshot(path=O/f'{lang.upper()}-03-GPS-Area.png');assert p.locator('#androidGpsTitle').inner_text()==('現在地から範囲指定' if lang=='ja' else 'Area around current location');c.close()
+           b.close()
+          PY
+          python capture-promo.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v070-promo-captures
+          path: promo-captures/*.png
+          if-no-files-found: warn
