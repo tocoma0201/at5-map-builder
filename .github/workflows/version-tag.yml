@@ -98,8 +98,10 @@ jobs:
     needs: create-version-tag
     if: needs.create-version-tag.outputs.release_tag != ''
     # タグ作成用の書き込み権限をパッケージ作成に引き継がない。
+    # APKエミュレーター検査が成果物を読み取るためactions: readも付与する。
     permissions:
       contents: read
+      actions: read
     uses: ./.github/workflows/app-packages.yml
     secrets: inherit
     with:
